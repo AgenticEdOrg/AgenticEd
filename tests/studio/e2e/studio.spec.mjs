@@ -7,10 +7,18 @@ test.beforeEach(async ({ context, baseURL }) => {
   });
 });
 
-test('Academy homepage links to Studio', async ({ page }) => {
+test('Academy navigation links to Studio at desktop, tablet and mobile widths', async ({ page }) => {
+  for (const width of [1440, 1100, 390]) {
+  await page.setViewportSize({ width, height: 900 });
   await page.goto('/');
-  await page.getByRole('link', { name: 'Explore AI Studio' }).click();
+  const toggle = page.getByRole('button', { name: 'Open menu' });
+  if (await toggle.isVisible()) await toggle.click();
+  const studio = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'AI Studio', exact: true });
+  await expect(studio).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await studio.click();
   await expect(page.locator('h1')).toContainText('Turn curiosity');
+  }
 });
 
 test('Studio and all lab routes load directly and survive refresh without API calls', async ({ page }) => {

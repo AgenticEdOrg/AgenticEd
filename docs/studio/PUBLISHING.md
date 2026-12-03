@@ -20,7 +20,7 @@ existing repository-root static publishing layout.
 
 After deployment, check `/studio/`, `/studio/conceptlab/`,
 `/studio/conceptlab/softmax/`, `/studio/inferencelab/` and `/studio/paper2lab/`.
-Refresh each directly and verify the homepage Explore AI Studio link. Only the
+Refresh each directly and verify the homepage navigation's AI Studio link. Only the
 foundation softmax experiment is implemented; remaining lab features are planned.
 
 Validate the actual publishing folder locally:

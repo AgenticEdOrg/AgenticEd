@@ -1,5 +1,15 @@
 # AI Studio implementation tracker
 
+## Homepage Studio navigation follow-up (2026-12-03)
+
+Moved the homepage Studio entry from below search into the main navigation,
+immediately after Learning Paths. The AI Studio link uses a subtle purple
+highlight. Navigation collapses at 1280px to accommodate the additional item;
+footer breakpoints remain unchanged. Desktop, tablet and mobile navigation
+coverage checks the link, viewport fit and destination. No deployment performed.
+Validation: production build, all 32 desktop/mobile browser checks (including
+tablet navigation) and git diff --check passed. No test failures remain.
+
 ## ST-02 publishing follow-up (2026-12-03)
 
 User reported Studio missing after deployment. The build was only present in
