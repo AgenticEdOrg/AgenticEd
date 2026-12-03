@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { Tiktoken } from 'js-tiktoken/lite';
 
 /**
  * Real byte-pair-encoding tokenizers (OpenAI tiktoken encodings, loaded through js-tiktoken).
@@ -76,18 +75,89 @@ function decodeBase64(value: string) {
   return Uint8Array.from(binary, character => character.charCodeAt(0));
 }
 
+const latin1 = (bytes: Uint8Array, start: number, end: number) => {
+  let key = '';
+  for (let i = start; i < end; i += 1) key += String.fromCharCode(bytes[i]);
+  return key;
+};
+
+/**
+ * Byte-pair encoding of one pre-tokenized piece, with the same rule as tiktoken: repeatedly merge the
+ * adjacent pair whose merged bytes have the lowest rank, leftmost first. A binary heap with lazy
+ * invalidation makes this O(n log n), so long pieces without spaces (such as Japanese text) stay fast.
+ */
+function bytePairEncode(piece: Uint8Array, ranks: Map<string, number>): number[] {
+  const n = piece.length;
+  const whole = ranks.get(latin1(piece, 0, n));
+  if (whole !== undefined) return [whole];
+  const next = Array.from({ length: n }, (_, i) => i + 1);
+  const prev = Array.from({ length: n }, (_, i) => i - 1);
+  const alive = new Uint8Array(n).fill(1);
+  const heap: [number, number, number, number][] = []; // [rank, left start, right start, right end]
+  const less = (a: [number, number, number, number], b: [number, number, number, number]) => a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]);
+  const push = (item: [number, number, number, number]) => {
+    heap.push(item);
+    for (let i = heap.length - 1; i > 0;) { const parent = (i - 1) >> 1; if (!less(heap[i], heap[parent])) break; [heap[i], heap[parent]] = [heap[parent], heap[i]]; i = parent; }
+  };
+  const pop = () => {
+    const top = heap[0], last = heap.pop()!;
+    if (heap.length) {
+      heap[0] = last;
+      for (let i = 0; ;) {
+        const l = 2 * i + 1, r = l + 1; let m = i;
+        if (l < heap.length && less(heap[l], heap[m])) m = l;
+        if (r < heap.length && less(heap[r], heap[m])) m = r;
+        if (m === i) break; [heap[i], heap[m]] = [heap[m], heap[i]]; i = m;
+      }
+    }
+    return top;
+  };
+  const consider = (left: number) => {
+    if (left < 0 || next[left] >= n) return;
+    const right = next[left], rightEnd = next[right] ?? n;
+    const rank = ranks.get(latin1(piece, left, rightEnd));
+    if (rank !== undefined) push([rank, left, right, rightEnd]);
+  };
+  for (let i = 0; i < n - 1; i += 1) consider(i);
+  while (heap.length) {
+    const [, left, right, rightEnd] = pop();
+    // Skip stale entries: either part was merged away or grew since this pair was queued.
+    if (!alive[left] || !alive[right] || next[left] !== right || (next[right] ?? n) !== rightEnd) continue;
+    alive[right] = 0;
+    next[left] = next[right];
+    if (next[right] < n) prev[next[right]] = left;
+    consider(prev[left]);
+    consider(left);
+  }
+  const ids: number[] = [];
+  for (let i = 0; i < n; i = next[i]) {
+    const rank = ranks.get(latin1(piece, i, next[i]));
+    if (rank === undefined) throw new Error('A byte sequence is missing from the vocabulary');
+    ids.push(rank);
+  }
+  return ids;
+}
+
 /** A loaded tokenizer. Construction parses the whole vocabulary, so do it once (in a worker in the browser). */
 export function createTokenizer(id: TokenizerId, rawRanks: unknown) {
   const ranks = TokenizerRanksSchema.parse(rawRanks);
-  const encoder = new Tiktoken(ranks);
-  // Independent rank -> bytes table, parsed from the same documented format, used to show each token's bytes.
+  // Vocabulary tables parsed from the rank file: rank -> bytes (to show each token) and bytes -> rank (to encode).
   const bytesById = new Map<number, Uint8Array>();
+  const rankByBytes = new Map<string, number>();
   for (const line of ranks.bpe_ranks.split('\n')) {
     if (!line) continue;
     const [, offsetText, ...tokens] = line.split(' ');
     const offset = Number.parseInt(offsetText, 10);
-    tokens.forEach((token, i) => bytesById.set(offset + i, decodeBase64(token)));
+    tokens.forEach((token, i) => { const bytes = decodeBase64(token); bytesById.set(offset + i, bytes); rankByBytes.set(latin1(bytes, 0, bytes.length), offset + i); });
   }
+  const pattern = new RegExp(ranks.pat_str, 'gu');
+  const utf8 = new TextEncoder();
+  // Typed text never produces special tokens, so the whole text is pre-tokenized with the pattern.
+  const encodeText = (text: string) => {
+    const ids: number[] = [];
+    for (const match of text.matchAll(pattern)) ids.push(...bytePairEncode(utf8.encode(match[0]), rankByBytes));
+    return ids;
+  };
   const strictDecoder = new TextDecoder('utf-8', { fatal: true });
   return {
     id,
@@ -95,7 +165,7 @@ export function createTokenizer(id: TokenizerId, rawRanks: unknown) {
     specialTokens: Object.keys(ranks.special_tokens),
     encode(input: unknown): TokenizationResult {
       const { text } = TokenizerInputSchema.parse(input);
-      const ids = encoder.encode(text, [], []);
+      const ids = encodeText(text);
       let byteStart = 0;
       const pieces = ids.map(tokenId => {
         const bytes = bytesById.get(tokenId);

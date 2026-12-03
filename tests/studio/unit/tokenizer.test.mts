@@ -83,3 +83,15 @@ test('registry entry describes the tokenizer experiment', () => {
   assert.equal(tokenizerExperiment.visualizationType, 'token-chips');
   assert.ok(tokenizerExperiment.references.some(reference => reference.url === 'https://github.com/openai/tiktoken'));
 });
+
+test('fast merge gives the same IDs as js-tiktoken’s reference encoder on 400 seeded random strings', async () => {
+  const { Tiktoken } = await import('js-tiktoken/lite');
+  const references = { gpt2: new Tiktoken(gpt2Ranks), o200k_base: new Tiktoken(o200kRanks) };
+  const alphabet = ['a', 'b', 'e', 'th', ' ', '  ', '\n', '1', '23', '.', ',', "'s", 'É', 'ß', 'ж', '世', 'こ', '😀', '🏽', '́', 'ing', 'tion', '<|', '|>', '\t', '-', '日本'];
+  let seed = 12345;
+  const random = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  for (let run = 0; run < 200; run += 1) {
+    const text = Array.from({ length: 1 + Math.floor(random() * 60) }, () => alphabet[Math.floor(random() * alphabet.length)]).join('');
+    for (const id of ['gpt2', 'o200k_base'] as const) assert.deepEqual(tokenizers[id].encode({ text }).ids, references[id].encode(text, [], []), `${id}: ${JSON.stringify(text)}`);
+  }
+});

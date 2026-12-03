@@ -416,3 +416,24 @@ test('blocked storage keeps experiments usable and explains that saving is unava
   await page.getByRole('button', { name: /^Top-k 2/ }).click();
   await expect(page.getByTestId('challenge-feedback')).toContainText('Challenge complete');
 });
+
+test('accessibility and responsive sweep of every Studio route (CL-06)', async ({ page }) => {
+  const routes = ['', 'conceptlab/', 'inferencelab/', 'paper2lab/', 'conceptlab/softmax/', 'conceptlab/attention/', 'conceptlab/tokenizers/', 'conceptlab/sampling/', 'conceptlab/embeddings/'];
+  const unnamed = /^\s*- (button|link|textbox|combobox|checkbox|spinbutton|slider|searchbox)(?=\s*(\[|:|$))/m;
+  for (const width of [320, 768, 1024]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const route of routes) {
+      await page.goto('/studio/' + route);
+      if (route === 'conceptlab/embeddings/') await expect(page.getByTestId('cosine')).toBeVisible();
+      if (route === 'conceptlab/tokenizers/') await expect(page.getByTestId('o200k_base-count')).toBeVisible({ timeout: 20000 });
+      const facts = await page.evaluate(() => {
+        const ids = [...document.querySelectorAll('[id]')].map(element => element.id);
+        return { overflow: document.documentElement.scrollWidth - window.innerWidth, h1: document.querySelectorAll('h1').length, lang: document.documentElement.lang,
+          duplicateIds: ids.filter((id, i) => ids.indexOf(id) !== i), imagesWithoutAlt: document.querySelectorAll('img:not([alt])').length };
+      });
+      expect(facts, `${route} at ${width}px`).toEqual({ overflow: 0, h1: 1, lang: 'en', duplicateIds: [], imagesWithoutAlt: 0 });
+      const snapshot = await page.locator('.studio-root').ariaSnapshot();
+      expect(snapshot.match(unnamed)?.[0] ?? null, `${route} at ${width}px has a control without an accessible name`).toBeNull();
+    }
+  }
+});
