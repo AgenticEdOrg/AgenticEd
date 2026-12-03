@@ -1,5 +1,39 @@
 # AI Studio implementation tracker
 
+## CL-06 — implemented; verification pending (2026-12-03)
+
+Status: implemented; verification pending. Every automated release gate passes,
+but the plan's independent scientific review has not been done and no reviewer
+is assigned, so ConceptLab is not released and this task is not "complete".
+Branch feature/cl-06-validation (contains CL-01 to CL-06). Not merged, not
+published to studio/, not deployed. See CONCEPTLAB_RELEASE.md for gate evidence,
+known limitations, the empty reviewer record and maintenance notes.
+
+Defects found and closed in this task:
+1. Tokenizer performance: js-tiktoken's pair merge is quadratic; 2,000
+   characters of Japanese took ~4.1 s (emoji ~1.1 s) per update. Replaced with an
+   equivalent heap-based merge (~30 ms). Verified against Python tiktoken
+   fixtures and against js-tiktoken's own encoder on 400 seeded random strings.
+2. Accessibility: the sampling temperature slider had no accessible name (its
+   label was taken by an <output>). Found by the new sweep; fixed.
+3. Five pre-existing Studio page titles had "?" instead of the "·" separator.
+
+Added: unit/workload.test.mts (bounded workloads), tokenizer cross-check test,
+the accessibility/responsive sweep in e2e/studio.spec.mjs, CONCEPTLAB_RELEASE.md,
+and updates to TESTING.md, README.md and this tracker.
+
+Commands and results (Windows, Node 24.12.0, Chrome, port 4173):
+run 1 (19:39-19:41): npm ci ok; check:studio ok (unit 66/66); baseline 5/5;
+e2e 62 passed, 2 failed (the sweep found the unnamed slider, desktop and mobile).
+Final run (19:42-19:43): npm ci exit 0; check:studio exit 0 (TypeScript ok,
+unit 66/66, build ok, routes 3 passed + 1 skipped by design); test:baseline 5/5;
+test:e2e 64/64. Main JavaScript 129.90 KB gzip (budget 250 KB).
+
+Not run / remaining: scientific review (needs a named reviewer); manual
+screen-reader and Firefox/Safari checks; publishing via prepare:studio and
+deployment (not authorized); ST-03 cloud saves; custom embedding text.
+ConceptLab task cards are finished; no InferenceLab or Paper2Lab task was started.
+
 ## CL-05 — implemented; verification pending (2026-12-03)
 
 Status: implemented; verification pending (automated checks pass; scientific

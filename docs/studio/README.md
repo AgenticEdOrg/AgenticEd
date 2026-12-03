@@ -15,6 +15,7 @@ not authorize product implementation, infrastructure spending or deployment.
 - [Local preview and regression checks](TESTING.md)
 - [Static publishing instructions](PUBLISHING.md)
 - [Implemented experiment contracts](EXPERIMENT_REGISTRY.md)
+- [ConceptLab release record](CONCEPTLAB_RELEASE.md)
 
 These plans follow workspace AGENTS.md and the
 [canonical brief](../AGENTICED_AI_STUDIO_PLAN.md). ST-01 recovered the missing
@@ -30,9 +31,11 @@ The backend and full lab feature tasks remain separate. See [frontend](../../app
 [packages](../../packages/README.md), [backend](../../services/studio/README.md)
 and [tests](../../tests/studio/README.md). Run `npm.cmd run check:studio` then
 `npm.cmd run preview:studio` to open /studio/ on the local composed preview.
-No public deployment has been performed. CL-01 (attention) is implemented on its
-feature branch; scientific review is pending. Next: CL-02/CL-04 after their
-artifact decisions, CL-03, or IL-01; private
+No public deployment has been performed. ConceptLab CL-01 to CL-06 are implemented
+on stacked feature branches (feature/cl-06-validation contains all of them); every
+automated gate passes, and the scientific review is pending, see
+[ConceptLab release record](CONCEPTLAB_RELEASE.md). Next: assign a reviewer,
+IL-01, or ST-03/ST-04; private
 Paper2Lab work still needs ST-03/ST-04 and its documented decisions.
 
 ## How to execute a numbered task
