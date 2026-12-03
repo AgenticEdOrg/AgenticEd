@@ -26,7 +26,7 @@ test('Studio and all lab routes load directly and survive refresh without API ca
   const apiCalls = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('request', request => { if (['fetch', 'xhr'].includes(request.resourceType())) apiCalls.push(request.url()); });
-  for (const [route, heading] of [['', 'Turn curiosity'], ['conceptlab/', 'ConceptLab'], ['inferencelab/', 'InferenceLab'], ['paper2lab/', 'Paper2Lab'], ['conceptlab/softmax/', 'Scores to probabilities']]) {
+  for (const [route, heading] of [['', 'Turn curiosity'], ['conceptlab/', 'ConceptLab'], ['inferencelab/', 'InferenceLab'], ['paper2lab/', 'Paper2Lab'], ['conceptlab/softmax/', 'Scores to probabilities'], ['conceptlab/attention/', 'Attention, step by step']]) {
     await page.goto('/studio/' + route);
     await expect(page.locator('h1')).toContainText(heading);
     await page.reload();
@@ -45,8 +45,11 @@ test('catalog search finds only implemented experiments and clears empty state',
   await search.fill('not yet built');
   await expect(page.getByText('No matching experiment yet')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Open experiment' })).toHaveCount(0);
+  await search.fill('attention');
+  await expect(page.getByRole('link', { name: 'Open experiment' })).toHaveCount(1);
   await page.getByRole('button', { name: 'Clear search' }).click();
-  await page.getByRole('link', { name: 'Open experiment' }).click();
+  await expect(page.getByRole('link', { name: 'Open experiment' })).toHaveCount(2);
+  await page.getByRole('link', { name: 'Open experiment: Scores to probabilities' }).click();
   await expect(page).toHaveURL(/\/studio\/conceptlab\/softmax\/$/);
 });
 
@@ -112,4 +115,79 @@ test('planned labs are truthful and keep navigation back to Academy', async ({ p
   await expect(page.getByText('They are not available yet.', { exact: false })).toBeVisible();
   await page.getByRole('link', { name: 'Back to Academy' }).click();
   await expect(page).toHaveURL(/\/index.html$/);
+});
+
+test('attention matrices drive every stage, and the challenge checks the computed weight', async ({ page }) => {
+  await page.goto('/studio/conceptlab/attention/');
+  await expect(page.getByTestId('scores-2-2')).toHaveText('2.0000');
+  await page.getByRole('button', { name: '4. Weights' }).click();
+  await expect(page.getByTestId('weights-2-2')).toHaveText('0.5035');
+  for (const row of [0, 1, 2]) await expect(page.getByTestId(`row-sum-${row}`)).toHaveText('1.000000');
+  await expect(page.getByTestId('challenge-feedback')).toContainText('Not yet');
+  await page.getByRole('spinbutton', { name: 'Q row T3, column d1' }).fill('10');
+  await page.getByRole('spinbutton', { name: 'Q row T3, column d2' }).fill('-10');
+  await expect(page.getByTestId('weights-2-0')).toHaveText('0.9992');
+  await expect(page.getByTestId('challenge-feedback')).toContainText('Challenge complete. T3 gives 99.92%');
+  await page.getByRole('button', { name: '5. Output' }).click();
+  await expect(page.getByTestId('output-0-0')).toHaveText('1.2033');
+});
+
+test('causal and fully masked presets give exact zeros and explain the empty row', async ({ page }) => {
+  await page.goto('/studio/conceptlab/attention/');
+  await page.getByRole('button', { name: 'Exactly 0%' }).click();
+  await expect(page.getByText('gets exactly zero weight', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: /^Causal mask no looking ahead/ }).click();
+  await page.getByRole('button', { name: '3. Masked' }).click();
+  await expect(page.getByTestId('masked-0-2')).toContainText('masked');
+  await page.getByRole('button', { name: '4. Weights' }).click();
+  await expect(page.getByTestId('weights-0-0')).toHaveText('1.0000');
+  await expect(page.getByTestId('weights-0-2')).toHaveText('0.0000');
+  await expect(page.getByTestId('weights-1-1')).toHaveText('0.6698');
+  await page.getByRole('button', { name: /^Fully masked row/ }).click();
+  await expect(page.getByTestId('fully-masked-warning')).toContainText('T1 has nothing to attend to');
+  await expect(page.getByTestId('row-sum-0')).toHaveText('0.000000');
+  await expect(page.getByTestId('row-sum-1')).toHaveText('1.000000');
+  await page.getByRole('button', { name: 'Allow T1 to attend to T1' }).click();
+  await expect(page.getByTestId('fully-masked-warning')).toHaveCount(0);
+  await expect(page.getByTestId('row-sum-0')).toHaveText('1.000000');
+});
+
+test('invalid attention inputs hide stale results, dimensions resize, and the page recovers', async ({ page }) => {
+  await page.goto('/studio/conceptlab/attention/');
+  const cell = page.getByRole('spinbutton', { name: 'Q row T1, column d1' });
+  for (const value of ['11', '']) {
+    await cell.fill(value);
+    await expect(cell).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByRole('alert')).toContainText('Check your matrices');
+    await expect(page.getByTestId('scores-0-0')).toHaveCount(0);
+  }
+  await cell.fill('1');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await page.getByLabel('Tokens').selectOption('4');
+  await expect(page.getByRole('spinbutton', { name: 'V row T4, column v1' })).toHaveValue('0');
+  await expect(page.getByTestId('scores-3-3')).toHaveText('0.0000');
+  await page.getByLabel('Key size dₖ').selectOption('1');
+  await expect(page.getByRole('spinbutton', { name: 'Q row T1, column d2' })).toHaveCount(0);
+  await page.getByLabel('Tokens').selectOption('2');
+  await expect(page.getByTestId('challenge-feedback')).toContainText('Add a third token');
+});
+
+test('attention stages, plain table and reset work from the keyboard', async ({ page }) => {
+  await page.goto('/studio/conceptlab/attention/');
+  await page.getByRole('spinbutton', { name: 'K row T2, column d2' }).fill('5');
+  const next = page.getByRole('button', { name: 'Next stage →' });
+  await next.focus();
+  for (let step = 0; step < 4; step += 1) await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Output · weights × V' })).toBeVisible();
+  await expect(next).toBeDisabled();
+  const plain = page.getByRole('button', { name: 'Plain table' });
+  await plain.focus();
+  await page.keyboard.press('Space');
+  await expect(plain).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('table.heatmap.plain')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Reset experiment' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('spinbutton', { name: 'K row T2, column d2' })).toHaveValue('1');
+  await expect(page.getByRole('heading', { name: 'Raw scores · Q Kᵀ' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

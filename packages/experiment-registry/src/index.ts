@@ -1,4 +1,5 @@
-import { ExperimentDefinitionSchema, SoftmaxInputSchema, SoftmaxResultSchema, z } from '@agenticed/experiment-core';
+import { ExperimentDefinitionSchema, SoftmaxInputSchema, SoftmaxResultSchema, AttentionInputSchema, AttentionResultSchema,
+  attention, softmax, z } from '@agenticed/experiment-core';
 
 export const softmaxExperiment = ExperimentDefinitionSchema.parse({
   id: 'scores-to-probabilities', version: '1.0.0', lab: 'conceptlab',
@@ -20,12 +21,51 @@ export const softmaxExperiment = ExperimentDefinitionSchema.parse({
   reviewStatus: 'reference-tested', route: '/studio/conceptlab/softmax/'
 });
 
-export const experiments = [softmaxExperiment] as const;
+export const attentionExperiment = ExperimentDefinitionSchema.parse({
+  id: 'attention-qkv', version: '1.0.0', lab: 'conceptlab',
+  title: 'Attention, step by step',
+  description: 'Edit small query, key and value matrices. Follow scaled scores, masking and weights to each token\u2019s output.',
+  difficulty: 'intermediate', conceptIds: ['attention', 'transformer', 'causal-mask', 'multi-head-attention'],
+  prerequisiteIds: ['scores-to-probabilities'],
+  learningObjectives: ['Compute attention scores as dot products between queries and keys.',
+    'Explain why scores are divided by the square root of the key dimension.',
+    'Show that a causal mask gives future positions exactly zero weight.',
+    'Trace how attention weights mix value vectors into each output row.',
+    'Explain how multiple heads repeat this calculation with separate projections.'],
+  executionType: 'browser', evidenceType: 'illustrative', visualizationType: 'heatmap',
+  parameterSchema: z.toJSONSchema(AttentionInputSchema, { unrepresentable: 'any' }),
+  resultSchema: z.toJSONSchema(AttentionResultSchema, { unrepresentable: 'any' }),
+  defaultParameters: { queries: [[1, 0], [0, 1], [1, 1]], keys: [[1, 0], [0, 1], [1, 1]],
+    values: [[2, 0], [0, 2], [1, 1]], mask: { kind: 'none' } },
+  limits: { minimum: -10, maximum: 10, count: 4 },
+  units: 'All matrix entries, scores, weights and outputs are dimensionless. Up to 4 tokens and 4 columns per matrix.',
+  assumptions: ['One attention head, applied to Q, K and V you type in. There are no learned projection matrices and no trained model.',
+    'Self-attention: Q, K and V have one row per token. Q and K share the key dimension d_k; V may use a different d_v.',
+    'Scores are divided by \u221ad_k, as in scaled dot-product attention. Masked positions are treated as \u2212\u221e before softmax, so their weight is exactly zero.',
+    'Softmax subtracts each row\u2019s largest unmasked score first. This keeps exponentials bounded without changing the weights.',
+    'A row with every position masked has nothing to attend to. Its weights and output are shown as zero and labeled, not normalized.',
+    'Calculations use JavaScript double-precision arithmetic; displayed values are rounded.'],
+  references: [{ title: 'Attention Is All You Need (sections 3.2.1\u20133.2.3)', url: 'https://arxiv.org/abs/1706.03762',
+    note: 'Vaswani et al., 2017. Defines scaled dot-product attention, the \u221ad_k scaling, decoder masking and multi-head attention.' },
+  { title: 'Speech and Language Processing (3rd ed. draft), Transformers chapter', url: 'https://web.stanford.edu/~jurafsky/slp3/',
+    note: 'Jurafsky and Martin. Textbook explanation of self-attention, causal masking and multi-head attention.' },
+  { title: 'Deep Learning \u2014 Softmax units (section 6.2.2.3)', url: 'https://www.deeplearningbook.org/contents/mlp.html',
+    note: 'Goodfellow, Bengio and Courville. Softmax definition and the max-subtraction stability technique.' }],
+  reviewStatus: 'reference-tested', route: '/studio/conceptlab/attention/'
+});
+
+export const experiments = [softmaxExperiment, attentionExperiment] as const;
+
+/** Runtime contract for each registered experiment: validate parameters, run, validate the result. */
+export const experimentContracts = {
+  'scores-to-probabilities': { input: SoftmaxInputSchema, result: SoftmaxResultSchema, run: softmax },
+  'attention-qkv': { input: AttentionInputSchema, result: AttentionResultSchema, run: attention }
+} as const;
 export const labs = [
   { id: 'conceptlab', name: 'ConceptLab', verb: 'Understand', number: '01',
     description: 'Make model behavior visible. Change an input, follow the math, and build an intuition you can test.',
-    topics: ['Tokenization', 'Embeddings', 'Attention', 'Text generation'],
-    status: 'Foundation example available' },
+    topics: ['Tokenization', 'Embeddings', 'Text generation'],
+    status: '2 experiments available' },
   { id: 'inferencelab', name: 'InferenceLab', verb: 'Investigate', number: '02',
     description: 'Explore the trade-offs behind inference: memory, precision, latency and how requests share compute.',
     topics: ['GPU memory', 'KV cache', 'Quantization', 'Prefill & decode', 'Batching'],
