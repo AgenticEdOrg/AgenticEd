@@ -21,11 +21,16 @@ test('Academy navigation links to Studio at desktop, tablet and mobile widths', 
   }
 });
 
-test('Studio and all lab routes load directly and survive refresh without API calls', async ({ page }) => {
+test('Studio and all lab routes load directly and survive refresh without API calls', async ({ page, baseURL }) => {
   const errors = [];
   const apiCalls = [];
   page.on('pageerror', error => errors.push(error.message));
-  page.on('request', request => { if (['fetch', 'xhr'].includes(request.resourceType())) apiCalls.push(request.url()); });
+  // Same-origin, build-hashed static data files (vocabularies, embedding dataset) are page assets, not API calls.
+  const staticData = /^\/studio\/(embeddings|tokenizers)\/[a-z0-9_-]+\.json$/;
+  page.on('request', request => {
+    const url = new URL(request.url());
+    if (['fetch', 'xhr'].includes(request.resourceType()) && !(url.origin === new URL(baseURL).origin && staticData.test(url.pathname))) apiCalls.push(request.url());
+  });
   for (const [route, heading] of [['', 'Turn curiosity'], ['conceptlab/', 'ConceptLab'], ['inferencelab/', 'InferenceLab'], ['paper2lab/', 'Paper2Lab'], ['conceptlab/softmax/', 'Scores to probabilities'], ['conceptlab/attention/', 'Attention, step by step'], ['conceptlab/tokenizers/', 'Text to tokens'], ['conceptlab/sampling/', 'Choosing the next token'], ['conceptlab/embeddings/', 'Meaning as vectors']]) {
     await page.goto('/studio/' + route);
     await expect(page.locator('h1')).toContainText(heading);
