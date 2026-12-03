@@ -1,5 +1,15 @@
 # AI Studio implementation tracker
 
+## Header navigation wrapping fix (2026-12-03)
+
+Multi-word nav labels wrapped onto two lines because the links (~1,050px) did
+not fit the 1200px header container. site.css now keeps labels on one line,
+widens only the header container to 1400px, trims link padding (13px to 11px)
+and collapses to the menu button at 1360px (was 1280px). No wording changed.
+Validation: single-line links and no horizontal overflow measured at 1361, 1440
+and 1670px; menu button active at 1360 and 390px; all 32 desktop/mobile
+Playwright checks passed on port 4185. Not deployed.
+
 ## Homepage Studio navigation follow-up (2026-12-03)
 
 Moved the homepage Studio entry from below search into the main navigation,
