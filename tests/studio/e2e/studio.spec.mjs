@@ -46,6 +46,7 @@ test('catalog search finds only implemented experiments and clears empty state',
   await expect(page.getByText('No matching experiment yet')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Open experiment' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Clear search' }).click();
+  await search.fill('softmax');
   await page.getByRole('link', { name: 'Open experiment' }).click();
   await expect(page).toHaveURL(/\/studio\/conceptlab\/softmax\/$/);
 });

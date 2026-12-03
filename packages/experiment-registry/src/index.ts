@@ -1,4 +1,5 @@
 import { ExperimentDefinitionSchema, SoftmaxInputSchema, SoftmaxResultSchema, z } from '@agenticed/experiment-core';
+import type { ExperimentDefinition } from '@agenticed/experiment-core';
 
 export const softmaxExperiment = ExperimentDefinitionSchema.parse({
   id: 'scores-to-probabilities', version: '1.0.0', lab: 'conceptlab',
@@ -20,7 +21,7 @@ export const softmaxExperiment = ExperimentDefinitionSchema.parse({
   reviewStatus: 'reference-tested', route: '/studio/conceptlab/softmax/'
 });
 
-export const experiments = [softmaxExperiment] as const;
+export const experiments: readonly ExperimentDefinition[] = [softmaxExperiment];
 export const labs = [
   { id: 'conceptlab', name: 'ConceptLab', verb: 'Understand', number: '01',
     description: 'Make model behavior visible. Change an input, follow the math, and build an intuition you can test.',

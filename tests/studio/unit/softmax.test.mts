@@ -49,14 +49,19 @@ test('result schema rejects invalid probabilities and normalization', () => {
 test('registry validates metadata, unique IDs/routes, defaults and input/result contracts', () => {
   assert.equal(new Set(experiments.map(item => item.id)).size, experiments.length);
   assert.equal(new Set(experiments.map(item => item.route)).size, experiments.length);
+  // Every registered experiment must have its own input/result contract here.
+  const contracts: Record<string, (input: unknown) => unknown> = {
+    'scores-to-probabilities': input => SoftmaxResultSchema.parse(softmax(SoftmaxInputSchema.parse(input)))
+  };
   experiments.forEach(item => {
     ExperimentDefinitionSchema.parse(item);
-    SoftmaxInputSchema.parse(item.defaultParameters);
-    SoftmaxResultSchema.parse(softmax(item.defaultParameters));
+    assert.ok(contracts[item.id], `missing contract for ${item.id}`);
+    contracts[item.id](item.defaultParameters);
     assert.ok(item.parameterSchema.properties && item.resultSchema.properties);
   });
   for (const invalid of [{ ...softmaxExperiment, version: 'latest' }, { ...softmaxExperiment, evidenceType: 'real-ish' },
-    { ...softmaxExperiment, references: [] }, { ...softmaxExperiment, route: '/outside/' }]) {
+    { ...softmaxExperiment, references: [] }, { ...softmaxExperiment, route: '/outside/' },
+    { ...softmaxExperiment, limits: { parameters: { layers: { minimum: 5, maximum: 1, unit: 'layers' } } } }]) {
     assert.equal(ExperimentDefinitionSchema.safeParse(invalid).success, false);
   }
 });
