@@ -44,14 +44,14 @@ certificate verification returns no record; issuance is not performed.
 
 ## Studio foundation commands and artifact
 
-`npm.cmd run check:studio` performs strict TypeScript checks, eight mathematical/
-schema tests, the isolated Vite build and three built-route/bundle checks.
+`npm.cmd run check:studio` performs strict TypeScript checks, 19 mathematical/
+schema tests (8 softmax, 11 attention), the isolated Vite build and three built-route/bundle checks.
 `npm.cmd run test:e2e` rebuilds Studio before the browser suite so it never
 silently tests stale assets. `npm.cmd run preview:studio` serves the composed
 artifact at http://127.0.0.1:4173/studio/. Build first and restart preview after
 rebuilding because its public asset allowlist is captured at startup.
 
-Five real HTML entry files are generated only under apps/studio/dist. Unknown
+Six real HTML entry files are generated only under apps/studio/dist. Unknown
 Studio routes return 404; source files and backend modules are not served.
 The artifact has no credentials, upload data or API dependency. Deployment is
 not configured by these scripts. `dev:studio` is a Studio-only development
@@ -69,6 +69,9 @@ server; use composed preview for Academy links and regression checks.
   catalog search, numeric controls/presets/reset, invalid/empty input recovery,
   theme persistence, keyboard skip navigation, reduced motion, blocked storage,
   explicit planned-lab states, Academy navigation and mobile page overflow.
+- Attention (CL-01) Playwright: matrix edits drive every stage and the challenge,
+  causal/fully masked presets, invalid input recovery, resizing, keyboard stage
+  navigation, plain-table toggle and reset, on desktop and mobile.
 - Studio unit tests use Node native TypeScript stripping on .mts files. Runtime
   schemas are strict; invalid inputs and inconsistent results are rejected.
 - Compressed shipped JavaScript is checked against the 250 KB foundation budget.

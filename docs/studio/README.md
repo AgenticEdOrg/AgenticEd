@@ -30,7 +30,9 @@ The backend and full lab feature tasks remain separate. See [frontend](../../app
 [packages](../../packages/README.md), [backend](../../services/studio/README.md)
 and [tests](../../tests/studio/README.md). Run `npm.cmd run check:studio` then
 `npm.cmd run preview:studio` to open /studio/ on the local composed preview.
-No public deployment has been performed. Next, choose CL-01 or IL-01; private
+No public deployment has been performed. CL-01 (attention) is implemented on its
+feature branch; scientific review is pending. Next: CL-02/CL-04 after their
+artifact decisions, CL-03, or IL-01; private
 Paper2Lab work still needs ST-03/ST-04 and its documented decisions.
 
 ## How to execute a numbered task

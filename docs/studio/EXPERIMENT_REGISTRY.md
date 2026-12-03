@@ -49,10 +49,51 @@ Independent fixtures include equal scores -> thirds, [ln(2),0,0] -> [1/2,1/4,1/4
 and numerical constants for [2,1,0]. Tests also check shift/permutation invariance.
 Displayed values are rounded; this is neither live model output nor a benchmark.
 
+## Implemented: attention (CL-01)
+
+| Field | Value |
+|---|---|
+| ID / version | attention-qkv / 1.0.0 |
+| Route | /studio/conceptlab/attention/ |
+| Source | packages/experiment-core/src/attention.ts (engine, schemas); registry entry attentionExperiment |
+| Input | Strict object: queries, keys, values (1-4 rows, 1-4 columns, entries -10 to 10) and mask {none, causal, custom allowed[n][n]} |
+| Dimension rules | Q, K, V have the same number of rows (self-attention); Q and K share d_k; V may use another d_v; every matrix rectangular; custom mask is n x n |
+| Defaults | Q = K = [[1,0],[0,1],[1,1]], V = [[2,0],[0,2],[1,1]], no mask |
+| Output | scale, raw scores, scaled scores, allowed mask, masked scores (null = -inf), row maxima, exponentials, weights, row sums, row status, output |
+| Math | A = softmax(Q K^T / sqrt(d_k) + M) V, M = 0 (allowed) or -inf (masked) |
+| Units | Dimensionless entries, scores, weights and outputs |
+| Evidence / execution | Illustrative user matrices; deterministic browser calculation; no learned projections or trained model |
+| Persistence | None for matrices; reset on refresh |
+
+Stable softmax subtracts each row's largest allowed score. Masked positions get
+exactly zero weight. **Fully masked rows** (reachable only with a custom mask)
+have no position to attend to; softmax over an empty set is undefined, so the
+engine returns zero weights, a zero output vector and rowStatus "fully-masked",
+and the interface labels the row. It never divides by zero or substitutes a
+uniform distribution. The result schema enforces: weights in [0,1], zero weight
+on every masked position, normalized rows summing to one within 1e-12, and zero
+weights/output for fully masked rows. Displayed values are rounded.
+
+Independent fixtures: scaling turns 2 ln 2 into ln 2 (weights 2/3, 1/3); equal
+scores under a causal mask average only visible values (outputs 3, 4.5, 6);
+default weights/outputs compared with values computed separately in Python; 300
+seeded random cases compared with a naive reference implementation; permuting
+key/value rows; extreme scores of +/-200; fully masked rows; dimension, range,
+type, mask-shape and unknown-field rejection.
+
+References: Vaswani et al. 2017, [Attention Is All You Need](https://arxiv.org/abs/1706.03762)
+sections 3.2.1-3.2.3; Jurafsky and Martin, [Speech and Language Processing](https://web.stanford.edu/~jurafsky/slp3/)
+(Transformers chapter); Goodfellow et al., [Deep Learning 6.2.2.3](https://www.deeplearningbook.org/contents/mlp.html).
+Scientific review: **not done** (reference-tested only).
+
+Shared components added for it: MatrixEditor (labelled numeric inputs per cell)
+and Heatmap (a real table with printed values; shading only repeats the numbers;
+null renders as a labelled masked cell; plain-table toggle removes shading).
+Registry entries now map to runtime contracts through experimentContracts.
+
 ## Extension boundaries
 
-CL-01 implements full attention; it may reuse the controls/table but must supply
-its own Q/K/V engine, schemas and fixtures. IL-01 supplies memory units/formulas.
-Neither is marked complete by this small foundation example. The shell currently
+IL-01 supplies memory units/formulas. The ConceptLab catalog shows only
+implemented experiments; tokenization, embeddings and generation stay planned. The shell currently
 loads one shared bundle; split experiments/libraries lazily as the catalog grows.
 The API-client directory remains reserved; no gateway or credential flow exists.

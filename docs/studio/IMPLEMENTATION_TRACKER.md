@@ -1,5 +1,64 @@
 # AI Studio implementation tracker
 
+## CL-01 — implemented; verification pending (2026-12-03)
+
+Status: implemented; verification pending. All listed automated checks pass;
+the card's independent scientific review has not been done and cannot be
+self-certified. Branch: feature/cl-01-attention (from AgenticEdOrg main 06614ce).
+Not merged, not published to the root studio/ folder, not deployed.
+
+Built: scaled dot-product attention experiment at /studio/conceptlab/attention/.
+Editable bounded Q/K/V (1-4 tokens, d_k and d_v 1-4, entries -10..10); no mask,
+causal and custom masks; stable row-wise softmax; five inspectable stages
+(scores, scaled, masked, weights, output) with step controls; heatmap with a
+plain-table toggle; row sums; worked example per stage; five presets; reset;
+prediction; deterministic challenge (T3 >= 80% weight on T1); practical example
+(labelled hand-picked vectors); multi-head explanation; assumptions, units and
+references. No provider, API key or network dependency.
+
+Decision (proposed to and approved by user with "go"): a fully masked row returns
+zero weights and zero output with status "fully-masked" and a visible notice; no
+division by zero and no uniform fallback.
+
+Changed/new files: packages/experiment-core/src/attention.ts (new) and index.ts
+(export, heatmap visualization type); packages/experiment-registry/src/index.ts
+(attentionExperiment, experimentContracts, Attention removed from planned topics);
+packages/visualization/src/index.tsx (MatrixEditor, Heatmap);
+apps/studio/src/labs/conceptlab/AttentionExperiment.tsx (new);
+apps/studio/conceptlab/attention/index.html (new); apps/studio/vite.config.ts;
+apps/studio/src/shell/App.tsx (route, multi-experiment catalog/cards);
+apps/studio/src/shell/studio.css; tests/studio/unit/attention.test.mts (new);
+tests/studio/unit/softmax.test.mts (registry test uses per-experiment contracts);
+tests/studio/integration/studio-routes.test.mjs (sixth route);
+tests/studio/e2e/studio.spec.mjs (route, catalog, 4 attention tests);
+docs/studio EXPERIMENT_REGISTRY.md, TESTING.md, README.md and this tracker.
+
+Commands and results (Windows, Node 24.12.0, npm 11.6.2, installed Chrome,
+preview port 4173, final run 2026-12-03 18:57):
+- npm.cmd ci --ignore-scripts --no-audit --no-fund: exit 0.
+- npm.cmd run check:studio: exit 0. TypeScript passed; unit 19/19 passed;
+  build passed; route checks 3 passed, 1 skipped (published byte-equality check
+  runs only with STUDIO_PREVIEW_SOURCE=published, by design).
+- npm.cmd run test:baseline: 5/5 passed.
+- npm.cmd run test:e2e: 40/40 passed (desktop and mobile), 45.0s.
+- Shipped JavaScript 109.06 KB gzip, under the 250 KB budget.
+
+Failures found and fixed: (1) a container pre-check found that an empty matrix
+crashed the dimension refinement instead of being rejected; guarded and retested.
+(2) First Windows e2e run: 38 passed, 2 failed (catalog test on desktop and
+mobile) because the test clicked "Clear search", which only appears in the empty
+state. Test step order corrected; no application change; full rerun passed.
+
+Not run / remaining: independent scientific review (required before CL-06);
+screen-reader and manual cross-browser review beyond Chrome; publishing via
+prepare:studio and deployment (not authorized). Pre-existing: the softmax page
+title contains a literal "?" where a separator character was lost; unchanged.
+
+Next eligible task: CL-03 (no blocking decisions). CL-02 needs the two tokenizer
+artifacts and licences chosen; CL-04 needs the embedding model/licence and custom
+text path; CL-05 needs CL-01 to CL-04; CL-06 needs a named scientific reviewer.
+No later task was started.
+
 ## Header navigation wrapping fix (2026-12-03)
 
 Multi-word nav labels wrapped onto two lines because the links (~1,050px) did
