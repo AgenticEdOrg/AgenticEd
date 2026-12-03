@@ -1,6 +1,6 @@
 import { ExperimentDefinitionSchema, SoftmaxInputSchema, SoftmaxResultSchema, AttentionInputSchema, AttentionResultSchema,
   attention, softmax, z, TokenizerInputSchema, TextStatisticsSchema, analyzeText,
-  SamplingInputSchema, SamplingResultSchema, sample } from '@agenticed/experiment-core';
+  SamplingInputSchema, SamplingResultSchema, sample, EmbeddingSelectionSchema, validateEmbeddingSelection } from '@agenticed/experiment-core';
 
 export const softmaxExperiment = ExperimentDefinitionSchema.parse({
   id: 'scores-to-probabilities', version: '1.0.0', lab: 'conceptlab',
@@ -114,7 +114,37 @@ export const samplingExperiment = ExperimentDefinitionSchema.parse({
   reviewStatus: 'reference-tested', route: '/studio/conceptlab/sampling/'
 });
 
-export const experiments = [softmaxExperiment, attentionExperiment, tokenizerExperiment, samplingExperiment] as const;
+export const embeddingExperiment = ExperimentDefinitionSchema.parse({
+  id: 'embedding-similarity', version: '1.0.0', lab: 'conceptlab',
+  title: 'Meaning as vectors',
+  description: 'Compare real sentence embeddings with cosine similarity and distance, then see what a 2D map keeps and what it distorts.',
+  difficulty: 'intermediate', conceptIds: ['embeddings', 'cosine-similarity', 'vector-search', 'dimensionality-reduction'], prerequisiteIds: ['tokenizer-comparison'],
+  learningObjectives: ['Explain an embedding as a list of numbers where similar meanings point in similar directions.',
+    'Compare cosine similarity with Euclidean distance, with and without normalization.',
+    'Find nearest neighbours of a sentence in a small collection.',
+    'Explain why a 2D projection cannot preserve all distances.'],
+  executionType: 'browser', evidenceType: 'measured', visualizationType: 'embedding-map',
+  parameterSchema: z.toJSONSchema(EmbeddingSelectionSchema), resultSchema: z.toJSONSchema(EmbeddingSelectionSchema),
+  defaultParameters: { a: 'cat-sun', b: 'kitten-window', normalize: false },
+  limits: { minimum: -1, maximum: 1, count: 16 },
+  units: 'Cosine similarity is dimensionless (from -1 to 1). Euclidean distance is in the model\u2019s own embedding units (no physical unit).',
+  assumptions: ['Vectors are real outputs of all-MiniLM-L6-v2 (Apache-2.0), revision 751bff37, computed once with mean pooling and stored with file hashes. They are not generated in your browser.',
+    'The collection is a fixed set of 16 sentences written for this lab. Custom text is not available: it would need a ~25 MB in-browser model or a server, and neither is approved yet.',
+    'All vectors come from one model, so they share one embedding space. Vectors from different models are never compared.',
+    'The 2D map uses principal component analysis on these 16 vectors. It keeps only part of the variation, so distances on the map can mislead; the original 384-dimensional values are always shown.',
+    'Normalizing rescales each vector to length 1. Cosine similarity does not change; Euclidean distance does.'],
+  references: [{ title: 'Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks', url: 'https://arxiv.org/abs/1908.10084',
+    note: 'Reimers and Gurevych, 2019. The approach behind sentence-transformers models such as all-MiniLM-L6-v2.' },
+  { title: 'all-MiniLM-L6-v2 model card', url: 'https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2',
+    note: 'Model description, training data summary, intended use and Apache-2.0 licence.' },
+  { title: 'Xenova/all-MiniLM-L6-v2 (ONNX weights used)', url: 'https://huggingface.co/Xenova/all-MiniLM-L6-v2',
+    note: 'ONNX export of the same model, run with Transformers.js 4.3.2 to compute the stored vectors.' },
+  { title: 'An Introduction to Statistical Learning, chapter 12 (principal components)', url: 'https://www.statlearning.com/',
+    note: 'James, Witten, Hastie and Tibshirani. Explains principal component analysis and proportion of variance explained.' }],
+  reviewStatus: 'reference-tested', route: '/studio/conceptlab/embeddings/'
+});
+
+export const experiments = [softmaxExperiment, attentionExperiment, tokenizerExperiment, samplingExperiment, embeddingExperiment] as const;
 
 /** Runtime contract for each registered experiment: validate parameters, run, validate the result. */
 export const experimentContracts = {
@@ -122,13 +152,15 @@ export const experimentContracts = {
   'attention-qkv': { input: AttentionInputSchema, result: AttentionResultSchema, run: attention },
   /** Tokenization itself needs a downloaded vocabulary; the synchronous contract covers the tokenizer-independent counts. */
   'tokenizer-comparison': { input: TokenizerInputSchema, result: TextStatisticsSchema, run: analyzeText },
-  'decoding-sampling': { input: SamplingInputSchema, result: SamplingResultSchema, run: sample }
+  'decoding-sampling': { input: SamplingInputSchema, result: SamplingResultSchema, run: sample },
+  /** Comparisons need the downloaded dataset; the synchronous contract validates a sentence selection. */
+  'embedding-similarity': { input: EmbeddingSelectionSchema, result: EmbeddingSelectionSchema, run: validateEmbeddingSelection }
 } as const;
 export const labs = [
   { id: 'conceptlab', name: 'ConceptLab', verb: 'Understand', number: '01',
     description: 'Make model behavior visible. Change an input, follow the math, and build an intuition you can test.',
-    topics: ['Embeddings'],
-    status: '4 experiments available' },
+    topics: ['Transformer blocks', 'Retrieval and RAG'],
+    status: '5 experiments available' },
   { id: 'inferencelab', name: 'InferenceLab', verb: 'Investigate', number: '02',
     description: 'Explore the trade-offs behind inference: memory, precision, latency and how requests share compute.',
     topics: ['GPU memory', 'KV cache', 'Quantization', 'Prefill & decode', 'Batching'],

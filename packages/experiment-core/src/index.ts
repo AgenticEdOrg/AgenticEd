@@ -46,7 +46,7 @@ export const ExperimentDefinitionSchema = z.strictObject({
   prerequisiteIds: z.array(z.string().min(1)),
   learningObjectives: z.array(z.string().min(1)).min(1),
   executionType: ExecutionSchema, evidenceType: EvidenceSchema,
-  visualizationType: z.enum(['probability-bars', 'matrix-table', 'heatmap', 'token-chips', 'sampling-histogram']),
+  visualizationType: z.enum(['probability-bars', 'matrix-table', 'heatmap', 'token-chips', 'sampling-histogram', 'embedding-map']),
   parameterSchema: z.record(z.string(), z.unknown()),
   resultSchema: z.record(z.string(), z.unknown()),
   defaultParameters: z.record(z.string(), z.unknown()),
@@ -61,3 +61,4 @@ export { z };
 export * from './attention.ts';
 export * from './tokenizer.ts';
 export * from './sampling.ts';
+export * from './embeddings.ts';

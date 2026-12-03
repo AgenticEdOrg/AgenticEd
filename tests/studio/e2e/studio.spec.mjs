@@ -26,7 +26,7 @@ test('Studio and all lab routes load directly and survive refresh without API ca
   const apiCalls = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('request', request => { if (['fetch', 'xhr'].includes(request.resourceType())) apiCalls.push(request.url()); });
-  for (const [route, heading] of [['', 'Turn curiosity'], ['conceptlab/', 'ConceptLab'], ['inferencelab/', 'InferenceLab'], ['paper2lab/', 'Paper2Lab'], ['conceptlab/softmax/', 'Scores to probabilities'], ['conceptlab/attention/', 'Attention, step by step'], ['conceptlab/tokenizers/', 'Text to tokens'], ['conceptlab/sampling/', 'Choosing the next token']]) {
+  for (const [route, heading] of [['', 'Turn curiosity'], ['conceptlab/', 'ConceptLab'], ['inferencelab/', 'InferenceLab'], ['paper2lab/', 'Paper2Lab'], ['conceptlab/softmax/', 'Scores to probabilities'], ['conceptlab/attention/', 'Attention, step by step'], ['conceptlab/tokenizers/', 'Text to tokens'], ['conceptlab/sampling/', 'Choosing the next token'], ['conceptlab/embeddings/', 'Meaning as vectors']]) {
     await page.goto('/studio/' + route);
     await expect(page.locator('h1')).toContainText(heading);
     await page.reload();
@@ -49,7 +49,7 @@ test('catalog search finds only implemented experiments and clears empty state',
   await expect(page.getByText('No matching experiment yet')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Open experiment' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Clear search' }).click();
-  await expect(page.getByRole('link', { name: 'Open experiment' })).toHaveCount(4);
+  await expect(page.getByRole('link', { name: 'Open experiment' })).toHaveCount(5);
   await page.getByRole('link', { name: 'Open experiment: Scores to probabilities' }).click();
   await expect(page).toHaveURL(/\/studio\/conceptlab\/softmax\/$/);
 });
@@ -301,4 +301,39 @@ test('sampling validation, token count changes and keyboard reset', async ({ pag
   await expect(page.getByTestId('final-0')).toHaveText('61.50%');
   await expect(page.getByLabel('Logit for token 5')).toHaveValue('-1.5');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('embeddings compare real vectors, normalize, rank neighbours and disclose map distortion', async ({ page }) => {
+  await page.goto('/studio/conceptlab/embeddings/');
+  await expect(page.getByTestId('real-label')).toContainText('Real vectors from all-MiniLM-L6-v2');
+  await expect(page.getByTestId('cosine')).toHaveText('0.5580');
+  await expect(page.getByTestId('euclidean')).toHaveText('5.2010');
+  await expect(page.getByTestId('neighbour-0')).toContainText('A kitten is sleeping');
+  await expect(page.getByTestId('distortion')).toContainText('2D map keeps 25.7% of the variation');
+  await page.getByRole('button', { name: 'Normalize vectors to length 1' }).click();
+  await expect(page.getByTestId('cosine')).toHaveText('0.5580');
+  await expect(page.getByTestId('euclidean')).toHaveText('0.9403');
+  await page.getByLabel('Sentence B').selectOption('photosynthesis');
+  await expect(page.getByTestId('challenge-feedback')).toContainText('Challenge complete. animals and science: cosine 0.284');
+  await page.getByRole('button', { name: 'Table view' }).click();
+  await expect(page.getByRole('table', { name: /All sentences/ })).toBeVisible();
+  await expect(page.getByTestId('provenance')).toContainText('751bff37182d');
+  await page.getByRole('button', { name: 'Reset experiment' }).click();
+  await expect(page.getByTestId('euclidean')).toHaveText('5.2010');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('embedding dataset download and integrity failures are explicit, with retry', async ({ page }) => {
+  const context = page.context();
+  await context.route('**/studio/embeddings/*.json', route => route.abort());
+  await page.goto('/studio/conceptlab/embeddings/');
+  await expect(page.getByTestId('dataset-status')).toContainText('could not be downloaded');
+  await expect(page.getByTestId('cosine')).toHaveCount(0);
+  await context.unroute('**/studio/embeddings/*.json');
+  await context.route('**/studio/embeddings/*.json', route => route.fulfill({ status: 200, contentType: 'application/json', body: '{"sentences":[]}' }));
+  await page.getByRole('button', { name: 'Retry' }).click();
+  await expect(page.getByTestId('dataset-status')).toContainText('failed its integrity check');
+  await context.unroute('**/studio/embeddings/*.json');
+  await page.getByRole('button', { name: 'Retry' }).click();
+  await expect(page.getByTestId('cosine')).toHaveText('0.5580');
 });
