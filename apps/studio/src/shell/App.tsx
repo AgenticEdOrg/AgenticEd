@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { labs, experiments, softmaxExperiment, attentionExperiment, tokenizerExperiment, samplingExperiment, embeddingExperiment } from '@agenticed/experiment-registry';
 import type { ExperimentDefinition } from '@agenticed/experiment-core';
+import { returnContext } from '@agenticed/experiment-registry/progress';
+import { ConceptLabHome } from './ConceptLabHome';
 import type { LabId } from '@agenticed/experiment-registry';
 import { SoftmaxExperiment } from '../labs/conceptlab/SoftmaxExperiment';
 import { AttentionExperiment } from '../labs/conceptlab/AttentionExperiment';
@@ -48,9 +50,11 @@ function Home() {
 
 function LabPage({ id }: { id: LabId }) {
   const lab = labs.find(item => item.id === id)!;
+  const from = id === 'conceptlab' ? null : returnContext(window.location.search);
   return <><div className="breadcrumb"><a href="/studio/">AI Studio</a><span aria-hidden="true">/</span><span>{lab.name}</span></div>
+    {from && <p className="return-banner" data-testid="return-banner">You came from <strong>{from.title}</strong>. The related experiments here are planned, not available yet. <a href={from.route}>Return to {from.title}</a></p>}
     <header className="page-heading"><p className="eyebrow">LAB {lab.number} / {lab.verb.toUpperCase()}</p><h1>{lab.name}<em>.</em></h1><p className="lead">{lab.description}</p><span className="status-pill">{lab.status}</span></header>
-    {id === 'conceptlab' ? <section aria-labelledby="available-heading"><div className="section-top"><h2 id="available-heading">Available experiments</h2><span className="muted">No provider credentials needed</span></div><div className="catalog-grid"><ExperimentList items={experiments.filter(item => item.lab === 'conceptlab')} /><aside className="journey-note"><h3>A small operation.<br />A useful intuition.</h3><p>Start with normalization, then see how attention applies it to every row of scores. Inspect the intermediate values before moving to larger models.</p><p>Transformer blocks and retrieval experiments are planned next; they are not available yet.</p></aside></div></section>
+    {id === 'conceptlab' ? <section aria-labelledby="path-heading"><ConceptLabHome /><div className="catalog-grid" style={{ marginTop: 24 }}><aside className="journey-note"><h3>A small operation.<br />A useful intuition.</h3><p>Start with normalization, then see how attention applies it to every row of scores. Inspect the intermediate values before moving to larger models.</p><p>Transformer blocks and retrieval experiments are planned next; they are not available yet.</p></aside></div></section>
       : <section className="planned-state" aria-labelledby="planned-heading"><span className="lab-number">{lab.number}</span><div><p className="eyebrow">IN DEVELOPMENT</p><h2 id="planned-heading">{id === 'inferencelab' ? 'The lab is taking shape.' : 'Research begins with evidence.'}</h2><p>{id === 'inferencelab' ? 'Memory, precision and scheduling experiments are planned. They are not available yet. The launch simulations will run without a GPU or API key.' : 'Private uploads, source-linked explanations and paper Q&A are planned. Uploads are not enabled yet; there is no document-processing service connected.'}</p><a className="primary-link" href={softmaxExperiment.route}>Explore scores to probabilities <span aria-hidden="true">↗</span></a></div></section>}
     <section className="roadmap" aria-labelledby="roadmap-heading"><h2 id="roadmap-heading">What’s planned</h2><p className="muted">These capabilities are not available yet.</p><ul>{lab.topics.map((topic, i) => <li key={topic}><span className="roadmap-index">{String(i + 1).padStart(2, '0')}</span><strong>{topic}</strong><span className="planned-badge">Planned</span></li>)}</ul></section>
   </>;

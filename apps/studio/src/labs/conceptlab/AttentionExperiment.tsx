@@ -3,6 +3,7 @@ import { attention, AttentionInputSchema, ATTENTION_LIMITS } from '@agenticed/ex
 import type { AttentionResult } from '@agenticed/experiment-core';
 import { attentionExperiment } from '@agenticed/experiment-registry';
 import { EvidenceBadge, Heatmap, MatrixEditor, ReferencePanel } from '@agenticed/visualization';
+import { ScenarioPanel } from '../../shell/ScenarioPanel';
 
 type MaskKind = 'none' | 'causal' | 'custom';
 type Scenario = { labels: string[]; q: string[][]; k: string[][]; v: string[][]; mask: MaskKind; custom: boolean[][] };
@@ -177,6 +178,9 @@ export function AttentionExperiment() {
       <details><summary>Hint</summary><p>A query scores highest against keys that point the same way. Try making T3’s query similar to T1’s key and different from the others, or make T1’s key larger in that direction.</p></details>
     </section>
 
+    <ScenarioPanel experimentId="attention-qkv" parameters={parsed.success ? parsed.data : null} challengeComplete={challengeWeight !== null && challengeWeight >= 0.8}
+      onRestore={value => { const restored = AttentionInputSchema.safeParse(value); if (!restored.success) return; const { queries, keys, values, mask } = restored.data;
+        load({ labels: defaultLabels(queries.length), q: text(queries), k: text(keys), v: text(values), mask: mask.kind, custom: mask.kind === 'custom' ? mask.allowed : allAllowed(queries.length) }); }} />
     <div className="detail-grid">
       <section className="panel"><h2>Where this appears</h2>
         <p>In a language model, each token’s query is compared with the keys of the tokens it can see. In text generation a causal mask stops a token from using words that come after it. The “pronoun looks back” preset shows the idea with hand-picked numbers: “it” has a query that matches the key of “cat”. Those vectors are illustrative, not taken from a trained model.</p>

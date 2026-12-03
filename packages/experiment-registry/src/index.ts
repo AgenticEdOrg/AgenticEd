@@ -171,3 +171,14 @@ export const labs = [
     status: 'Research workspace planned' }
 ] as const;
 export type LabId = typeof labs[number]['id'];
+
+/**
+ * Related topics in the other labs, by shared concept ID. These labs have no implemented
+ * experiments yet, so links go to the lab page (which says so) with only this experiment's ID
+ * as return context.
+ */
+export const crossLabLinks: Partial<Record<keyof typeof experimentContracts, { lab: LabId; concept: string; topic: string }>> = {
+  'attention-qkv': { lab: 'inferencelab', concept: 'kv-cache', topic: 'KV cache' },
+  'decoding-sampling': { lab: 'inferencelab', concept: 'prefill-decode', topic: 'Prefill & decode' },
+  'embedding-similarity': { lab: 'paper2lab', concept: 'grounded-qa', topic: 'Grounded Q&A' }
+};

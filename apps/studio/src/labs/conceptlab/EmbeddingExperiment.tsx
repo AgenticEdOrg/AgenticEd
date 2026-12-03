@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { compareEmbeddings, EmbeddingDatasetSchema, normalizeVector, projectToTwoDimensions } from '@agenticed/experiment-core';
+import { compareEmbeddings, EmbeddingDatasetSchema, EmbeddingSelectionSchema, normalizeVector, projectToTwoDimensions } from '@agenticed/experiment-core';
 import type { EmbeddingDataset } from '@agenticed/experiment-core';
 import { embeddingExperiment } from '@agenticed/experiment-registry';
 import { DataTable, EvidenceBadge, ReferencePanel } from '@agenticed/visualization';
+import { ScenarioPanel } from '../../shell/ScenarioPanel';
 
 type Load = { state: 'loading' } | { state: 'ready'; dataset: EmbeddingDataset } | { state: 'error'; message: string };
 const defaults = embeddingExperiment.defaultParameters as { a: string; b: string; normalize: boolean };
@@ -129,6 +130,8 @@ export function EmbeddingExperiment() {
         <details><summary>Hint</summary><p>Look for a shared idea across topics, such as sunlight.</p></details>
       </section>
 
+      <ScenarioPanel experimentId="embedding-similarity" parameters={EmbeddingSelectionSchema.safeParse({ a, b, normalize }).data ?? null} challengeComplete={Boolean(challengeDone)}
+        onRestore={value => { const restored = EmbeddingSelectionSchema.safeParse(value); if (restored.success) { setA(restored.data.a); setB(restored.data.b); setNormalize(restored.data.normalize); } }} />
       <div className="detail-grid">
         <section className="panel"><h2>Where this appears</h2><p>Search and retrieval systems embed documents once, embed each question, and return the documents whose vectors are most similar. That is how a retrieval-augmented assistant finds the right page before answering.</p>
           <h3>Learning objectives</h3><ul>{embeddingExperiment.learningObjectives.map(objective => <li key={objective}>{objective}</li>)}</ul></section>

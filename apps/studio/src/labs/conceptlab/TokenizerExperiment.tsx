@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { analyzeText, TOKENIZER_ARTIFACTS, TOKENIZER_LIMITS } from '@agenticed/experiment-core';
+import { analyzeText, TOKENIZER_ARTIFACTS, TOKENIZER_LIMITS, TokenizerInputSchema } from '@agenticed/experiment-core';
 import type { TokenizationResult, TokenizerId, TokenPiece } from '@agenticed/experiment-core';
 import { tokenizerExperiment } from '@agenticed/experiment-registry';
 import { DataTable, EvidenceBadge, ReferencePanel } from '@agenticed/visualization';
+import { ScenarioPanel } from '../../shell/ScenarioPanel';
 
 type Status = { state: 'loading'; received: number; total: number } | { state: 'ready'; result: TokenizationResult; vocabularySize: number; text: string }
   | { state: 'error'; message: string } | { state: 'cancelled' };
@@ -168,6 +169,8 @@ export function TokenizerExperiment() {
       <details><summary>Hint</summary><p>Look at how each tokenizer splits long numbers. o200k_base groups digits in threes; GPT-2 learned some longer digit strings.</p></details>
     </section>
 
+    <ScenarioPanel experimentId="tokenizer-comparison" parameters={tooLong ? null : { text }} challengeComplete={Boolean(challengeDone)}
+      onRestore={value => { const restored = TokenizerInputSchema.safeParse(value); if (restored.success) setText(restored.data.text); }} />
     <section className="panel" aria-labelledby="cost-title"><h2 id="cost-title">Optional: estimate input cost</h2>
       <p>Prices change and differ by provider, so this uses only the price you type. It is arithmetic, not a bill: chat messages add formatting tokens, and a provider may use a different tokenizer.</p>
       <div className="dimension-row">

@@ -3,6 +3,7 @@ import { sample, SamplingInputSchema, SAMPLING_LIMITS } from '@agenticed/experim
 import type { SamplingResult } from '@agenticed/experiment-core';
 import { samplingExperiment } from '@agenticed/experiment-registry';
 import { DataTable, EvidenceBadge, ReferencePanel } from '@agenticed/visualization';
+import { ScenarioPanel } from '../../shell/ScenarioPanel';
 
 type Settings = { tokens: string[]; logits: string[]; temperature: string; topK: string; topP: string; seed: string; draws: string };
 const defaults = samplingExperiment.defaultParameters as { tokens: string[]; logits: number[]; temperature: number; topK: number; topP: number; seed: number; draws: number };
@@ -119,6 +120,9 @@ export function SamplingExperiment() {
       <details><summary>Hint</summary><p>Top-k 2 keeps two tokens. Then change the temperature to move the leader’s share into the range.</p></details>
     </section>
 
+    <ScenarioPanel experimentId="decoding-sampling" parameters={parsed.success ? parsed.data : null} challengeComplete={challengeDone}
+      onRestore={value => { const restored = SamplingInputSchema.safeParse(value); if (!restored.success) return; const data = restored.data;
+        setSettings({ tokens: [...data.tokens], logits: data.logits.map(String), temperature: String(data.temperature), topK: String(data.topK), topP: String(data.topP), seed: String(data.seed), draws: String(data.draws) }); }} />
     <section className="panel mathematics" aria-labelledby="math-title"><span className="step-label">05 / EXPLAIN</span><h2 id="math-title">The order of operations</h2>
       <ol className="steps-list"><li><strong>Temperature:</strong> divide every logit by T. T below 1 stretches gaps; above 1 shrinks them. T = 0 skips sampling and takes the top token.</li>
         <li><strong>Softmax:</strong> turn the scaled logits into probabilities that sum to one.</li>

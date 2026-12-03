@@ -342,3 +342,77 @@ test('embedding dataset download and integrity failures are explicit, with retry
   await page.getByRole('button', { name: 'Retry' }).click();
   await expect(page.getByTestId('cosine')).toHaveText('0.5580');
 });
+
+test('scenarios save, survive refresh, restore and compare without touching Academy storage keys', async ({ page }) => {
+  await page.goto('/studio/conceptlab/sampling/');
+  await page.evaluate(() => { localStorage.setItem('agenticed_progress', '{"week1":true}'); localStorage.setItem('quizResults', '[1]'); });
+  const legacy = await page.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter(key => !key.startsWith('agenticed:studio:')).map(key => [key, localStorage.getItem(key)])));
+  await page.getByRole('button', { name: /^Top-k 2/ }).click();
+  await page.getByLabel('Scenario name').fill('Two choices');
+  await page.getByRole('button', { name: 'Save scenario' }).click();
+  await expect(page.getByTestId('scenario-message')).toContainText('Saved “Two choices”');
+  await expect(page.getByTestId('challenge-progress')).toContainText('Challenge completed on');
+  await page.getByRole('button', { name: /^Greedy/ }).click();
+  await page.getByRole('button', { name: 'Save scenario' }).click();
+  await page.reload();
+  await expect(page.getByRole('list', { name: 'Saved scenarios' }).getByRole('listitem')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Restore Two choices' }).click();
+  await expect(page.getByTestId('final-0')).toHaveText('75.03%');
+  for (const box of await page.getByRole('list', { name: 'Saved scenarios' }).getByRole('checkbox').all()) await box.check();
+  await expect(page.getByRole('table', { name: /Comparing “Two choices”/ })).toContainText('topK');
+  await page.getByRole('button', { name: 'Delete Scenario 2' }).click();
+  await expect(page.getByRole('list', { name: 'Saved scenarios' }).getByRole('listitem')).toHaveCount(1);
+  expect(await page.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter(key => !key.startsWith('agenticed:studio:')).map(key => [key, localStorage.getItem(key)])))).toEqual(legacy);
+  expect(page.url()).not.toContain('Two');
+});
+
+test('ConceptLab path filters, shows progress, exports, rejects bad imports and restores from an export', async ({ page }) => {
+  await page.goto('/studio/conceptlab/softmax/');
+  await page.getByRole('button', { name: 'Save scenario' }).click();
+  await page.goto('/studio/conceptlab/');
+  await expect(page.getByTestId('path-attention-qkv')).toContainText('Builds on Scores to probabilities');
+  await page.getByLabel('Difficulty').selectOption('beginner');
+  await expect(page.locator('.path-item')).toHaveCount(2);
+  await page.getByLabel('Filter by concept').fill('nothing-matches');
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(page.locator('.path-item')).toHaveCount(5);
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export saved work' }).click();
+  const exported = await (await downloadPromise).path().then(path => import('node:fs').then(fs => fs.readFileSync(path, 'utf8')));
+  expect(JSON.parse(exported).format).toBe('agenticed-studio-conceptlab');
+  const fileInput = page.getByLabel('Choose an exported ConceptLab file');
+  await fileInput.setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('not json') });
+  await expect(page.getByTestId('data-message')).toContainText('Import failed: That file is not valid JSON');
+  await fileInput.setInputFiles({ name: 'old.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ format: 'agenticed-studio-conceptlab', version: 2, scenarios: [], challenges: {} })) });
+  await expect(page.getByTestId('data-message')).toContainText('format version 2');
+  await page.getByRole('button', { name: 'Clear saved work' }).click();
+  await page.getByRole('button', { name: 'Confirm: clear everything' }).click();
+  await expect(page.getByTestId('data-message')).toContainText('Cleared');
+  await fileInput.setInputFiles({ name: 'export.json', mimeType: 'application/json', buffer: Buffer.from(exported) });
+  await expect(page.getByTestId('data-message')).toContainText('Imported 1 scenario');
+  await page.goto('/studio/conceptlab/softmax/');
+  await expect(page.getByRole('list', { name: 'Saved scenarios' }).getByRole('listitem')).toHaveCount(1);
+});
+
+test('cross-lab links carry only an experiment ID and offer a keyboard-reachable way back', async ({ page }) => {
+  await page.goto('/studio/conceptlab/attention/');
+  const visit = page.getByRole('link', { name: 'Visit InferenceLab' });
+  await visit.focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/studio\/inferencelab\/\?from=attention-qkv$/);
+  await expect(page.getByTestId('return-banner')).toContainText('You came from Attention, step by step');
+  await page.getByRole('link', { name: 'Return to Attention, step by step' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('h1')).toContainText('Attention, step by step');
+  await page.goto('/studio/paper2lab/?from=%3Cscript%3Ealert(1)%3C%2Fscript%3E');
+  await expect(page.getByTestId('return-banner')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('blocked storage keeps experiments usable and explains that saving is unavailable', async ({ page }) => {
+  await page.addInitScript(() => { Storage.prototype.getItem = () => { throw new Error('Storage disabled'); }; Storage.prototype.setItem = () => { throw new Error('Storage disabled'); }; });
+  await page.goto('/studio/conceptlab/sampling/');
+  await expect(page.getByTestId('storage-unavailable')).toBeVisible();
+  await page.getByRole('button', { name: /^Top-k 2/ }).click();
+  await expect(page.getByTestId('challenge-feedback')).toContainText('Challenge complete');
+});
