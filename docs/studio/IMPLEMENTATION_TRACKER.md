@@ -1,5 +1,37 @@
 # AI Studio implementation tracker
 
+## CL-03 — implemented; verification pending (2026-12-03)
+
+Status: implemented; verification pending (automated checks pass; independent
+scientific review not done). Branch feature/cl-03-sampling, based on
+feature/cl-02-tokenizers. Not merged, not published, not deployed.
+
+Decisions (agent, under the user's instruction to finish without asking): filter
+order temperature -> top-k -> top-p -> renormalize (Hugging Face default order);
+T = 0 is greedy with earliest-index ties; top-p uses the smallest prefix whose
+renormalized mass reaches p; Mulberry32 seeded draws; 1,000-draw cap.
+
+Built: /studio/conceptlab/sampling/ with editable labels/logits (2-8 tokens),
+temperature slider and exact field, top-k, top-p, seed and draws; six presets;
+per-token table (after-temperature, filter decision, final, drawn); frequency
+bars; first draws; saved-run comparison; prediction; challenge; explanation of
+the order of operations; visible "synthetic scores" labels; references.
+
+Changed/new files: packages/experiment-core/src/sampling.ts (new), index.ts;
+packages/experiment-registry/src/index.ts; apps/studio SamplingExperiment.tsx
+and conceptlab/sampling/index.html (new); App.tsx; studio.css; vite.config.ts;
+scripts/studio/prepare-publish.mjs; tests unit/sampling.test.mts (new),
+integration/studio-routes.test.mjs, e2e/studio.spec.mjs; docs.
+
+Commands and results (Windows, Node 24.12.0, Chrome, port 4173, 19:24-19:26):
+npm ci exit 0; check:studio exit 0 (TypeScript ok, unit 42/42, build ok, route
+checks 3 passed + 1 skipped by design); test:baseline 5/5; test:e2e 50/50.
+No failures in this task's Windows run.
+
+Not run / remaining: scientific review. A real model recomputes logits after
+each token; this experiment shows one step only, as stated on the page.
+Next eligible: CL-04.
+
 ## CL-02 — implemented; verification pending (2026-12-03)
 
 Status: implemented; verification pending (automated checks pass; independent

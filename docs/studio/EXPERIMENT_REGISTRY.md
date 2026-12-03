@@ -121,6 +121,27 @@ skin-tone modifier, Japanese, Cyrillic, Arabic, digits, code, special-token text
 and a long word. Unit tests require identical IDs from the browser adapter and
 check that token bytes reproduce the UTF-8 text exactly. Scientific review: not done.
 
+## Implemented: decoding and sampling (CL-03)
+
+| Field | Value |
+|---|---|
+| ID / version | decoding-sampling / 1.0.0 |
+| Route | /studio/conceptlab/sampling/ |
+| Source | packages/experiment-core/src/sampling.ts |
+| Input | Strict object: 2-8 distinct token labels (1-12 chars), one logit each (-20..20), temperature 0..5, topK integer 0..n (0 = off), topP in (0, 1] (1 = off), seed 0..2^32-1, draws 1..1000 |
+| Filter order | temperature -> softmax -> top-k -> top-p (on the top-k-renormalized mass, smallest prefix reaching p, at least one token) -> renormalize -> sample |
+| Greedy / ties | T = 0 is greedy: probability 1 on the highest logit; ties go to the earliest token. Top-k ties also keep the earlier token |
+| Sampling | Mulberry32 seeded generator, inverse CDF in token order; counts and the first 50 draws |
+| Output | Mode, greedy index, probabilities after temperature, per-token filter status, final probabilities, counts, sequence |
+| Evidence / execution | Synthetic logits typed by the user (labelled on the page and in the chart caption); deterministic browser calculation |
+| Persistence | None (saved runs live in the page until reload) |
+
+Result schema enforces: final and temperature probabilities sum to one within
+1e-12; removed tokens have exactly zero probability and are never drawn; counts
+add up to the number of draws. Independent references: Mulberry32 outputs for
+seeds 42 and 0 and softmax probabilities at T = 1 and 0.5, computed in Python.
+Scientific review: not done.
+
 ## Extension boundaries
 
 IL-01 supplies memory units/formulas. The ConceptLab catalog shows only

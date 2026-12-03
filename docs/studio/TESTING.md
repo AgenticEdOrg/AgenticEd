@@ -44,14 +44,14 @@ certificate verification returns no record; issuance is not performed.
 
 ## Studio foundation commands and artifact
 
-`npm.cmd run check:studio` performs strict TypeScript checks, 29 mathematical/
-schema tests (8 softmax, 11 attention, 10 tokenizer), the isolated Vite build and three built-route/bundle checks.
+`npm.cmd run check:studio` performs strict TypeScript checks, 42 mathematical/
+schema tests (8 softmax, 11 attention, 10 tokenizer, 13 sampling), the isolated Vite build and three built-route/bundle checks.
 `npm.cmd run test:e2e` rebuilds Studio before the browser suite so it never
 silently tests stale assets. `npm.cmd run preview:studio` serves the composed
 artifact at http://127.0.0.1:4173/studio/. Build first and restart preview after
 rebuilding because its public asset allowlist is captured at startup.
 
-Seven real HTML entry files are generated only under apps/studio/dist. Unknown
+Eight real HTML entry files are generated only under apps/studio/dist. Unknown
 Studio routes return 404; source files and backend modules are not served.
 The artifact has no credentials, upload data or API dependency. Deployment is
 not configured by these scripts. `dev:studio` is a Studio-only development
@@ -76,6 +76,9 @@ server; use composed preview for Academy links and regression checks.
   counts, partial-byte tokens, table view, challenge, 2,000-character limit, cost
   arithmetic, reset, download failure, integrity failure, cancel and retry.
   Vocabulary JSON files are part of the build and served by the local preview.
+- Sampling (CL-03) Playwright: presets change probabilities, greedy/top-k/top-p
+  statuses, seeded sequences repeat, saved-run comparison, challenge, validation,
+  token-count changes and keyboard reset.
 - Studio unit tests use Node native TypeScript stripping on .mts files. Runtime
   schemas are strict; invalid inputs and inconsistent results are rejected.
 - Compressed shipped JavaScript is checked against the 250 KB foundation budget.
