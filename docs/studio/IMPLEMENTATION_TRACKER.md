@@ -1,5 +1,19 @@
 # AI Studio implementation tracker
 
+## Homepage metrics visual polish
+
+Added a pale violet gradient, soft static glow and hover border highlight to the
+metrics strip. Retained dark numbers, muted labels, wrapping and the search
+container's higher stacking order. Reduced-motion users get no transition.
+Whitespace check passed; visual browser verification remains pending.
+
+## Homepage search overlap repair
+
+Raised the search container's stacking order above the animated metrics strip.
+Both animations create stacking contexts, so the dropdown's own z-index did not
+prevent metrics from painting over it. Change is limited to homepage CSS.
+Whitespace validation passed; visual browser verification remains pending.
+
 ## Homepage metrics merge repair
 
 The completed merge omitted the impact-metrics.js script from index.html while
