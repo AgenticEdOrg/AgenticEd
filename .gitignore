@@ -1,0 +1,11 @@
+# Local Studio development/test output. Do not change existing site publishing.
+node_modules/
+test-results/
+playwright-report/
+.cache/
+apps/studio/dist/
+services/studio/.venv/
+services/studio/**/__pycache__/
+services/studio/**/.env
+services/studio/**/.env.*
+!services/studio/**/.env.example

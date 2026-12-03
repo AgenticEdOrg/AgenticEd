@@ -1,0 +1,58 @@
+# Shared experiment contracts — ST-02
+
+Implemented source: packages/experiment-core/src/index.ts (runtime schemas/math),
+packages/experiment-registry/src/index.ts (validated metadata), and
+packages/visualization/src/index.tsx (reusable presentation components).
+
+## Definition contract
+
+Registry entries have ID, semantic version, lab, title/description, difficulty,
+concept/prerequisite IDs, objectives, execution and evidence types, visualization,
+parameter/result JSON Schema, default parameters, limits, units, assumptions,
+references, review status and a concrete Studio route. IDs and routes are unique.
+Only working entries belong to the experiment catalog. Planned lab topics are
+separate metadata, not inert experiment links.
+
+Execution is browser/server/provider. Evidence is illustrative/simulated/measured.
+Those are independent axes; running on a server would not make a result measured.
+Scientific review is explicit: the foundation is reference-tested, not independently
+reviewed. Shared fields are validated at module load and in tests. Each new
+experiment adds its own parameter/result runtime schemas and default-fixture test.
+
+JSON Schema exports describe transportable structural constraints. Cross-field
+refinements (for example, checking that probabilities agree with their total)
+must also run through the source runtime schemas; JSON Schema alone does not
+encode every mathematical invariant. Metadata does not execute arbitrary code.
+
+## Implemented example
+
+| Field | Value |
+|---|---|
+| ID / version | scores-to-probabilities / 1.0.0 |
+| Route | /studio/conceptlab/softmax/ |
+| Input | Strict object with scores: exactly three finite numbers, each -20 to 20 |
+| Defaults | [2, 1, 0] |
+| Output | Maximum, shifted scores, exponential weights, denominator, probabilities and total |
+| Math | p_i = exp(s_i - max(s)) / sum_j exp(s_j - max(s)) |
+| Units | Dimensionless scores/weights/probabilities; temperature fixed at 1 |
+| Evidence / execution | Illustrative user scores; deterministic browser calculation |
+| Persistence | None for scores; reset on refresh; only theme preference is saved |
+
+softmax accepts unknown input and rejects invalid shape, strings, nonfinite values,
+out-of-range values and unknown fields. It uses maximum subtraction for stability.
+Output validation requires probabilities in [0,1], denominator in [1,3], and a
+sum of one within 1e-12, consistent with the returned probability entries.
+
+Reference: Goodfellow, Bengio and Courville,
+[Deep Learning, section 6.2.2.3](https://www.deeplearningbook.org/contents/mlp.html).
+Independent fixtures include equal scores -> thirds, [ln(2),0,0] -> [1/2,1/4,1/4],
+and numerical constants for [2,1,0]. Tests also check shift/permutation invariance.
+Displayed values are rounded; this is neither live model output nor a benchmark.
+
+## Extension boundaries
+
+CL-01 implements full attention; it may reuse the controls/table but must supply
+its own Q/K/V engine, schemas and fixtures. IL-01 supplies memory units/formulas.
+Neither is marked complete by this small foundation example. The shell currently
+loads one shared bundle; split experiments/libraries lazily as the catalog grows.
+The API-client directory remains reserved; no gateway or credential flow exists.

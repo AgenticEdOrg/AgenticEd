@@ -1,5 +1,106 @@
 # AI Studio implementation tracker
 
+## ST-02 ? complete (2026-12-03)
+
+Implemented the authorized shared foundation: Studio-only React/TypeScript/Vite
+workspaces, scoped responsive light/dark shell, keyboard/skip navigation, lab
+entry pages, searchable available experiment catalog, shared Zod schemas/registry
+and accessible controls/table/evidence/reference components. One real deterministic
+softmax example exposes editable bounded scores, computed probabilities and every
+intermediate value, prediction feedback, presets/reset, assumptions and references.
+No full ConceptLab/InferenceLab/Paper2Lab feature task is claimed complete.
+
+Static artifacts: apps/studio/dist contains five actual HTML entry files and
+hashed assets. Local preview mounts those at /studio/ without overwriting Academy
+files or using a catch-all router. No deployment, production data changes, API
+keys or paid calls. Theme alone is stored under agenticed:studio:theme:v1.
+
+Changed/new areas: apps/studio HTML/config/src; three packages' manifests/src;
+root package/lock and tsconfig.studio.json; preview composition; unit, route and
+browser tests; task/setup/registry documentation and relevant scaffold guides.
+Original Academy runtime files, CNAME and chatbot are unchanged.
+
+Validation: TypeScript/build passed; 8 math/schema tests, 3 Studio route/artifact
+checks, 5 legacy integration checks and 30 combined desktop/mobile Playwright
+checks passed. Visual review covered overview, dark experiment and mobile layout.
+Shipped JavaScript is approximately 101.73 KB gzip, below 250 KB. Reference-tested
+math is explicitly not independent scientific review. See ST02_RESULTS.md.
+
+Environment recovery: initial workspace-filter install did not register Zod and
+the following install stalled; corrected manifests and bounded-timeout installation
+completed. No unresolved install/test failures. Locked versions and npm ls validated.
+
+Next eligible work: CL-01 attention, IL-01 memory (after preset choice), or ST-03
+identity/private persistence once its policy decisions are made. Paper2Lab AI
+work remains dependent on ST-03/ST-04. No later task was started.
+
+## ST-01 — complete (2026-12-03)
+
+Authorized by the user's explicit request to execute Task 1. Recorded build,
+repository/source ownership, backend and deployment-boundary decisions in
+ARCHITECTURE_DECISIONS.md. Reconstructed the missing original brief from previously
+reviewed requirements as docs/AGENTICED_AI_STUDIO_PLAN.md, labeled its provenance,
+and restored a pointer at the old workspace path. Inventory covers 35 HTML routes,
+83 public assets, storage contracts and seven existing findings.
+
+Added package.json/package-lock.json with only Playwright developer tooling,
+.gitignore, scripts/studio/preview.mjs, playwright.config.mjs, integration/E2E
+tests and the machine-readable route fixture. Updated relevant scaffold guides
+and plan index; added ROUTE_INVENTORY.md, TESTING.md and BASELINE_RESULTS.md.
+Existing application, chatbot, deployment and production data are unchanged.
+
+Checks: Node integration 5/5 passed; Playwright desktop/mobile 16/16 passed,
+clean exit (22.6s); local file-link inspection found no missing destinations;
+whitespace validation passed. Full evidence and recovered environment failures
+are in BASELINE_RESULTS.md. No live providers or production API traffic.
+
+No blocker for ST-02. Remote hosting/config verification is a release gate;
+scientific review, operating budgets and Paper2Lab scope decisions remain later
+milestone prerequisites. ST-02 and all lab feature tasks remain not started.
+
+## Project structure scaffold — complete within requested scope
+
+User authorized initiating the three-lab directory structure. Added 21 README
+guides under apps/studio, packages, services/studio, supabase/migrations and
+tests/studio. They establish responsibilities, dependency boundaries and links
+to the numbered tasks. No placeholder experiments or API implementations added.
+
+Updated the plan index to record the scaffold and missing original brief:
+E:/Agenticedacademy/docs/AGENTICED_AI_STUDIO_PLAN.md was not found during this
+turn. Previously reviewed requirements remain available in the per-lab plans;
+restore/identify the canonical brief as part of ST-01. No speculative replacement
+was written. Workspace AGENTS.md was reread.
+
+Verification: checked local Markdown links and expected directory guides;
+git diff --check passed. No runtime/build/E2E tests apply to this documentation-only
+directory scaffold, and none were claimed to run. Existing application files,
+routes, chatbot, configuration and deployment are unchanged. No packages installed.
+ST-01 and ST-02 are not complete; next eligible task is shared ST-01.
+
+## Numbered execution tasks added
+
+Added five shared-foundation/release task cards (ST-01 through ST-05) and six
+cards per lab (CL-01 through CL-06, IL-01 through IL-06, PL-01 through PL-06).
+Each card defines prerequisites, work, deliverables, checks and completion gates.
+README defines task-scoped authorization, dependency handling, tracker evidence
+and truthful implemented-versus-verified status. All product tasks remain not
+started; only planning documents changed. A task instruction should name its file
+or stable task ID. Start with shared ST-01/ST-02 before lab implementation.
+
+## 2026-12-02: Per-lab planning package
+
+Reviewed workspace AGENTS.md and docs/AGENTICED_AI_STUDIO_PLAN.md in full, plus
+the current Academy integration and newly merged Flask learning assistant.
+Created README.md, IMPLEMENTATION_PLAN.md, CONCEPTLAB_PLAN.md,
+INFERENCELAB_PLAN.md and PAPER2LAB_PLAN.md in this directory.
+
+Recommendation: one Academy repository with separate lab modules and shared
+packages; independent deployments may still be appropriate. Each lab plan lists
+scope, dependencies, milestones, tests, acceptance, risks and unresolved choices.
+PDF support narrowing is explicitly proposed, not approved; notebook export stays
+in the Paper2Lab launch scope pending a decision. Product implementation has not
+started. Architecture approval, operating budget and owners remain outstanding.
+
 ## Homepage metrics visual polish
 
 Added a pale violet gradient, soft static glow and hover border highlight to the
