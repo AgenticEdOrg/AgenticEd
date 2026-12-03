@@ -26,7 +26,7 @@ test('Studio and all lab routes load directly and survive refresh without API ca
   const apiCalls = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('request', request => { if (['fetch', 'xhr'].includes(request.resourceType())) apiCalls.push(request.url()); });
-  for (const [route, heading] of [['', 'Turn curiosity'], ['conceptlab/', 'ConceptLab'], ['inferencelab/', 'InferenceLab'], ['paper2lab/', 'Paper2Lab'], ['conceptlab/softmax/', 'Scores to probabilities'], ['conceptlab/attention/', 'Attention, step by step']]) {
+  for (const [route, heading] of [['', 'Turn curiosity'], ['conceptlab/', 'ConceptLab'], ['inferencelab/', 'InferenceLab'], ['paper2lab/', 'Paper2Lab'], ['conceptlab/softmax/', 'Scores to probabilities'], ['conceptlab/attention/', 'Attention, step by step'], ['conceptlab/tokenizers/', 'Text to tokens']]) {
     await page.goto('/studio/' + route);
     await expect(page.locator('h1')).toContainText(heading);
     await page.reload();
@@ -191,4 +191,64 @@ test('attention stages, plain table and reset work from the keyboard', async ({ 
   await expect(page.getByRole('spinbutton', { name: 'K row T2, column d2' })).toHaveValue('1');
   await expect(page.getByRole('heading', { name: 'Raw scores · Q Kᵀ' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('tokenizers load real vocabularies and compare Unicode text', async ({ page }) => {
+  await page.goto('/studio/conceptlab/tokenizers/');
+  await expect(page.getByTestId('gpt2-count')).toContainText('tokens', { timeout: 20000 });
+  await expect(page.getByTestId('o200k_base-count')).toContainText('tokens', { timeout: 20000 });
+  await page.getByRole('button', { name: 'o200k_base', exact: true }).click();
+  await expect(page.getByText('far fewer tokens here', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Japanese' }).click();
+  await expect(page.getByTestId('gpt2-count')).toHaveText('10 tokens');
+  await expect(page.getByTestId('o200k_base-count')).toHaveText('2 tokens');
+  await page.getByRole('button', { name: 'Emoji' }).click();
+  await expect(page.getByTestId('gpt2-count')).toHaveText('7 tokens');
+  await expect(page.locator('[data-testid^="gpt2-token-"].partial').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Table view' }).click();
+  await expect(page.getByRole('table', { name: /GPT-2 tokens/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Numbers' }).click();
+  await expect(page.getByTestId('challenge-feedback')).toContainText('Challenge complete. GPT-2 uses 9 tokens and o200k_base uses 10');
+  await page.getByRole('textbox', { name: /Your text/ }).fill('');
+  await expect(page.getByTestId('gpt2-empty')).toBeVisible();
+  await expect(page.getByTestId('text-statistics')).toContainText('0 characters');
+  expect(page.url()).not.toContain('Numbers');
+});
+
+test('tokenizer text limit, cost arithmetic and reset', async ({ page }) => {
+  await page.goto('/studio/conceptlab/tokenizers/');
+  const box = page.getByRole('textbox', { name: /Your text/ });
+  await box.fill('a'.repeat(2001));
+  await expect(box).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByRole('alert')).toContainText('Text is too long');
+  await box.fill('Hello, world!');
+  await expect(page.getByTestId('gpt2-count')).toHaveText('4 tokens', { timeout: 20000 });
+  await page.getByLabel('Price per 1M input tokens (USD)').fill('2.5');
+  await expect(page.getByTestId('cost-estimate')).toContainText('GPT-2: 4 × $2.5 ÷ 1,000,000 = $0.00001000');
+  await expect(page.getByTestId('cost-estimate')).toContainText('(no date entered)');
+  await page.getByRole('button', { name: 'Reset experiment' }).click();
+  await expect(box).toHaveValue('Tokenization splits text into pieces. Unbelievable!');
+  await expect(page.getByTestId('cost-estimate')).toHaveCount(0);
+});
+
+test('tokenizer download failure, integrity failure and cancellation are explicit and recoverable', async ({ page }) => {
+  const context = page.context();
+  await context.route('**/studio/tokenizers/o200k_base-*.json', route => route.abort());
+  await context.route('**/studio/tokenizers/gpt2-*.json', route => route.fulfill({ status: 200, contentType: 'application/json', body: '{"tampered":true}' }));
+  await page.goto('/studio/conceptlab/tokenizers/');
+  await expect(page.getByTestId('o200k_base-status')).toContainText('could not be', { timeout: 20000 });
+  await expect(page.getByTestId('gpt2-status')).toContainText('failed its integrity check');
+  await context.unroute('**/studio/tokenizers/gpt2-*.json');
+  await context.unroute('**/studio/tokenizers/o200k_base-*.json');
+  let release;
+  const held = new Promise(resolve => { release = resolve; });
+  await context.route('**/studio/tokenizers/o200k_base-*.json', async route => { await held; await route.continue(); });
+  await page.getByTestId('gpt2-status').getByRole('button', { name: 'Retry' }).click();
+  await expect(page.getByTestId('gpt2-count')).toContainText('tokens', { timeout: 20000 });
+  await page.getByRole('button', { name: 'Cancel loading' }).click();
+  await expect(page.getByTestId('o200k_base-status')).toContainText('Loading cancelled');
+  release();
+  await context.unroute('**/studio/tokenizers/o200k_base-*.json');
+  await page.getByTestId('o200k_base-status').getByRole('button', { name: 'Load again' }).click();
+  await expect(page.getByTestId('o200k_base-count')).toContainText('tokens', { timeout: 20000 });
 });

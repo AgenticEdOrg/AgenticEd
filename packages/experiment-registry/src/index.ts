@@ -1,5 +1,5 @@
 import { ExperimentDefinitionSchema, SoftmaxInputSchema, SoftmaxResultSchema, AttentionInputSchema, AttentionResultSchema,
-  attention, softmax, z } from '@agenticed/experiment-core';
+  attention, softmax, z, TokenizerInputSchema, TextStatisticsSchema, analyzeText } from '@agenticed/experiment-core';
 
 export const softmaxExperiment = ExperimentDefinitionSchema.parse({
   id: 'scores-to-probabilities', version: '1.0.0', lab: 'conceptlab',
@@ -54,18 +54,50 @@ export const attentionExperiment = ExperimentDefinitionSchema.parse({
   reviewStatus: 'reference-tested', route: '/studio/conceptlab/attention/'
 });
 
-export const experiments = [softmaxExperiment, attentionExperiment] as const;
+export const tokenizerExperiment = ExperimentDefinitionSchema.parse({
+  id: 'tokenizer-comparison', version: '1.0.0', lab: 'conceptlab',
+  title: 'Text to tokens',
+  description: 'Type any text and compare how two real tokenizers split it into numbered pieces, including emoji and non-Latin scripts.',
+  difficulty: 'beginner', conceptIds: ['tokenization', 'byte-pair-encoding', 'unicode', 'context-length'], prerequisiteIds: [],
+  learningObjectives: ['Explain that models read token IDs, not letters or words.',
+    'Compare token counts for the same text under two real tokenizers.',
+    'Recognise why emoji and non-Latin scripts can split into byte-level pieces.',
+    'Explain why token counts from text alone underestimate a chat request.'],
+  executionType: 'browser', evidenceType: 'illustrative', visualizationType: 'token-chips',
+  parameterSchema: z.toJSONSchema(TokenizerInputSchema), resultSchema: z.toJSONSchema(TextStatisticsSchema),
+  defaultParameters: { text: 'Tokenization splits text into pieces. Unbelievable!' },
+  limits: { minimum: 0, maximum: 2000, count: 2000 },
+  units: 'Counts are numbers of tokens, Unicode code points, visible characters (grapheme clusters) and UTF-8 bytes.',
+  assumptions: ['Two real tokenizers: OpenAI\u2019s "gpt2" and "o200k_base" encodings, from the js-tiktoken 1.0.21 package, pinned by version and SHA-256.',
+    'Typed text is encoded as ordinary text. Special tokens such as <|endoftext|> are never created from what you type.',
+    'Counts cover your text only. Chat formatting, system prompts and tool definitions add tokens in real requests.',
+    'Provider prices are not built in. The optional estimate multiplies tokens by a price you type.',
+    'Text is limited to 2,000 characters and never leaves the browser tab.'],
+  references: [{ title: 'tiktoken: OpenAI\u2019s BPE tokenizer', url: 'https://github.com/openai/tiktoken',
+    note: 'Source of the gpt2 and o200k_base encodings. Reference token IDs in the tests come from its Python package.' },
+  { title: 'Neural Machine Translation of Rare Words with Subword Units', url: 'https://arxiv.org/abs/1508.07909',
+    note: 'Sennrich, Haddow and Birch, 2016. Introduces byte-pair encoding for subword tokenization.' },
+  { title: 'Language Models are Unsupervised Multitask Learners (GPT-2)', url: 'https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf',
+    note: 'Radford et al., 2019, section 2.2. Describes byte-level BPE as used by the gpt2 encoding.' },
+  { title: 'js-tiktoken', url: 'https://github.com/dqbd/tiktoken',
+    note: 'JavaScript port of tiktoken used to run both tokenizers in the browser (MIT licence).' }],
+  reviewStatus: 'reference-tested', route: '/studio/conceptlab/tokenizers/'
+});
+
+export const experiments = [softmaxExperiment, attentionExperiment, tokenizerExperiment] as const;
 
 /** Runtime contract for each registered experiment: validate parameters, run, validate the result. */
 export const experimentContracts = {
   'scores-to-probabilities': { input: SoftmaxInputSchema, result: SoftmaxResultSchema, run: softmax },
-  'attention-qkv': { input: AttentionInputSchema, result: AttentionResultSchema, run: attention }
+  'attention-qkv': { input: AttentionInputSchema, result: AttentionResultSchema, run: attention },
+  /** Tokenization itself needs a downloaded vocabulary; the synchronous contract covers the tokenizer-independent counts. */
+  'tokenizer-comparison': { input: TokenizerInputSchema, result: TextStatisticsSchema, run: analyzeText }
 } as const;
 export const labs = [
   { id: 'conceptlab', name: 'ConceptLab', verb: 'Understand', number: '01',
     description: 'Make model behavior visible. Change an input, follow the math, and build an intuition you can test.',
-    topics: ['Tokenization', 'Embeddings', 'Text generation'],
-    status: '2 experiments available' },
+    topics: ['Embeddings', 'Text generation'],
+    status: '3 experiments available' },
   { id: 'inferencelab', name: 'InferenceLab', verb: 'Investigate', number: '02',
     description: 'Explore the trade-offs behind inference: memory, precision, latency and how requests share compute.',
     topics: ['GPU memory', 'KV cache', 'Quantization', 'Prefill & decode', 'Batching'],
