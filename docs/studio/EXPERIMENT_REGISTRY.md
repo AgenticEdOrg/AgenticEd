@@ -167,6 +167,34 @@ explained variance, distance correlation and first coordinates were computed
 separately with NumPy (SVD). Generators are in scripts/studio/reference-data/.
 Scientific review: not done.
 
+## Learning journeys and saved work (CL-05)
+
+Source: packages/experiment-registry/src/progress.ts (exported as
+@agenticed/experiment-registry/progress), apps/studio/src/shell/progressStore.ts,
+ScenarioPanel.tsx and ConceptLabHome.tsx.
+
+- Storage: one localStorage key, `agenticed:studio:conceptlab:v1`, holding
+  `{ format: "agenticed-studio-conceptlab", version: 1, scenarios, challenges }`.
+  Academy keys are never read or written. Blocked storage disables saving with a
+  visible note; experiments keep working.
+- Scenario: id, experimentId, experimentVersion, name (1-60 chars), savedAt and
+  parameters that must pass that experiment's runtime input contract. Up to 10
+  per experiment. A scenario whose experiment major version changed is stale and
+  dropped on read or skipped on import.
+- Export/import: a JSON file of the same shape plus exportedAt. Import rejects
+  non-JSON, other formats, other format versions and files over 200 KB, and skips
+  invalid, stale, unknown-experiment and duplicate scenarios with a count.
+- Challenges: completion date recorded once per experiment when its challenge
+  condition is met; shown on each experiment and on the ConceptLab path.
+- Learning path: softmax -> tokenizers -> embeddings -> attention -> sampling,
+  with difficulty and concept filters, prerequisites, saved-scenario counts and
+  challenge status.
+- Cross-lab links (shared concept IDs): attention -> InferenceLab KV cache,
+  sampling -> InferenceLab prefill & decode, embeddings -> Paper2Lab grounded Q&A.
+  Those labs have no experiments yet, so links go to the lab page, which says so.
+  The URL carries only `?from=<registered experiment id>`; anything else is ignored.
+  No entered text is ever placed in a URL.
+
 ## Extension boundaries
 
 IL-01 supplies memory units/formulas. The ConceptLab catalog shows only

@@ -1,5 +1,30 @@
 # AI Studio implementation tracker
 
+## CL-05 — implemented; verification pending (2026-12-03)
+
+Status: implemented; verification pending (automated checks pass; scientific
+review not done). Branch feature/cl-05-journeys, based on
+feature/cl-04-embeddings. Not merged, not published, not deployed. ST-03 is not
+implemented, so there is no cloud save; local learning is fully available.
+
+Built: versioned local progress with save/restore/delete/compare on all five
+experiments; challenge completion tracking; ConceptLab learning path with
+filters, prerequisites and progress; export/import with validation; clear with
+confirmation; cross-lab links with ID-only return context and a return banner.
+
+Changed/new files: packages/experiment-registry/src/progress.ts (new),
+package.json (./progress export), index.ts (crossLabLinks, planned topics);
+apps/studio/src/shell ScenarioPanel.tsx, ConceptLabHome.tsx, progressStore.ts
+(new), App.tsx, studio.css; all five experiment components (scenario panel);
+tests unit/progress.test.mts (new), e2e/studio.spec.mjs; docs.
+
+Commands and results (Windows, Node 24.12.0, Chrome, port 4173, 19:35-19:37):
+npm ci exit 0; check:studio exit 0 (TypeScript ok, unit 61/61, build ok, routes
+3 passed + 1 skipped by design); test:baseline 5/5; test:e2e 62/62. No failures.
+
+Not run / remaining: cloud sync (needs ST-03); scientific review.
+Next eligible: CL-06.
+
 ## CL-04 — implemented; verification pending (2026-12-03)
 
 Status: implemented; verification pending (automated checks pass; independent
