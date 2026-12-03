@@ -28,6 +28,13 @@ e2e 62 passed, 2 failed (the sweep found the unnamed slider, desktop and mobile)
 Final run (19:42-19:43): npm ci exit 0; check:studio exit 0 (TypeScript ok,
 unit 66/66, build ok, routes 3 passed + 1 skipped by design); test:baseline 5/5;
 test:e2e 64/64. Main JavaScript 129.90 KB gzip (budget 250 KB).
+After the final run, the CL-02 tiktoken fixture was re-stored with LF line
+endings (identical data; it had CRLF, which `git diff --check` flagged), and
+branches CL-03 to CL-06 were re-stacked on that commit. Confirmation run on the
+re-stacked feature/cl-06-validation (ae79a33, 19:46-19:47): npm ci exit 0;
+check:studio exit 0 (unit 66/66, routes 3 + 1 skipped); baseline 5/5; e2e 64/64.
+`git diff --check` is clean on every CL branch. This tracker note was committed
+after that run and changes documentation only.
 
 Not run / remaining: scientific review (needs a named reviewer); manual
 screen-reader and Firefox/Safari checks; publishing via prepare:studio and
