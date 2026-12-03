@@ -253,9 +253,11 @@
       </div>
 
       <div class="trust">
-        <div><div class="trust__n" id="impact-sessions">Free</div><div class="trust__l" id="impact-sessions-l">for every learner</div></div>
-        <div><div class="trust__n">3</div><div class="trust__l">certification tiers</div></div>
-        <div><div class="trust__n">No signup</div><div class="trust__l">progress stays on your device</div></div>
+        <div title="Estimated from browser-tab sessions; repeat visits and devices may count again."><div class="trust__n" id="impact-sessions">&mdash;</div><div class="trust__l">Learners</div></div>
+        <div><div class="trust__n" id="impact-visits">&mdash;</div><div class="trust__l">Visits</div></div>
+        <div title="Certificates issued across all tracks; one person may earn more than one."><div class="trust__n" id="impact-certified">&mdash;</div><div class="trust__l">Certificates issued</div></div>
+        <div title="One Foundations learning course and three certification preparation courses."><div class="trust__n">4</div><div class="trust__l">Courses</div></div>
+        <div id="impact-countries-stat" hidden title="Approximate countries or regions reached since tracking began, based on browsing IP location. VPNs and proxies can affect accuracy."><div class="trust__n" id="impact-countries">&mdash;</div><div class="trust__l">Countries reached</div></div>
       </div>
     </div>
 
@@ -684,21 +686,10 @@
     return '<a class="card spot bpost reveal" href="blog/'+p.slug+'.html"><span class="bpost__tag">'+p.tags[0]+'</span><h3>'+p.title+'</h3><p>'+p.excerpt+'</p><span class="bpost__meta">'+d+' · '+p.readMins+' min read</span></a>';
   }).join("");
 
-  /* Live learner count replaces the "Free" trust stat when available */
-  var cfg=window.AGENTICED_SUPABASE;
-  if(cfg&&cfg.url&&cfg.key){
-    fetch(cfg.url.replace(/\/$/,"")+"/rest/v1/rpc/get_visit_stats",{
-      method:"POST",
-      headers:{apikey:cfg.key,Authorization:"Bearer "+cfg.key,"Content-Type":"application/json"},
-      body:"{}"
-    }).then(function(r){return r.json();}).then(function(rows){
-      var row=rows&&rows[0]; if(!row||!row.learner_sessions) return;
-      $("impact-sessions-l").textContent="learner sessions started";
-      (window.agenticedCount||function(el,v){el.textContent=new Intl.NumberFormat().format(v);})($("impact-sessions"),row.learner_sessions);
-    }).catch(function(){});
-  }
+
 })();
 </script>
 <script src="site.js?v=20261025"></script>
+<script src="impact-metrics.js"></script>
 </body>
 </html>

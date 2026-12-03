@@ -18,6 +18,7 @@
     .hit__bar{height:10px;border-radius:999px;background:var(--soft);overflow:hidden;}
     .hit__bar span{display:block;height:100%;background:linear-gradient(90deg,#8B5CF6,#38BDF8);border-radius:999px;transition:width .4s;}
   </style>
+  <script src="page-views.js" defer></script>
 </head>
 <body>
 <nav class="nav" aria-label="Main">
@@ -45,6 +46,7 @@
         <h1>Tools, Retrieval &amp; <span class="grad-text">Memory</span></h1>
         <p class="lead">A bare model can't check today's facts, do exact maths, or remember you. Tools, retrieval (RAG), and memory fix that — and each brings new responsibilities.</p>
         <div class="chips">
+          <span class="chip-m" data-page-views="/week3.html" hidden style="display:none"></span>
           <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>75–90 min</span>
           <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg>NotebookLM lab</span>
           <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M8 9l-4 3 4 3M16 9l4 3-4 3M13 6l-2 12"/></svg>Developer notebook</span>

@@ -26,6 +26,32 @@
   }).catch(function () {});
 })();
 
+// Country-only browsing reach. Preview hosts never submit.
+window.agenticedCountryReady = (async function () {
+  if (!['agenticedacademy.com', 'www.agenticedacademy.com'].includes(location.hostname)) return;
+  var cfg = window.AGENTICED_SUPABASE;
+  if (!cfg || !cfg.url || !cfg.key) return;
+  var marker = 'agenticed:country-recorded:v1';
+  try { if (sessionStorage.getItem(marker)) return; } catch (_) {}
+  try {
+    var response = await fetch('https://api.country.is/', {
+      credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(5000)
+    });
+    if (!response.ok) return;
+    var data = await response.json();
+    if (!data || typeof data.country !== 'string' || !/^[A-Z]{2}$/.test(data.country)) return;
+    // Discard the returned IP; only transmit the country code.
+    var recorded = await fetch(cfg.url.replace(/\/$/, '') + '/rest/v1/rpc/record_visit_country', {
+      method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer',
+      headers: { apikey: cfg.key, Authorization: 'Bearer ' + cfg.key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ country_code: data.country }), signal: AbortSignal.timeout(5000)
+    });
+    if (recorded.ok) {
+      try { sessionStorage.setItem(marker, '1'); } catch (_) {}
+    }
+  } catch (_) { /* Analytics failures must not interrupt learning. */ }
+})();
+
 // Adds a direct feedback entry point to every page that loads the shared site script.
 // The originating path is carried to the form so feedback can be tied to the page
 // the visitor was viewing, without recording it until the form is submitted.

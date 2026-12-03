@@ -26,6 +26,7 @@
     .toggles label{display:flex;gap:8px;align-items:center;cursor:pointer;}
     .toggles input{accent-color:var(--violet);width:17px;height:17px;}
   </style>
+  <script src="page-views.js" defer></script>
 </head>
 <body>
 <nav class="nav" aria-label="Main">
@@ -53,6 +54,7 @@
         <h1>Agent Workflows &amp; <span class="grad-text">Handoffs</span></h1>
         <p class="lead">When work is split across several agents, mistakes can travel and grow. Learn the main patterns, why handoffs are where things break, and where a human must approve.</p>
         <div class="chips">
+          <span class="chip-m" data-page-views="/week4.html" hidden style="display:none"></span>
           <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>75–90 min</span>
           <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg>Design lab</span>
           <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M8 9l-4 3 4 3M16 9l4 3-4 3M13 6l-2 12"/></svg>Developer notebook</span>
