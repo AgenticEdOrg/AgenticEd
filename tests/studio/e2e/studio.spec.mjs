@@ -42,11 +42,12 @@ test('catalog search finds only implemented experiments and clears empty state',
   const search = page.getByRole('searchbox', { name: 'Search experiments' });
   await search.fill('softmax');
   await expect(page.getByRole('link', { name: 'Open experiment' })).toBeVisible();
+  await search.fill('attention');
+  await expect(page.getByRole('link', { name: 'Open experiment' })).toHaveCount(1);
+  await expect(page.getByRole('link', { name: 'Open experiment: Attention, step by step' })).toBeVisible();
   await search.fill('not yet built');
   await expect(page.getByText('No matching experiment yet')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Open experiment' })).toHaveCount(0);
-  await search.fill('attention');
-  await expect(page.getByRole('link', { name: 'Open experiment' })).toHaveCount(1);
   await page.getByRole('button', { name: 'Clear search' }).click();
   await expect(page.getByRole('link', { name: 'Open experiment' })).toHaveCount(2);
   await page.getByRole('link', { name: 'Open experiment: Scores to probabilities' }).click();
