@@ -1,10 +1,16 @@
 import { test, expect } from 'playwright/test';
 
-test.beforeEach(async ({ context }) => {
+test.beforeEach(async ({ context, baseURL }) => {
   await context.route('**/*', route => {
-    if (new URL(route.request().url()).origin === 'http://127.0.0.1:4173') return route.continue();
+    if (new URL(route.request().url()).origin === baseURL) return route.continue();
     return route.abort();
   });
+});
+
+test('Academy homepage links to Studio', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Explore AI Studio' }).click();
+  await expect(page.locator('h1')).toContainText('Turn curiosity');
 });
 
 test('Studio and all lab routes load directly and survive refresh without API calls', async ({ page }) => {

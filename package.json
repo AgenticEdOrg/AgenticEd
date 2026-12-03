@@ -8,6 +8,7 @@
     "test:baseline": "node --test tests/studio/integration/baseline.test.mjs",
     "test:e2e": "npm run build:studio && playwright test -c playwright.config.mjs",
     "build:studio": "npm run build --workspace @agenticed/studio",
+    "prepare:studio": "npm run build:studio && node scripts/studio/prepare-publish.mjs",
     "dev:studio": "npm run dev --workspace @agenticed/studio",
     "typecheck:studio": "tsc --noEmit -p tsconfig.studio.json",
     "test:studio": "node --test tests/studio/unit/*.test.mts",

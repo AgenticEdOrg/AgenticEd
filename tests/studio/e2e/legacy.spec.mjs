@@ -4,7 +4,7 @@ test.beforeEach(async ({ context }) => {
   // Defense in depth: no external request leaves the browser even if CSP changes.
   await context.route('**/*', route => {
     const url = new URL(route.request().url());
-    if (url.origin === 'http://127.0.0.1:4173') return route.continue();
+    if (url.origin === `http://127.0.0.1:${process.env.STUDIO_PREVIEW_PORT || 4173}`) return route.continue();
     return route.fulfill({ status: 204, body: '' });
   });
 });

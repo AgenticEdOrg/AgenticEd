@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const inventory = JSON.parse(await readFile(new URL('../../tests/studio/fixtures/legacy-inventory.json', import.meta.url)));
 const allowed = new Set(inventory.publicFiles);
-const studioRoot = resolve(root, 'apps/studio/dist');
+const studioRoot = resolve(root, process.env.STUDIO_PREVIEW_SOURCE === 'published' ? 'studio' : 'apps/studio/dist');
 // Only built, public Studio assets are composed at /studio/. No source fallback.
 let studioFiles = new Set();
 try {

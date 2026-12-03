@@ -13,6 +13,7 @@ not authorize product implementation, infrastructure spending or deployment.
 - [Architecture decisions](ARCHITECTURE_DECISIONS.md)
 - [Protected route inventory](ROUTE_INVENTORY.md)
 - [Local preview and regression checks](TESTING.md)
+- [Static publishing instructions](PUBLISHING.md)
 - [Implemented experiment contracts](EXPERIMENT_REGISTRY.md)
 
 These plans follow workspace AGENTS.md and the

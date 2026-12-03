@@ -1,4 +1,5 @@
 import { defineConfig } from 'playwright/test';
+const baseURL = `http://127.0.0.1:${process.env.STUDIO_PREVIEW_PORT || 4173}`;
 
 export default defineConfig({
   testDir: './tests/studio/e2e',
@@ -10,7 +11,7 @@ export default defineConfig({
   retries: 0,
   reporter: [['list'], ['json', { outputFile: 'test-results/baseline.json' }]],
   use: {
-    baseURL: 'http://127.0.0.1:4173',
+    baseURL,
     browserName: 'chromium',
     channel: process.env.STUDIO_BROWSER_CHANNEL || 'chrome',
     serviceWorkers: 'block',
@@ -23,7 +24,7 @@ export default defineConfig({
   ],
   webServer: {
     command: 'node scripts/studio/preview.mjs',
-    url: 'http://127.0.0.1:4173/__baseline/health',
+    url: baseURL + '/__baseline/health',
     reuseExistingServer: false,
     timeout: 15000
   }

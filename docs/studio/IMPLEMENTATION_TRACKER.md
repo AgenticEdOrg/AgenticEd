@@ -1,5 +1,24 @@
 # AI Studio implementation tracker
 
+## ST-02 publishing follow-up (2026-12-03)
+
+User reported Studio missing after deployment. The build was only present in
+ignored apps/studio/dist, with no tracked /studio/ files or homepage entry link.
+Prepared root studio/ artifacts and added Explore AI Studio on the homepage.
+Added prepare:studio, guarded static copying, a published-folder preview mode,
+configurable browser-test port and homepage navigation/artifact parity checks.
+See PUBLISHING.md for preparation, deployment verification and rollback.
+Existing hosting, CNAME, backend and production data are unchanged. No public
+deployment performed. This publishes the foundation only, not unfinished labs.
+
+Validation: build and TypeScript passed; 8 unit and 5 legacy integration tests
+passed. Browser tests initially could not start because port 4173 was occupied;
+rerun on port 4185 passed all 32 desktop/mobile checks without interrupting the
+existing preview. All 4 publishing route/artifact checks passed, including byte
+equality against the current build. git diff --check passed. An initial copier
+run exposed a trailing-separator path comparison loop; it was stopped, corrected
+with normalized paths and successfully rerun. No unresolved local test failures.
+
 ## ST-02 ? complete (2026-12-03)
 
 Implemented the authorized shared foundation: Studio-only React/TypeScript/Vite

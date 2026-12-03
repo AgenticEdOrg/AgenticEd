@@ -34,3 +34,15 @@ test('all shipped JavaScript together remains below the 250 KB gzip foundation b
   const total = (await Promise.all(scripts.map(async name => gzipSync(await readFile(new URL(name, folder))).length))).reduce((a, b) => a + b, 0);
   assert.ok(total <= 250 * 1024, `${total} gzip bytes exceeds budget`);
 });
+
+test('published preview serves the current build byte for byte', async (context) => {
+  if (process.env.STUDIO_PREVIEW_SOURCE !== 'published') return context.skip('Run after prepare:studio with STUDIO_PREVIEW_SOURCE=published');
+  const folder = new URL('../../../apps/studio/dist/', import.meta.url);
+  for (const name of await readdir(folder, { recursive: true })) {
+    if (!/\.(html|css|js|png|svg|ico|woff2?)$/.test(name)) continue;
+    const path = name.replaceAll('\\', '/');
+    const response = await fetch(base + '/studio/' + path);
+    assert.equal(response.status, 200, path);
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()), await readFile(new URL(path, folder)), path);
+  }
+});
