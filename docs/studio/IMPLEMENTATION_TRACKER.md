@@ -1,5 +1,46 @@
 # AI Studio implementation tracker
 
+## CL-04 — implemented; verification pending (2026-12-03)
+
+Status: implemented; verification pending (automated checks pass; independent
+scientific review not done). Branch feature/cl-04-embeddings, based on
+feature/cl-03-sampling. Not merged, not published, not deployed.
+
+Decisions (agent, under the user's instruction to finish without asking):
+embedding model all-MiniLM-L6-v2 (Apache-2.0) at a pinned revision; curated
+precomputed vectors only; custom text deferred because the in-browser model or
+gateway path is not approved (CONCEPTLAB_PLAN.md requires that approval first);
+ST-04 therefore not needed. Recorded for maintainer review.
+
+Built: /studio/conceptlab/embeddings/ with sentence A/B selection, cosine,
+Euclidean, norms, normalization toggle, top-5 neighbours, PCA map with topic
+colours, A-B link, distortion disclosure, table alternative, prediction,
+challenge (cross-topic pair above 0.25), provenance panel, references, and
+integrity-checked dataset loading with failure states.
+
+Changed/new files: packages/experiment-core/src/embeddings.ts and
+data/embeddings-all-minilm-l6-v2.json (new), index.ts; experiment-registry;
+apps/studio EmbeddingExperiment.tsx and conceptlab/embeddings/index.html (new),
+App.tsx, studio.css, studio-env.d.ts, vite.config.ts (dataset asset); scripts:
+prepare-publish.mjs, reference-data/ (generators and README, new); tests:
+unit/embeddings.test.mts (new), integration/studio-routes.test.mjs,
+e2e/studio.spec.mjs; docs.
+
+Data generation (user's PC, 2026-12-03 19:09-19:10): Transformers.js 4.3.2 in
+D:/AgenticEd/.worktrees/tools, model files downloaded from Hugging Face (~90 MB,
+outside the repository). Not part of build or tests.
+
+Commands and results (Windows, Node 24.12.0, Chrome, port 4173):
+first run 19:29 - npm ci ok; check:studio ok (unit 52/52); baseline 5/5;
+e2e 52 passed, 2 failed: the route check counted the page's own dataset fetch
+as an API call. The check now exempts only same-origin build-hashed data files.
+Final run 19:32-19:33: npm ci exit 0; check:studio exit 0 (TypeScript ok, unit
+52/52, build ok, routes 3 passed + 1 skipped by design); baseline 5/5;
+e2e 54/54. Main JavaScript 127.10 KB gzip (budget 250 KB).
+
+Not run / remaining: scientific review; custom-text path (needs approval).
+Next eligible: CL-05.
+
 ## CL-03 — implemented; verification pending (2026-12-03)
 
 Status: implemented; verification pending (automated checks pass; independent

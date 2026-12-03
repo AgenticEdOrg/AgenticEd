@@ -142,6 +142,31 @@ add up to the number of draws. Independent references: Mulberry32 outputs for
 seeds 42 and 0 and softmax probabilities at T = 1 and 0.5, computed in Python.
 Scientific review: not done.
 
+## Implemented: embedding similarity and projection (CL-04)
+
+| Field | Value |
+|---|---|
+| ID / version | embedding-similarity / 1.0.0 |
+| Route | /studio/conceptlab/embeddings/ |
+| Source | packages/experiment-core/src/embeddings.ts; data/embeddings-all-minilm-l6-v2.json |
+| Dataset | 16 sentences written for this lab (7 topics, 6 paraphrase pairs), real 384-d vectors from Xenova/all-MiniLM-L6-v2 (ONNX of sentence-transformers/all-MiniLM-L6-v2, Apache-2.0), revision 751bff37182d3f1213fa05d7196b954e230abad9, Transformers.js 4.3.2, fp32, mean pooling, not normalized; model file SHA-256 recorded (onnx/model.onnx 759c3cd2...) |
+| Shipping | Build emits dist/embeddings/all-minilm-l6-v2-<sha256 prefix>.json (74 KB, 33 KB gzip); SHA-256 pinned at build and verified in the browser before use |
+| Input (selection) | Strict { a, b: curated sentence IDs, normalize: boolean } |
+| Comparison | Cosine (null for zero vectors), Euclidean (raw or unit vectors), norms; vectors must share one model space and dimension |
+| Projection | 2D PCA by deterministic power iteration on the Gram matrix with deflation; sign fixed by the largest-magnitude loading; explained variance per axis; Pearson correlation of pairwise distances before/after |
+| Evidence / execution | Measured (real model outputs computed once offline); browser calculation |
+| Custom text | Not available. Approving an in-browser model (~25 MB) or a gateway path is a maintainer decision; no random or illustrative vectors are substituted |
+
+The page always shows the original 384-d values next to the map and states the
+share of variance kept (25.7% raw, 25.9% normalized) and the distance
+correlation (0.61/0.62). Dataset download and integrity failures, and browsers
+without fetch/Web Crypto, show explicit messages with Retry.
+
+Reference values: cosine, Euclidean and norms for selected pairs and the PCA
+explained variance, distance correlation and first coordinates were computed
+separately with NumPy (SVD). Generators are in scripts/studio/reference-data/.
+Scientific review: not done.
+
 ## Extension boundaries
 
 IL-01 supplies memory units/formulas. The ConceptLab catalog shows only
