@@ -204,3 +204,15 @@
 .studio-root .tone-3{background:color-mix(in srgb,#2f7bd0 16%,transparent)}
 .studio-root .token-chip.partial{border:1px dashed var(--muted);background:transparent}
 @media(max-width:900px){.studio-root .tokenizer-grid{grid-template-columns:1fr}}
+.studio-root .synthetic-label{margin-top:12px!important;font-size:12px;color:#7a4510;background:#fdf1e3;display:inline-block;padding:5px 10px;border-radius:6px}
+.studio-root[data-theme=dark] .synthetic-label{background:#3a2a17;color:#f6cf9f}
+.studio-root .logit-grid{display:flex;flex-direction:column;gap:6px;margin:10px 0 14px}
+.studio-root .logit-row{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:8px}
+.studio-root .logit-row .small-input{width:100%}
+.studio-root .range-control{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:650;margin:8px 0}
+.studio-root .range-control input{width:100%;accent-color:var(--accent)}
+.studio-root .bar-track{position:relative}
+.studio-root .bar-track>i{position:absolute;left:0;bottom:0;height:5px;background:var(--ink);opacity:.55;border-radius:3px}
+.studio-root .probability-row.removed{opacity:.45}
+.studio-root .steps-list{padding-left:20px;font-size:13px;color:var(--muted)}
+.studio-root .steps-list li+li{margin-top:8px}

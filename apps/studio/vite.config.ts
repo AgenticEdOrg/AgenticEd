@@ -51,7 +51,8 @@ export default defineConfig({
       input: Object.fromEntries([
         'index.html', 'conceptlab/index.html', 'inferencelab/index.html',
         'paper2lab/index.html', 'conceptlab/softmax/index.html',
-        'conceptlab/attention/index.html', 'conceptlab/tokenizers/index.html'
+        'conceptlab/attention/index.html', 'conceptlab/tokenizers/index.html',
+        'conceptlab/sampling/index.html'
       ].map(path => [path, fileURLToPath(new URL(path, import.meta.url))]))
     }
   }

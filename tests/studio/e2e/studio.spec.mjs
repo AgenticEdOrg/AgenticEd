@@ -26,7 +26,7 @@ test('Studio and all lab routes load directly and survive refresh without API ca
   const apiCalls = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('request', request => { if (['fetch', 'xhr'].includes(request.resourceType())) apiCalls.push(request.url()); });
-  for (const [route, heading] of [['', 'Turn curiosity'], ['conceptlab/', 'ConceptLab'], ['inferencelab/', 'InferenceLab'], ['paper2lab/', 'Paper2Lab'], ['conceptlab/softmax/', 'Scores to probabilities'], ['conceptlab/attention/', 'Attention, step by step'], ['conceptlab/tokenizers/', 'Text to tokens']]) {
+  for (const [route, heading] of [['', 'Turn curiosity'], ['conceptlab/', 'ConceptLab'], ['inferencelab/', 'InferenceLab'], ['paper2lab/', 'Paper2Lab'], ['conceptlab/softmax/', 'Scores to probabilities'], ['conceptlab/attention/', 'Attention, step by step'], ['conceptlab/tokenizers/', 'Text to tokens'], ['conceptlab/sampling/', 'Choosing the next token']]) {
     await page.goto('/studio/' + route);
     await expect(page.locator('h1')).toContainText(heading);
     await page.reload();
@@ -49,7 +49,7 @@ test('catalog search finds only implemented experiments and clears empty state',
   await expect(page.getByText('No matching experiment yet')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Open experiment' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Clear search' }).click();
-  await expect(page.getByRole('link', { name: 'Open experiment' })).toHaveCount(3);
+  await expect(page.getByRole('link', { name: 'Open experiment' })).toHaveCount(4);
   await page.getByRole('link', { name: 'Open experiment: Scores to probabilities' }).click();
   await expect(page).toHaveURL(/\/studio\/conceptlab\/softmax\/$/);
 });
@@ -251,4 +251,54 @@ test('tokenizer download failure, integrity failure and cancellation are explici
   await context.unroute('**/studio/tokenizers/o200k_base-*.json');
   await page.getByTestId('o200k_base-status').getByRole('button', { name: 'Load again' }).click();
   await expect(page.getByTestId('o200k_base-count')).toContainText('tokens', { timeout: 20000 });
+});
+
+test('sampling controls change probabilities, filters, seeded draws and the challenge', async ({ page }) => {
+  await page.goto('/studio/conceptlab/sampling/');
+  await expect(page.getByTestId('synthetic-label')).toContainText('Synthetic scores');
+  await expect(page.getByTestId('final-0')).toHaveText('61.50%');
+  const firstSequence = await page.getByTestId('sequence').textContent();
+  await page.getByRole('button', { name: /^Its probability goes up/ }).click();
+  await expect(page.getByText('from 61.5% to 85.9% here', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: /^Sharper/ }).click();
+  await expect(page.getByTestId('final-0')).toHaveText('85.88%');
+  await page.getByRole('button', { name: /^Greedy/ }).click();
+  await expect(page.getByTestId('final-0')).toHaveText('100.00%');
+  await expect(page.getByTestId('count-0')).toHaveText('200');
+  await expect(page.getByTestId('status-1')).toHaveText('Not the top token (greedy)');
+  await page.getByRole('button', { name: /^Top-p 0\.9/ }).click();
+  await expect(page.getByTestId('status-2')).toHaveText('Kept');
+  await expect(page.getByTestId('status-3')).toHaveText('Removed by top-p');
+  await expect(page.getByTestId('count-3')).toHaveText('0');
+  await page.getByRole('button', { name: /^Top-k 2/ }).click();
+  await expect(page.getByTestId('challenge-feedback')).toContainText('Challenge complete. Two tokens remain and the leader has 75.03%');
+  await page.getByRole('button', { name: 'Save this run to compare' }).click();
+  await expect(page.getByRole('table', { name: /Saved runs/ })).toContainText('Run 1');
+  await page.getByLabel('Seed').fill('7');
+  await expect(page.getByTestId('sequence')).not.toHaveText(firstSequence ?? '');
+  await page.getByLabel('Seed').fill('42');
+  await page.getByRole('button', { name: /^Top-k 2/ }).click();
+  await page.getByLabel('Top-k (0 = off)').fill('0');
+  await expect(page.getByTestId('sequence')).toHaveText(firstSequence ?? '');
+});
+
+test('sampling validation, token count changes and keyboard reset', async ({ page }) => {
+  await page.goto('/studio/conceptlab/sampling/');
+  await page.getByLabel('Logit for token 1').fill('25');
+  await expect(page.getByRole('alert')).toContainText('Check your settings');
+  await expect(page.getByTestId('final-0')).toHaveCount(0);
+  await page.getByLabel('Logit for token 1').fill('3.2');
+  await page.getByLabel('Token 2 label').fill('mat');
+  await expect(page.getByRole('alert')).toContainText('Token labels must be different');
+  await page.getByLabel('Token 2 label').fill('sofa');
+  await page.getByLabel('Candidate tokens').selectOption('3');
+  await expect(page.getByLabel('Logit for token 4')).toHaveCount(0);
+  await expect(page.getByTestId('final-2')).toBeVisible();
+  await page.getByLabel('Temperature (exact)').fill('6');
+  await expect(page.getByRole('alert')).toBeVisible();
+  await page.getByRole('button', { name: 'Reset experiment' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('final-0')).toHaveText('61.50%');
+  await expect(page.getByLabel('Logit for token 5')).toHaveValue('-1.5');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

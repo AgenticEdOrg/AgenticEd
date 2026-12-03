@@ -1,5 +1,6 @@
 import { ExperimentDefinitionSchema, SoftmaxInputSchema, SoftmaxResultSchema, AttentionInputSchema, AttentionResultSchema,
-  attention, softmax, z, TokenizerInputSchema, TextStatisticsSchema, analyzeText } from '@agenticed/experiment-core';
+  attention, softmax, z, TokenizerInputSchema, TextStatisticsSchema, analyzeText,
+  SamplingInputSchema, SamplingResultSchema, sample } from '@agenticed/experiment-core';
 
 export const softmaxExperiment = ExperimentDefinitionSchema.parse({
   id: 'scores-to-probabilities', version: '1.0.0', lab: 'conceptlab',
@@ -84,20 +85,50 @@ export const tokenizerExperiment = ExperimentDefinitionSchema.parse({
   reviewStatus: 'reference-tested', route: '/studio/conceptlab/tokenizers/'
 });
 
-export const experiments = [softmaxExperiment, attentionExperiment, tokenizerExperiment] as const;
+export const samplingExperiment = ExperimentDefinitionSchema.parse({
+  id: 'decoding-sampling', version: '1.0.0', lab: 'conceptlab',
+  title: 'Choosing the next token',
+  description: 'Adjust temperature, top-k and top-p on editable scores and watch which next tokens stay possible, then draw repeatable samples.',
+  difficulty: 'intermediate', conceptIds: ['text-generation', 'temperature', 'top-k', 'top-p', 'sampling'], prerequisiteIds: ['scores-to-probabilities'],
+  learningObjectives: ['Explain how temperature sharpens or flattens a probability distribution.',
+    'Show which tokens top-k and top-p remove, and why the rest are renormalized.',
+    'Explain why temperature 0 means always choosing the most likely token.',
+    'Use a seed to reproduce a sequence of random draws.'],
+  executionType: 'browser', evidenceType: 'illustrative', visualizationType: 'sampling-histogram',
+  parameterSchema: z.toJSONSchema(SamplingInputSchema), resultSchema: z.toJSONSchema(SamplingResultSchema),
+  defaultParameters: { tokens: ['mat', 'sofa', 'floor', 'roof', 'moon'], logits: [3.2, 2.1, 1.7, 0.4, -1.5], temperature: 1, topK: 0, topP: 1, seed: 42, draws: 200 },
+  limits: { minimum: -20, maximum: 20, count: 8 },
+  units: 'Logits are dimensionless scores; temperature is a dimensionless divisor; probabilities and frequencies are fractions of 1.',
+  assumptions: ['The candidate tokens and their logits are synthetic numbers you type. No language model produced them.',
+    'Filter order is fixed: divide logits by temperature, softmax, keep the top-k most probable, keep the smallest set reaching top-p, then renormalize.',
+    'Temperature 0 means greedy decoding: the highest logit always wins. Ties go to the earliest token in the list.',
+    'Top-k 0 and top-p 1 mean the filter is off. At least one token is always kept.',
+    'Draws use the Mulberry32 generator with the seed shown, so the same settings repeat exactly. It is not suitable for security.',
+    'A real model recomputes logits after every token. This page shows one step only.'],
+  references: [{ title: 'The Curious Case of Neural Text Degeneration', url: 'https://arxiv.org/abs/1904.09751',
+    note: 'Holtzman et al., 2020. Introduces nucleus (top-p) sampling and compares it with top-k and temperature.' },
+  { title: 'Hierarchical Neural Story Generation', url: 'https://arxiv.org/abs/1805.04833',
+    note: 'Fan, Lewis and Dauphin, 2018. Uses top-k sampling for open-ended generation.' },
+  { title: 'Hugging Face Transformers: generation strategies', url: 'https://huggingface.co/docs/transformers/generation_strategies',
+    note: 'Practical documentation of greedy decoding, temperature, top-k and top-p as used in a widely used library.' }],
+  reviewStatus: 'reference-tested', route: '/studio/conceptlab/sampling/'
+});
+
+export const experiments = [softmaxExperiment, attentionExperiment, tokenizerExperiment, samplingExperiment] as const;
 
 /** Runtime contract for each registered experiment: validate parameters, run, validate the result. */
 export const experimentContracts = {
   'scores-to-probabilities': { input: SoftmaxInputSchema, result: SoftmaxResultSchema, run: softmax },
   'attention-qkv': { input: AttentionInputSchema, result: AttentionResultSchema, run: attention },
   /** Tokenization itself needs a downloaded vocabulary; the synchronous contract covers the tokenizer-independent counts. */
-  'tokenizer-comparison': { input: TokenizerInputSchema, result: TextStatisticsSchema, run: analyzeText }
+  'tokenizer-comparison': { input: TokenizerInputSchema, result: TextStatisticsSchema, run: analyzeText },
+  'decoding-sampling': { input: SamplingInputSchema, result: SamplingResultSchema, run: sample }
 } as const;
 export const labs = [
   { id: 'conceptlab', name: 'ConceptLab', verb: 'Understand', number: '01',
     description: 'Make model behavior visible. Change an input, follow the math, and build an intuition you can test.',
-    topics: ['Embeddings', 'Text generation'],
-    status: '3 experiments available' },
+    topics: ['Embeddings'],
+    status: '4 experiments available' },
   { id: 'inferencelab', name: 'InferenceLab', verb: 'Investigate', number: '02',
     description: 'Explore the trade-offs behind inference: memory, precision, latency and how requests share compute.',
     topics: ['GPU memory', 'KV cache', 'Quantization', 'Prefill & decode', 'Batching'],

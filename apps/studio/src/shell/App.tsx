@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { labs, experiments, softmaxExperiment, attentionExperiment, tokenizerExperiment } from '@agenticed/experiment-registry';
+import { labs, experiments, softmaxExperiment, attentionExperiment, tokenizerExperiment, samplingExperiment } from '@agenticed/experiment-registry';
 import type { ExperimentDefinition } from '@agenticed/experiment-core';
 import type { LabId } from '@agenticed/experiment-registry';
 import { SoftmaxExperiment } from '../labs/conceptlab/SoftmaxExperiment';
 import { AttentionExperiment } from '../labs/conceptlab/AttentionExperiment';
 import { TokenizerExperiment } from '../labs/conceptlab/TokenizerExperiment';
+import { SamplingExperiment } from '../labs/conceptlab/SamplingExperiment';
 import brandMark from '../../../../images/agenticed-mark.png';
 
 const themeKey = 'agenticed:studio:theme:v1';
@@ -16,7 +17,7 @@ function initialTheme(): 'light' | 'dark' {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
-const cardTopic: Record<string, string> = { [softmaxExperiment.id]: 'SOFTMAX', [attentionExperiment.id]: 'ATTENTION', [tokenizerExperiment.id]: 'TOKENIZATION' };
+const cardTopic: Record<string, string> = { [softmaxExperiment.id]: 'SOFTMAX', [attentionExperiment.id]: 'ATTENTION', [tokenizerExperiment.id]: 'TOKENIZATION', [samplingExperiment.id]: 'GENERATION' };
 
 function ExperimentCard({ experiment }: { experiment: ExperimentDefinition }) {
   return <article className="experiment-card"><div className="card-overline"><span className="available-dot" /> Available now <span className="card-tag">{experiment.difficulty[0].toUpperCase() + experiment.difficulty.slice(1)}</span></div>
@@ -48,7 +49,7 @@ function LabPage({ id }: { id: LabId }) {
   const lab = labs.find(item => item.id === id)!;
   return <><div className="breadcrumb"><a href="/studio/">AI Studio</a><span aria-hidden="true">/</span><span>{lab.name}</span></div>
     <header className="page-heading"><p className="eyebrow">LAB {lab.number} / {lab.verb.toUpperCase()}</p><h1>{lab.name}<em>.</em></h1><p className="lead">{lab.description}</p><span className="status-pill">{lab.status}</span></header>
-    {id === 'conceptlab' ? <section aria-labelledby="available-heading"><div className="section-top"><h2 id="available-heading">Available experiments</h2><span className="muted">No provider credentials needed</span></div><div className="catalog-grid"><ExperimentList items={experiments.filter(item => item.lab === 'conceptlab')} /><aside className="journey-note"><h3>A small operation.<br />A useful intuition.</h3><p>Start with normalization, then see how attention applies it to every row of scores. Inspect the intermediate values before moving to larger models.</p><p>Embeddings and text generation experiments are still being developed.</p></aside></div></section>
+    {id === 'conceptlab' ? <section aria-labelledby="available-heading"><div className="section-top"><h2 id="available-heading">Available experiments</h2><span className="muted">No provider credentials needed</span></div><div className="catalog-grid"><ExperimentList items={experiments.filter(item => item.lab === 'conceptlab')} /><aside className="journey-note"><h3>A small operation.<br />A useful intuition.</h3><p>Start with normalization, then see how attention applies it to every row of scores. Inspect the intermediate values before moving to larger models.</p><p>The embeddings experiment is still being developed.</p></aside></div></section>
       : <section className="planned-state" aria-labelledby="planned-heading"><span className="lab-number">{lab.number}</span><div><p className="eyebrow">IN DEVELOPMENT</p><h2 id="planned-heading">{id === 'inferencelab' ? 'The lab is taking shape.' : 'Research begins with evidence.'}</h2><p>{id === 'inferencelab' ? 'Memory, precision and scheduling experiments are planned. They are not available yet. The launch simulations will run without a GPU or API key.' : 'Private uploads, source-linked explanations and paper Q&A are planned. Uploads are not enabled yet; there is no document-processing service connected.'}</p><a className="primary-link" href={softmaxExperiment.route}>Explore scores to probabilities <span aria-hidden="true">↗</span></a></div></section>}
     <section className="roadmap" aria-labelledby="roadmap-heading"><h2 id="roadmap-heading">What’s planned</h2><p className="muted">These capabilities are not available yet.</p><ul>{lab.topics.map((topic, i) => <li key={topic}><span className="roadmap-index">{String(i + 1).padStart(2, '0')}</span><strong>{topic}</strong><span className="planned-badge">Planned</span></li>)}</ul></section>
   </>;
@@ -57,7 +58,7 @@ function LabPage({ id }: { id: LabId }) {
 export function App() {
   const [theme, setTheme] = useState(initialTheme);
   useEffect(() => { try { localStorage.setItem(themeKey, theme); } catch { /* Learning still works without storage. */ } }, [theme]);
-  const experimentView = path === softmaxExperiment.route ? <SoftmaxExperiment /> : path === attentionExperiment.route ? <AttentionExperiment /> : path === tokenizerExperiment.route ? <TokenizerExperiment /> : null;
+  const experimentView = path === softmaxExperiment.route ? <SoftmaxExperiment /> : path === attentionExperiment.route ? <AttentionExperiment /> : path === tokenizerExperiment.route ? <TokenizerExperiment /> : path === samplingExperiment.route ? <SamplingExperiment /> : null;
   return <div className="studio-root" data-theme={theme}>
     <a className="skip-link" href="#studio-main">Skip to content</a>
     <header className="studio-header"><a className="brand" href="/studio/" aria-label="AgenticEd AI Studio home"><img src={brandMark} alt="" /><span>Agentic<span className="brand-accent">Ed</span><small>AI STUDIO</small></span></a><div className="header-actions"><a href="/index.html" className="academy-link">Back to Academy <span aria-hidden="true">↗</span></a><button className="theme-toggle" aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}><span aria-hidden="true">{theme === 'light' ? '◐' : '☀'}</span><span>{theme === 'light' ? 'Dark' : 'Light'}</span></button></div></header>
