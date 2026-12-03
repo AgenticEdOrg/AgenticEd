@@ -75,7 +75,7 @@ export function SamplingExperiment() {
             aria-invalid={!Number.isFinite(toNumber(settings.logits[i])) || Math.abs(toNumber(settings.logits[i])) > 20} onChange={event => update({ logits: settings.logits.map((item, j) => j === i ? event.target.value : item) })} />
         </div>)}</div>
         <label className="range-control">Temperature <output data-testid="temperature-value">{settings.temperature}</output>
-          <input type="range" min={0} max={SAMPLING_LIMITS.maxTemperature} step={0.1} value={Number(settings.temperature) || 0} onChange={event => update({ temperature: event.target.value })} /></label>
+          <input type="range" aria-label="Temperature slider" aria-valuetext={`Temperature ${settings.temperature}`} min={0} max={SAMPLING_LIMITS.maxTemperature} step={0.1} value={Number(settings.temperature) || 0} onChange={event => update({ temperature: event.target.value })} /></label>
         <div className="dimension-row">
           <label>Temperature (exact)<input className="small-input" type="number" step="any" min={0} max={5} value={settings.temperature} onChange={event => update({ temperature: event.target.value })} /></label>
           <label>Top-k (0 = off)<input className="small-input" type="number" step={1} min={0} max={n} value={settings.topK} onChange={event => update({ topK: event.target.value })} /></label>
