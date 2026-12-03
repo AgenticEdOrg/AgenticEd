@@ -1,5 +1,12 @@
 # AI Studio implementation tracker
 
+## Homepage metrics merge repair
+
+The completed merge omitted the impact-metrics.js script from index.html while
+retaining its counter elements. Restored the script alongside the chatbot script.
+No database writes or counter resets. Verify both integrations remain present
+when resolving future script-tag conflicts.
+
 ## 2026-12-02: Homepage impact strip
 
 - Replaced No signup and certification tiers with Learners, Visits,
