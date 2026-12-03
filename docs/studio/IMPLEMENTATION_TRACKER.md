@@ -1,5 +1,48 @@
 # AI Studio implementation tracker
 
+## CL-02 — implemented; verification pending (2026-12-03)
+
+Status: implemented; verification pending (automated checks pass; independent
+scientific review not done). Branch feature/cl-02-tokenizers, based on
+feature/cl-01-attention. Not merged, not published, not deployed.
+
+Decisions (made by the agent while the user was away, under the user's explicit
+instruction to finish all CL tasks without asking): tokenizers are OpenAI gpt2
+and o200k_base via js-tiktoken 1.0.21 (MIT); vocabularies ship as separate
+build-hashed JSON files verified by SHA-256 in a worker; typed special-token text
+is treated as ordinary text; no built-in prices. Recorded for maintainer review.
+
+Built: /studio/conceptlab/tokenizers/ with free text (2,000-character limit),
+nine Unicode/code examples, side-by-side token chips with IDs, partial-character
+byte tokens, table view, code point/grapheme/byte counts, comparison, prediction,
+challenge (find text where GPT-2 uses fewer tokens), optional user-priced cost
+arithmetic, special/chat-token explanation, versions/licences/hashes, references,
+and download/integrity/cancel error states with retry.
+
+Changed/new files: packages/experiment-core/src/tokenizer.ts (new), index.ts,
+package.json (js-tiktoken 1.0.21); package-lock.json (js-tiktoken and base64-js
+only); packages/experiment-registry/src/index.ts; apps/studio/vite.config.ts
+(asset plugin, worker format, route); apps/studio/src/studio-env.d.ts (new);
+apps/studio/src/labs/conceptlab/TokenizerExperiment.tsx and tokenizer.worker.ts
+(new); apps/studio/conceptlab/tokenizers/index.html (new); App.tsx; studio.css;
+scripts/studio/preview.mjs and prepare-publish.mjs (allow built .json, list new
+routes); tests: unit/tokenizer.test.mts (new), fixtures/tokenizer-reference.json
+(new), integration/studio-routes.test.mjs, e2e/studio.spec.mjs; docs.
+
+Commands and results (Windows, Node 24.12.0, Chrome, port 4173, 19:21-19:23):
+npm ci exit 0; check:studio exit 0 (TypeScript ok, unit 29/29, build ok, route
+checks 3 passed + 1 skipped by design); test:baseline 5/5; test:e2e 46/46.
+Shipped JavaScript stays under the 250 KB gzip budget (main 116.42 KB gzip);
+vocabulary JSON (236 KB and 1,153 KB gzip) loads only on the tokenizer page.
+
+Failures found and fixed: first Windows run had 6 browser failures. The local
+preview only served html/css/js/png/svg/ico/woff, so vocabulary JSON returned 404
+(preview allowlist now includes .json, matching prepare-publish); and the catalog
+test still expected two experiments. Full rerun passed.
+
+Not run / remaining: scientific review; manual screen-reader review; Python
+fixtures cover 15 texts, not exhaustive Unicode. Next eligible: CL-03.
+
 ## CL-01 — implemented; verification pending (2026-12-03)
 
 Status: implemented; verification pending. All listed automated checks pass;

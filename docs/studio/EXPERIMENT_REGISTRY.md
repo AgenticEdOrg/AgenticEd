@@ -91,6 +91,36 @@ and Heatmap (a real table with printed values; shading only repeats the numbers;
 null renders as a labelled masked cell; plain-table toggle removes shading).
 Registry entries now map to runtime contracts through experimentContracts.
 
+## Implemented: tokenizer comparison (CL-02)
+
+| Field | Value |
+|---|---|
+| ID / version | tokenizer-comparison / 1.0.0 |
+| Route | /studio/conceptlab/tokenizers/ |
+| Source | packages/experiment-core/src/tokenizer.ts; apps/studio/src/labs/conceptlab/tokenizer.worker.ts; vite.config.ts asset plugin |
+| Input | Strict object { text: string, at most 2,000 UTF-16 units } |
+| Tokenizers | OpenAI "gpt2" (50,257 entries) and "o200k_base" encodings, from js-tiktoken 1.0.21 (MIT; lockfile integrity sha512) |
+| Artifacts | Built as dist/tokenizers/<id>-<sha256 prefix>.json (gpt2 545 KB, o200k_base 2.3 MB uncompressed); SHA-256 pinned at build and verified in the worker before use |
+| Output | Token IDs, per-token UTF-8 bytes and byte ranges, decoded text or null for partial characters, code points, graphemes, UTF-16 units, UTF-8 bytes |
+| Evidence / execution | Real tokenizers on user text; deterministic; runs in a browser worker; text never leaves the tab |
+| Persistence | None |
+
+Special tokens: typed text is encoded with no allowed and no disallowed special
+tokens, so "<|endoftext|>" is tokenized as ordinary text (same as Python tiktoken
+with disallowed_special=()). Cost: optional arithmetic tokens x user-entered price
+per million, with user-entered date and provider; nothing built in, not an invoice.
+
+Failure states: download error (HTTP or network), integrity mismatch, worker
+crash and user cancellation each show a labelled message with Retry/Load again.
+Results are only shown for the exact text they were computed from.
+
+Reference fixture: tests/studio/fixtures/tokenizer-reference.json, produced by
+OpenAI's Python tiktoken 0.14.0 (Python 3.14.0) for 15 texts covering empty
+text, punctuation, whitespace, precomposed and combining accents, emoji with a
+skin-tone modifier, Japanese, Cyrillic, Arabic, digits, code, special-token text
+and a long word. Unit tests require identical IDs from the browser adapter and
+check that token bytes reproduce the UTF-8 text exactly. Scientific review: not done.
+
 ## Extension boundaries
 
 IL-01 supplies memory units/formulas. The ConceptLab catalog shows only
