@@ -48,6 +48,8 @@
   <link rel="icon" type="image/png" href="images/favicon.png"/>
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png"/>
   <style>.brand-mark{display:inline-block;height:1.6em;width:auto;vertical-align:middle;margin:-.2em .45em 0 0;}</style>
+  <link rel="stylesheet" href="chatbot/widget/chatbot.css" />
+  <meta name="agenticed-chat-api" content="https://agenticed-api-944092189238.us-central1.run.app" />
 </head>
 <body>
 <div class="topbar">
@@ -126,7 +128,6 @@
     document.getElementById("cleared").style.display="block";
   });
 </script>
-<p>On production pages, we use <a href="https://country.is/">Country.is</a> to estimate your country or region from your browsing IP address. Your browser contacts that service directly, so it receives your IP address; we omit referrer information and credentials. We send only the returned country code to our Supabase database and store one entry per country, without IP addresses or visitor identifiers in that country table. A browser-tab session flag avoids repeated successful lookups. Countries reached is approximate, starts when tracking is enabled, and can be affected by VPNs, proxies and blocked requests.</p>
-<p>Lesson pages also use Hits.sh for public page-load counts and Shields.io to display totals. Production lesson visits request a counter image from Hits.sh; local previews do not increment it. Your browser contacts these third-party services, which receive network information such as your IP address. We omit the referrer and do not send lesson answers, names or API keys. Counts include repeat page loads and are not unique learner counts.</p>
+<script src="chatbot/widget/chatbot.js" defer></script>
 </body>
 </html>
