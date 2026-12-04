@@ -10,6 +10,7 @@ packages/visualization. This folder only holds pages.
 - PagingExperiment.tsx: IL-02 KV cache growth and paged allocation.
 - QuantizationExperiment.tsx: IL-03 number formats and integer quantization.
 - PrefillDecodeExperiment.tsx: IL-04 prefill/decode work and roofline.
+- BatchingExperiment.tsx + batching.worker.ts: IL-05 batching simulation in a Web Worker (Run/Cancel).
 
 Pages are lazy-loaded by the shell. No network, API key or GPU is used.
 Proposed decisions are in docs/studio/INFERENCELAB_ASSESSMENT.md.

@@ -1,4 +1,4 @@
-import { ExperimentDefinitionSchema, MemoryInputSchema, MemoryResultSchema, memoryLimits, PagingInputSchema, pagingLimits, QuantizationInputSchema, quantizationLimits, PrefillInputSchema, prefillLimits, z } from '@agenticed/experiment-core';
+import { ExperimentDefinitionSchema, MemoryInputSchema, MemoryResultSchema, memoryLimits, PagingInputSchema, pagingLimits, QuantizationInputSchema, quantizationLimits, PrefillInputSchema, prefillLimits, BatchingInputSchema, batchingLimits, z } from '@agenticed/experiment-core';
 import type { MemoryInput } from '@agenticed/experiment-core';
 
 /** Model shapes copied from the publisher. Workload numbers never come from a preset. */
@@ -125,4 +125,28 @@ export const prefillExperiment = ExperimentDefinitionSchema.parse({
     { title: 'Efficiently Scaling Transformer Inference', url: 'https://arxiv.org/abs/2211.05102', note: 'Pope et al., 2022. Analytical model of inference cost for processing input and generating tokens.' },
     { title: 'LLM Inference Unveiled: Survey and Roofline Model Insights', url: 'https://arxiv.org/abs/2402.16363', note: 'Yuan et al., 2024. Uses the roofline model to analyse LLM inference bottlenecks.' }],
   reviewStatus: 'reference-tested', route: '/studio/inferencelab/prefill-decode/'
+});
+
+export const batchingExperiment = ExperimentDefinitionSchema.parse({
+  id: 'batching', version: '1.0.0', lab: 'inferencelab',
+  title: 'Batching and queues',
+  description: 'Send the same seeded requests through static, dynamic and continuous batching. Compare waits, latency, throughput and dropped work.',
+  difficulty: 'advanced', conceptIds: ['batching', 'scheduling', 'queueing'], prerequisiteIds: ['prefill-decode'],
+  learningObjectives: ['Describe how static, dynamic and continuous batching decide when to start work.', 'Read latency percentiles and throughput from a simulation, including dropped and unfinished work.', 'Explain why the same seed must give the same run.'],
+  executionType: 'browser', evidenceType: 'simulated', visualizationType: 'schedule-timeline',
+  parameterSchema: z.toJSONSchema(BatchingInputSchema), resultSchema: { type: 'array', items: { type: 'object' } },
+  defaultParameters: { seed: 42, requestCount: 200, arrivalRatePerSecond: 4, promptMin: 32, promptMax: 512, outputMin: 16, outputMax: 256, maxRequestTokens: 4096,
+    maxBatchSize: 8, batchTimeoutMs: 50, queueCapacity: 100, queueTimeoutMs: 10_000, iterationOverheadMs: 5, prefillMsPerToken: 0.05, decodeMsPerToken: 0.5,
+    warmUpMs: 5000, horizonMs: 120_000 },
+  limits: { parameters: batchingLimits },
+  units: 'Simulated milliseconds and seconds, tokens and requests. Throughput counts the observation window after warm-up.',
+  assumptions: ['Arrivals are a seeded Poisson process; prompt and output lengths are uniform whole numbers. Every policy gets the identical workload.',
+    'One iteration costs overhead + prefill cost x prompt tokens of newly admitted requests + decode cost x requests already generating. Each request gains one token per iteration.',
+    'Queue order is first-come-first-served. No preemption, priorities, chunked prefill or memory limit.',
+    'Dropped work is reported: too long (prompt + output above the limit), queue full, or waited past the queue timeout.',
+    'Caps: 500 requests, 4,096 tokens per request and 200,000 events per policy. Simulated time is not wall-clock time and not a measurement.'],
+  references: [
+    { title: 'Orca: A Distributed Serving System for Transformer-Based Generative Models', url: 'https://www.usenix.org/conference/osdi22/presentation/yu', note: 'Yu et al., OSDI 2022. Iteration-level scheduling, the idea behind continuous batching.' },
+    { title: 'Efficient Memory Management for LLM Serving with PagedAttention', url: 'https://arxiv.org/abs/2309.06180', note: 'Kwon et al., 2023. Serving system that batches requests at iteration level.' }],
+  reviewStatus: 'reference-tested', route: '/studio/inferencelab/batching/'
 });

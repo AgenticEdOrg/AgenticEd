@@ -85,6 +85,16 @@ Prefill FLOPs = 2 x P x B x S; decode step FLOPs = 2 x P x B. Bytes: weights onc
 per pass plus KV reads/writes. Stage time = max(compute, memory) with
 efficiencies; overheads added once. Evidence: illustrative, analytic model.
 
+## InferenceLab: batching 1.0.0
+
+Route /studio/inferencelab/batching/. Input bounds in batchingLimits (caps
+IL-D09). One seeded workload (Poisson arrivals, uniform lengths) or a fixed
+request list goes through static, dynamic and continuous batching. Iteration
+time = overhead + prefill cost x new prompt tokens + decode cost x generating
+requests. Every policy keeps arrived = completed + dropped + queued + running.
+Engine without Zod in batching-engine.ts runs in a Web Worker; runBatching()
+validates and runs all three for tests. Evidence: simulated.
+
 ## Extension boundaries
 
 CL-01 implements full attention; it may reuse the controls/table but must supply

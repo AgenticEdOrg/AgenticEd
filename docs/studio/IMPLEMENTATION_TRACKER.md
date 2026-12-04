@@ -1,5 +1,37 @@
 # AI Studio implementation tracker
 
+## IL-05 — implemented; verification pending (2026-12-04)
+
+Batching and queues at /studio/inferencelab/batching/. One seeded workload
+(Poisson arrivals, uniform prompt/output lengths; up to 500 requests) goes
+through static, dynamic and continuous batching. Editable batch size, batch
+timeout, queue capacity and timeout, largest allowed request, per-iteration
+costs, warm-up and horizon. The simulation runs in a Web Worker in chunks of
+500 events with Run and Cancel; changed inputs show a "results are from the
+previous run" notice. Shows completed/dropped/queued/running per policy, a
+conservation line (arrived = completed + dropped + queued + running), drop
+reasons, p50/p95 latency and first-token time, throughput after warm-up, busy
+share, why each run stopped, queue length over time (chart and table), a
+latency histogram and per-request records. Labelled simulated, not measured.
+Scheduling rules and caps PROPOSED (IL-D08, IL-D09); PRNG IL-D10.
+
+Math: packages/experiment-core/src/batching-engine.ts (no Zod, used by the
+worker through the new `./batching-engine` package export) and batching.ts
+(schema, runBatching). Worker chunk is 4.57 kB; main bundle 113.75 kB gzip.
+
+Checks run 2026-12-04: check:studio passed (51 unit tests incl. 9 IL-05:
+hand traces for continuous refill and dynamic timeout, iteration cost formula,
+explicit drop reasons, conservation and monotonic records over 25 seeds,
+same-seed replay with one shared workload, warm-up/horizon reporting, event
+cap, invalid inputs; 3 route checks, 1 skipped as designed);
+test:baseline 5/5; test:e2e 42/42 in 2.0 minutes; git diff --check passed.
+Failures on the way, both test-side: the dynamic hand trace expected [4, 14]
+but the engine correctly starts the last request at once ([4, 11]); the first
+e2e cancel input made every request too large, so the run ended instantly.
+Note: e2e time (2.0 min) is getting close to the 180 s global timeout.
+
+Pending: independent scientific review; approval of IL-D08 to IL-D10. Next: IL-06.
+
 ## IL-04 — implemented; verification pending (2026-12-04)
 
 Prefill/decode at /studio/inferencelab/prefill-decode/. Editable model shape

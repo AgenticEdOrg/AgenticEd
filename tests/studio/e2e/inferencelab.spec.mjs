@@ -113,3 +113,34 @@ test('prefill-decode: bottlenecks, sensitivity to each limit, honest labels, com
   await expect(page.getByRole('img', { name: /Roofline/ })).toBeVisible();
   expect(await noOverflow(page)).toBe(true);
 });
+
+test('batching: worker run, same-seed replay, stale notice, cancel and invalid input', async ({ page }) => {
+  await page.goto('/studio/inferencelab/batching/');
+  const status = page.getByTestId('run-status');
+  const table = page.getByRole('table', { name: /Per-policy results/ });
+  await expect(status).toHaveText('Run finished.');
+  await expect(page.getByTestId('conservation')).not.toContainText('mismatch');
+  const first = await table.textContent();
+  await page.getByRole('button', { name: 'Run simulation' }).click();
+  await expect(status).toHaveText('Run finished.');
+  expect(await table.textContent()).toBe(first);
+  await page.getByRole('spinbutton', { name: 'Seed' }).fill('7');
+  await expect(page.getByTestId('stale-note')).toBeVisible();
+  await page.getByRole('button', { name: 'Run simulation' }).click();
+  await expect(page.getByTestId('stale-note')).toHaveCount(0);
+  await expect(table).not.toHaveText(first);
+  // A heavy input (500 requests x 3,000 output tokens, batch size 1) needs many worker chunks; cancel it.
+  for (const [name, value] of [['Requests', '500'], ['Longest output', '3000'], ['Shortest output', '3000'], ['Batch size', '1'], ['Simulation horizon', '3600000']]) {
+    await page.getByRole('spinbutton', { name, exact: true }).fill(value);
+  }
+  await page.getByRole('button', { name: 'Run simulation' }).click();
+  await expect(status).toContainText('Running');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(status).toContainText('Run cancelled');
+  await page.getByRole('spinbutton', { name: 'Warm-up (excluded)' }).fill('4000000');
+  await expect(page.getByRole('alert')).toContainText('Warm-up must end before');
+  await expect(page.getByRole('button', { name: 'Run simulation' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Reset inputs' }).click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  expect(await noOverflow(page)).toBe(true);
+});

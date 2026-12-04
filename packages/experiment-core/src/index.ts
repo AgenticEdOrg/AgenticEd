@@ -70,4 +70,6 @@ export * from './random.ts';
 export * from './kv-paging.ts';
 export * from './quantization.ts';
 export * from './prefill-decode.ts';
+export * from './batching-engine.ts';
+export * from './batching.ts';
 export { z };
