@@ -69,4 +69,5 @@ export * from './memory.ts';
 export * from './random.ts';
 export * from './kv-paging.ts';
 export * from './quantization.ts';
+export * from './prefill-decode.ts';
 export { z };

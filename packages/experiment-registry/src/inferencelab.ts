@@ -1,4 +1,4 @@
-import { ExperimentDefinitionSchema, MemoryInputSchema, MemoryResultSchema, memoryLimits, PagingInputSchema, pagingLimits, QuantizationInputSchema, quantizationLimits, z } from '@agenticed/experiment-core';
+import { ExperimentDefinitionSchema, MemoryInputSchema, MemoryResultSchema, memoryLimits, PagingInputSchema, pagingLimits, QuantizationInputSchema, quantizationLimits, PrefillInputSchema, prefillLimits, z } from '@agenticed/experiment-core';
 import type { MemoryInput } from '@agenticed/experiment-core';
 
 /** Model shapes copied from the publisher. Workload numbers never come from a preset. */
@@ -100,4 +100,29 @@ export const quantizationExperiment = ExperimentDefinitionSchema.parse({
     { title: 'PyTorch tensor attributes (dtypes)', url: 'https://docs.pytorch.org/docs/2.15/tensor_attributes.html', note: 'Bit layouts: float16 is 1-5-10 and bfloat16 is 1-8-7 (sign, exponent, mantissa).' },
     { title: 'MDN — Math.fround()', url: 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Math/fround', note: 'Nearest 32-bit float, ties to even. Used as an independent check in the tests.' }],
   reviewStatus: 'reference-tested', route: '/studio/inferencelab/quantization/'
+});
+
+export const prefillExperiment = ExperimentDefinitionSchema.parse({
+  id: 'prefill-decode', version: '1.0.0', lab: 'inferencelab',
+  title: 'Prefill and decode',
+  description: 'See why reading a prompt is limited by math while writing tokens is limited by memory speed. Modeled times, not measurements.',
+  difficulty: 'intermediate', conceptIds: ['prefill-decode', 'arithmetic-intensity', 'roofline'], prerequisiteIds: ['gpu-memory'],
+  learningObjectives: ['Calculate FLOPs and bytes moved for prefill and for one decode step.', 'Use arithmetic intensity to tell compute-bound from bandwidth-bound work.', 'Explain why time to first token and time per output token respond to different hardware limits.'],
+  executionType: 'browser', evidenceType: 'illustrative', visualizationType: 'roofline',
+  parameterSchema: z.toJSONSchema(PrefillInputSchema), resultSchema: { type: 'object', properties: { prefill: { type: 'object' }, decode: { type: 'object' }, ttftSeconds: { type: 'number' } } },
+  defaultParameters: { parameterCount: 8_000_000_000, weightBits: 16, layers: 32, kvHeads: 8, headDim: 128, cacheBytesPerElement: 2,
+    promptTokens: 1024, outputTokens: 256, batchSize: 1, peakFlops: 1e14, bandwidth: 1e12, computeEfficiency: 1, bandwidthEfficiency: 1,
+    prefillOverheadSeconds: 0, stepOverheadSeconds: 0 },
+  limits: { parameters: prefillLimits },
+  units: 'FLOPs, bytes, seconds. FLOP/s and bytes/s are user-entered example values, not a real device.',
+  assumptions: ['2 FLOPs per parameter per token (one multiply, one add). Attention score math, activations and embeddings lookups are not modeled separately.',
+    'Each forward pass reads every weight once, shared by the whole batch. Decode also reads the KV cache; both phases write new KV entries.',
+    'Stage time = max(FLOPs ÷ (peak × efficiency), bytes ÷ (bandwidth × efficiency)). Overheads you enter are added once per stage.',
+    'Prefill produces the first output token. All requests in a batch have the same lengths.',
+    'With efficiencies at 1 and overheads at 0 this is a modeled lower bound under these assumptions, not a benchmark or prediction for real hardware.'],
+  references: [
+    { title: 'Roofline: An Insightful Visual Performance Model', url: 'https://www2.eecs.berkeley.edu/Pubs/TechRpts/2008/EECS-2008-134.html', note: 'Williams, Waterman and Patterson, 2008. Compute ceiling vs bandwidth x intensity.' },
+    { title: 'Efficiently Scaling Transformer Inference', url: 'https://arxiv.org/abs/2211.05102', note: 'Pope et al., 2022. Analytical model of inference cost for processing input and generating tokens.' },
+    { title: 'LLM Inference Unveiled: Survey and Roofline Model Insights', url: 'https://arxiv.org/abs/2402.16363', note: 'Yuan et al., 2024. Uses the roofline model to analyse LLM inference bottlenecks.' }],
+  reviewStatus: 'reference-tested', route: '/studio/inferencelab/prefill-decode/'
 });

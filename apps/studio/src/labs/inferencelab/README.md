@@ -9,6 +9,7 @@ packages/visualization. This folder only holds pages.
 - MemoryExperiment.tsx: IL-01 GPU memory estimator.
 - PagingExperiment.tsx: IL-02 KV cache growth and paged allocation.
 - QuantizationExperiment.tsx: IL-03 number formats and integer quantization.
+- PrefillDecodeExperiment.tsx: IL-04 prefill/decode work and roofline.
 
 Pages are lazy-loaded by the shell. No network, API key or GPU is used.
 Proposed decisions are in docs/studio/INFERENCELAB_ASSESSMENT.md.

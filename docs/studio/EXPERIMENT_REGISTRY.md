@@ -78,6 +78,13 @@ list of five format results. Float formats round once from the 64-bit input,
 ties to even; INT formats are symmetric per-tensor with an FP32 scale (4 bytes).
 Evidence: illustrative inputs, exact calculation; not model quality.
 
+## InferenceLab: prefill-decode 1.0.0
+
+Route /studio/inferencelab/prefill-decode/. Input bounds in prefillLimits.
+Prefill FLOPs = 2 x P x B x S; decode step FLOPs = 2 x P x B. Bytes: weights once
+per pass plus KV reads/writes. Stage time = max(compute, memory) with
+efficiencies; overheads added once. Evidence: illustrative, analytic model.
+
 ## Extension boundaries
 
 CL-01 implements full attention; it may reuse the controls/table but must supply

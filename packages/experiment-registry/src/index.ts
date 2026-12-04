@@ -1,6 +1,6 @@
 import { ExperimentDefinitionSchema, SoftmaxInputSchema, SoftmaxResultSchema, z } from '@agenticed/experiment-core';
 import type { ExperimentDefinition } from '@agenticed/experiment-core';
-import { memoryExperiment, pagingExperiment, quantizationExperiment } from './inferencelab.ts';
+import { memoryExperiment, pagingExperiment, quantizationExperiment, prefillExperiment } from './inferencelab.ts';
 export * from './inferencelab.ts';
 
 export const softmaxExperiment = ExperimentDefinitionSchema.parse({
@@ -23,7 +23,7 @@ export const softmaxExperiment = ExperimentDefinitionSchema.parse({
   reviewStatus: 'reference-tested', route: '/studio/conceptlab/softmax/'
 });
 
-export const experiments: readonly ExperimentDefinition[] = [softmaxExperiment, memoryExperiment, pagingExperiment, quantizationExperiment];
+export const experiments: readonly ExperimentDefinition[] = [softmaxExperiment, memoryExperiment, pagingExperiment, quantizationExperiment, prefillExperiment];
 export const labs = [
   { id: 'conceptlab', name: 'ConceptLab', verb: 'Understand', number: '01',
     description: 'Make model behavior visible. Change an input, follow the math, and build an intuition you can test.',
@@ -31,7 +31,7 @@ export const labs = [
     status: 'Foundation example available' },
   { id: 'inferencelab', name: 'InferenceLab', verb: 'Investigate', number: '02',
     description: 'Explore the trade-offs behind inference: memory, precision, latency and how requests share compute.',
-    topics: ['Prefill & decode', 'Batching'],
+    topics: ['Batching'],
     status: 'First experiments available' },
   { id: 'paper2lab', name: 'Paper2Lab', verb: 'Connect', number: '03',
     description: 'Connect research to understanding: inspect evidence, revisit prerequisites and explore the relevant experiments.',

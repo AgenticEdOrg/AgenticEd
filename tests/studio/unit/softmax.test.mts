@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { softmax, SoftmaxInputSchema, SoftmaxResultSchema, ExperimentDefinitionSchema, MemoryInputSchema, MemoryResultSchema, estimateMemory, advancePaging, createPagingState, quantize } from '@agenticed/experiment-core';
+import { softmax, SoftmaxInputSchema, SoftmaxResultSchema, ExperimentDefinitionSchema, MemoryInputSchema, MemoryResultSchema, estimateMemory, advancePaging, createPagingState, quantize, modelPrefillDecode } from '@agenticed/experiment-core';
 import { experiments, softmaxExperiment } from '@agenticed/experiment-registry';
 
 const close = (actual: number, expected: number) => assert.ok(Math.abs(actual - expected) < 1e-12, `${actual} != ${expected}`);
@@ -54,6 +54,7 @@ test('registry validates metadata, unique IDs/routes, defaults and input/result 
     'scores-to-probabilities': input => SoftmaxResultSchema.parse(softmax(SoftmaxInputSchema.parse(input))),
     'kv-cache-paging': input => advancePaging(createPagingState(input)),
     'quantization': input => quantize(input),
+    'prefill-decode': input => modelPrefillDecode(input),
     'gpu-memory': input => MemoryResultSchema.parse(estimateMemory(MemoryInputSchema.parse(input)))
   };
   experiments.forEach(item => {

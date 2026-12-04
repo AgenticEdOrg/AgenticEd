@@ -15,7 +15,7 @@ export default defineConfig({
         'index.html', 'conceptlab/index.html', 'inferencelab/index.html',
         'paper2lab/index.html', 'conceptlab/softmax/index.html',
         'inferencelab/gpu-memory/index.html', 'inferencelab/kv-cache/index.html',
-        'inferencelab/quantization/index.html'
+        'inferencelab/quantization/index.html', 'inferencelab/prefill-decode/index.html'
       ].map(path => [path, fileURLToPath(new URL(path, import.meta.url))]))
     }
   }

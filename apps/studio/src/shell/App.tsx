@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import type { ComponentType } from 'react';
 import type { ExperimentDefinition } from '@agenticed/experiment-core';
-import { labs, experiments, softmaxExperiment, memoryExperiment, pagingExperiment, quantizationExperiment } from '@agenticed/experiment-registry';
+import { labs, experiments, softmaxExperiment, memoryExperiment, pagingExperiment, quantizationExperiment, prefillExperiment } from '@agenticed/experiment-registry';
 import type { LabId } from '@agenticed/experiment-registry';
 import { SoftmaxExperiment } from '../labs/conceptlab/SoftmaxExperiment';
 import brandMark from '../../../../images/agenticed-mark.png';
@@ -15,7 +15,8 @@ const pages: Record<string, ComponentType> = {
   [softmaxExperiment.route]: SoftmaxExperiment,
   [memoryExperiment.route]: lazy(() => import('../labs/inferencelab/MemoryExperiment')),
   [pagingExperiment.route]: lazy(() => import('../labs/inferencelab/PagingExperiment')),
-  [quantizationExperiment.route]: lazy(() => import('../labs/inferencelab/QuantizationExperiment'))
+  [quantizationExperiment.route]: lazy(() => import('../labs/inferencelab/QuantizationExperiment')),
+  [prefillExperiment.route]: lazy(() => import('../labs/inferencelab/PrefillDecodeExperiment'))
 };
 
 function initialTheme(): 'light' | 'dark' {

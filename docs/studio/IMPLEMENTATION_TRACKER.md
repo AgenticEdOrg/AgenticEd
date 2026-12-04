@@ -1,5 +1,28 @@
 # AI Studio implementation tracker
 
+## IL-04 — implemented; verification pending (2026-12-04)
+
+Prefill/decode at /studio/inferencelab/prefill-decode/. Editable model shape
+(with optional preset fill), precision, prompt/output lengths, batch, peak
+FLOP/s, bandwidth, both efficiencies and two separate overheads. Shows TTFT,
+mean time per output token, total, output tokens/s, a time breakdown bar, a
+stage table (FLOPs, bytes, compute and memory time, intensity, limiting
+resource), a log-log roofline chart, machine balance and scenario comparison.
+Labels read "Modeled lower bound, not a measurement" (efficiency 1, no
+overhead) or "Modeled time ..., not a measurement" otherwise. Hardware numbers
+are generic example values, not a device (IL-D02). Work model PROPOSED (IL-D07).
+
+Shared addition: RooflineChart. Math: packages/experiment-core/src/prefill-decode.ts.
+
+Checks run 2026-12-04: check:studio passed (42 unit tests incl. 7 IL-04
+analytic fixtures: compute-bound prefill and bandwidth-bound decode by hand,
+4,095-step closed form, single-token output, overheads added once, efficiency/
+batch/bandwidth sensitivity, invalid inputs; 3 route checks, 1 skipped as
+designed); test:baseline 5/5; test:e2e 40/40 in 1.9 minutes; git diff --check
+passed. No failures in this task.
+
+Pending: independent scientific review; approval of IL-D02/IL-D07. Next: IL-05.
+
 ## IL-03 — implemented; verification pending (2026-12-04)
 
 Quantization at /studio/inferencelab/quantization/. Editable vector (up to 32

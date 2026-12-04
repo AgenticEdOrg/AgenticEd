@@ -87,3 +87,29 @@ test('quantization: values, presets, clip control, format inspection and invalid
   await expect(page.getByText('do not measure how accurate')).toBeVisible();
   expect(await noOverflow(page)).toBe(true);
 });
+
+test('prefill-decode: bottlenecks, sensitivity to each limit, honest labels, comparison and invalid input', async ({ page }) => {
+  await page.goto('/studio/inferencelab/prefill-decode/');
+  const stages = page.getByRole('table', { name: /Work by stage/ });
+  await expect(stages.getByRole('row', { name: /^Prefill/ })).toContainText('compute');
+  await expect(stages.getByRole('row', { name: /First decode step/ })).toContainText('memory bandwidth');
+  await expect(page.getByTestId('model-label')).toHaveText('Modeled lower bound, not a measurement.');
+  await page.getByRole('button', { name: 'Save as scenario A' }).click();
+  const before = await page.getByTestId('timing').textContent();
+  await page.getByRole('spinbutton', { name: 'Memory bandwidth (bytes/s)' }).fill('2000000000000');
+  await expect(page.getByTestId('timing')).not.toHaveText(before);
+  await expect(page.getByRole('table', { name: /Scenario comparison/ })).toContainText('Mean time per output token');
+  const mid = await page.getByTestId('timing').textContent();
+  await page.getByRole('spinbutton', { name: 'Peak compute (FLOP/s)' }).fill('50000000000000');
+  await expect(page.getByTestId('timing')).not.toHaveText(mid);
+  await page.getByRole('spinbutton', { name: 'Compute efficiency' }).fill('0.5');
+  await expect(page.getByTestId('model-label')).toContainText('with your efficiencies');
+  await page.getByRole('spinbutton', { name: 'Output tokens' }).fill('1');
+  await expect(page.getByTestId('timing')).toContainText('n/a (one token)');
+  await page.getByRole('spinbutton', { name: 'Batch size' }).fill('0');
+  await expect(page.getByRole('alert')).toContainText('Check your inputs');
+  await expect(page.getByTestId('timing')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Reset experiment' }).click();
+  await expect(page.getByRole('img', { name: /Roofline/ })).toBeVisible();
+  expect(await noOverflow(page)).toBe(true);
+});
