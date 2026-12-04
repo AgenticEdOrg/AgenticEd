@@ -70,6 +70,14 @@ Engine: createPagingState / advancePaging (pure, immutable steps, 8,000-step cap
 pagingTotals reports logical, allocated, unused tokens and used/free blocks.
 Evidence: simulated. Fixtures: hand-worked trace, paging contract, invariants.
 
+## InferenceLab: quantization 1.0.0
+
+Route /studio/inferencelab/quantization/. Input: `values` (1 to 32 numbers,
+|x| <= 1e39) and `clipThreshold` (positive number or null for absmax). Output: a
+list of five format results. Float formats round once from the 64-bit input,
+ties to even; INT formats are symmetric per-tensor with an FP32 scale (4 bytes).
+Evidence: illustrative inputs, exact calculation; not model quality.
+
 ## Extension boundaries
 
 CL-01 implements full attention; it may reuse the controls/table but must supply

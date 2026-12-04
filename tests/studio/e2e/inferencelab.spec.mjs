@@ -60,3 +60,30 @@ test('kv cache: step, play, pause, run to end, keyboard, new seed and invalid in
   await expect(page.getByRole('table', { name: /three head layouts/ })).toContainText('MQA');
   expect(await noOverflow(page)).toBe(true);
 });
+
+test('quantization: values, presets, clip control, format inspection and invalid text', async ({ page }) => {
+  await page.goto('/studio/inferencelab/quantization/');
+  const summary = page.getByRole('table', { name: /Format summary/ });
+  await expect(summary).toContainText('INT4');
+  const values = page.getByRole('textbox', { name: /Values/ });
+  await values.fill('7, -7, 3.5, 0.4');
+  await page.getByRole('combobox', { name: 'Inspect format' }).selectOption('int4');
+  await expect(page.getByRole('table', { name: /INT4 · each value/ })).toContainText('code 4');
+  await page.getByRole('button', { name: 'Beyond FP16 limits' }).click();
+  await page.getByRole('combobox', { name: 'Inspect format' }).selectOption('fp16');
+  await expect(page.getByRole('table', { name: /FP16 · each value/ })).toContainText('overflow');
+  await page.getByRole('button', { name: 'All zeros' }).click();
+  await page.getByRole('combobox', { name: 'Inspect format' }).selectOption('int8');
+  await expect(page.getByTestId('format-note')).toContainText('Every value is zero');
+  await page.getByRole('button', { name: 'Small weights' }).click();
+  await page.getByRole('button', { name: 'My clip threshold' }).click();
+  await page.getByRole('spinbutton', { name: 'Clip threshold' }).fill('0.5');
+  await expect(page.getByRole('table', { name: /INT8 · each value/ })).toContainText('(clipped)');
+  await values.fill('1, banana');
+  await expect(page.getByRole('alert')).toContainText('separated by commas');
+  await expect(summary).toHaveCount(0);
+  await expect(page.getByText('do not measure how accurate')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Reset experiment' }).click();
+  await expect(page.getByText('do not measure how accurate')).toBeVisible();
+  expect(await noOverflow(page)).toBe(true);
+});

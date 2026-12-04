@@ -83,3 +83,12 @@ export function LineChart({ label, xLabel, yLabel, series }: {
     {series.map((item, i) => <polyline key={item.name} className={`series-${i + 1} line`} fill="none" points={thin(item.points).map(point => `${x(point[0])},${y(point[1])}`).join(' ')} />)}
   </svg><figcaption><span className="muted small">{yLabel}</span><ul className="chart-legend">{series.map((item, i) => <li key={item.name}><span className={`legend-swatch series-${i + 1}`} aria-hidden="true" />{item.name}</li>)}</ul></figcaption></figure>;
 }
+
+/** Horizontal bars with the value printed beside each one, so color and length are never the only cue. */
+export function BarList({ label, rows }: { label: string; rows: readonly { name: string; value: number; text: string }[] }) {
+  const largest = Math.max(0, ...rows.map(row => row.value));
+  return <div className="bar-list" role="group" aria-label={label}>{rows.map(row => <div className="bar-list-row" key={row.name}>
+    <span className="token-label">{row.name}</span>
+    <div className="bar-track" aria-hidden="true"><span style={{ width: `${largest > 0 ? row.value / largest * 100 : 0}%` }} /></div>
+    <span className="bar-value">{row.text}</span></div>)}</div>;
+}

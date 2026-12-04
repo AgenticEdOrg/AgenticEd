@@ -18,7 +18,7 @@ async function collect(directory, prefix = '') {
   }
 }
 await collect(source);
-for (const route of ['', 'conceptlab/', 'inferencelab/', 'paper2lab/', 'conceptlab/softmax/', 'inferencelab/gpu-memory/', 'inferencelab/kv-cache/']) {
+for (const route of ['', 'conceptlab/', 'inferencelab/', 'paper2lab/', 'conceptlab/softmax/', 'inferencelab/gpu-memory/', 'inferencelab/kv-cache/', 'inferencelab/quantization/']) {
   if (!files.includes(route + 'index.html')) throw new Error(`Missing entry: ${route}`);
 }
 async function rejectSymlink(path) {

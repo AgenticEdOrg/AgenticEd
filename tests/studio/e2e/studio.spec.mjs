@@ -26,7 +26,7 @@ test('Studio and all lab routes load directly and survive refresh without API ca
   const apiCalls = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('request', request => { if (['fetch', 'xhr'].includes(request.resourceType())) apiCalls.push(request.url()); });
-  for (const [route, heading] of [['', 'Turn curiosity'], ['conceptlab/', 'ConceptLab'], ['inferencelab/', 'InferenceLab'], ['paper2lab/', 'Paper2Lab'], ['conceptlab/softmax/', 'Scores to probabilities'], ['inferencelab/gpu-memory/', 'GPU memory'], ['inferencelab/kv-cache/', 'KV cache']]) {
+  for (const [route, heading] of [['', 'Turn curiosity'], ['conceptlab/', 'ConceptLab'], ['inferencelab/', 'InferenceLab'], ['paper2lab/', 'Paper2Lab'], ['conceptlab/softmax/', 'Scores to probabilities'], ['inferencelab/gpu-memory/', 'GPU memory'], ['inferencelab/kv-cache/', 'KV cache'], ['inferencelab/quantization/', 'Quantization']]) {
     await page.goto('/studio/' + route);
     await expect(page.locator('h1')).toContainText(heading);
     await page.reload();

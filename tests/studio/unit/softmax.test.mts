@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { softmax, SoftmaxInputSchema, SoftmaxResultSchema, ExperimentDefinitionSchema, MemoryInputSchema, MemoryResultSchema, estimateMemory, advancePaging, createPagingState } from '@agenticed/experiment-core';
+import { softmax, SoftmaxInputSchema, SoftmaxResultSchema, ExperimentDefinitionSchema, MemoryInputSchema, MemoryResultSchema, estimateMemory, advancePaging, createPagingState, quantize } from '@agenticed/experiment-core';
 import { experiments, softmaxExperiment } from '@agenticed/experiment-registry';
 
 const close = (actual: number, expected: number) => assert.ok(Math.abs(actual - expected) < 1e-12, `${actual} != ${expected}`);
@@ -53,13 +53,15 @@ test('registry validates metadata, unique IDs/routes, defaults and input/result 
   const contracts: Record<string, (input: unknown) => unknown> = {
     'scores-to-probabilities': input => SoftmaxResultSchema.parse(softmax(SoftmaxInputSchema.parse(input))),
     'kv-cache-paging': input => advancePaging(createPagingState(input)),
+    'quantization': input => quantize(input),
     'gpu-memory': input => MemoryResultSchema.parse(estimateMemory(MemoryInputSchema.parse(input)))
   };
   experiments.forEach(item => {
     ExperimentDefinitionSchema.parse(item);
     assert.ok(contracts[item.id], `missing contract for ${item.id}`);
     contracts[item.id](item.defaultParameters);
-    assert.ok(item.parameterSchema.properties && item.resultSchema.properties);
+    // Results may be objects (properties) or lists (items); either way the shape must be described.
+    assert.ok(item.parameterSchema.properties && (item.resultSchema.properties || item.resultSchema.items));
   });
   for (const invalid of [{ ...softmaxExperiment, version: 'latest' }, { ...softmaxExperiment, evidenceType: 'real-ish' },
     { ...softmaxExperiment, references: [] }, { ...softmaxExperiment, route: '/outside/' },

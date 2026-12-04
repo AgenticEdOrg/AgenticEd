@@ -1,4 +1,4 @@
-import { ExperimentDefinitionSchema, MemoryInputSchema, MemoryResultSchema, memoryLimits, PagingInputSchema, pagingLimits, z } from '@agenticed/experiment-core';
+import { ExperimentDefinitionSchema, MemoryInputSchema, MemoryResultSchema, memoryLimits, PagingInputSchema, pagingLimits, QuantizationInputSchema, quantizationLimits, z } from '@agenticed/experiment-core';
 import type { MemoryInput } from '@agenticed/experiment-core';
 
 /** Model shapes copied from the publisher. Workload numbers never come from a preset. */
@@ -67,4 +67,37 @@ export const pagingExperiment = ExperimentDefinitionSchema.parse({
     'Requests and lengths come from a seeded generator. The same seed repeats the same run; it is not real traffic.'],
   references: [paged, gqa, mqa],
   reviewStatus: 'reference-tested', route: '/studio/inferencelab/kv-cache/'
+});
+
+export const quantizationPresets = [
+  { id: 'weights', name: 'Small weights', values: '0.12, -0.53, 0.08, 0.91, -0.27, 0.004, -0.66, 0.35' },
+  { id: 'outlier', name: 'One large outlier', values: '0.12, -0.53, 0.08, 0.91, -0.27, 0.004, -0.66, 12' },
+  { id: 'ties', name: 'Exact ties', values: '1.00048828125, 2049, 257, 259, 2.5' },
+  { id: 'limits', name: 'Beyond FP16 limits', values: '65504, 65520, 70000, 0.00000005, 0.00000001' },
+  { id: 'constant', name: 'Constant vector', values: '3, 3, 3, 3' },
+  { id: 'zeros', name: 'All zeros', values: '0, 0, 0, 0' }
+] as const;
+
+export const quantizationExperiment = ExperimentDefinitionSchema.parse({
+  id: 'quantization', version: '1.0.0', lab: 'inferencelab',
+  title: 'Quantization and number formats',
+  description: 'Store the same numbers in FP32, FP16, BF16, INT8 and INT4. Compare rounding error, clipping and bytes.',
+  difficulty: 'intermediate', conceptIds: ['quantization', 'precision', 'number-formats'], prerequisiteIds: ['gpu-memory'],
+  learningObjectives: ['Explain why FP16 and BF16 use the same bytes but round differently.', 'Calculate an INT8 scale and reconstruct values from codes.', 'Explain why one outlier hurts integer precision for every other value.'],
+  executionType: 'browser', evidenceType: 'illustrative', visualizationType: 'error-bars',
+  parameterSchema: z.toJSONSchema(QuantizationInputSchema), resultSchema: { type: 'array', items: { type: 'object' } },
+  defaultParameters: { values: [0.12, -0.53, 0.08, 0.91, -0.27, 0.004, -0.66, 0.35], clipThreshold: null },
+  limits: { parameters: { values: { minimum: -quantizationLimits.maxMagnitude, maximum: quantizationLimits.maxMagnitude, unit: `up to ${quantizationLimits.maxValues} numbers` } } },
+  units: 'Values are dimensionless. Sizes are bytes. Errors are absolute differences in the same units as the input.',
+  assumptions: ['Inputs are typed as 64-bit numbers. Each format rounds them once, nearest with ties to even; overflow becomes infinity.',
+    'INT8 and INT4 are symmetric and per-tensor: one scale for the whole vector, codes -127..127 and -7..7, zero point 0.',
+    'The scale is stored as one FP32 number (4 bytes), counted as metadata, separately from the values.',
+    'An all-zero vector uses scale 1 and code 0. An optional clip threshold replaces the largest absolute value as the range.',
+    'This shows numerical error only. It is not a measurement of model accuracy or quality.'],
+  references: [
+    { title: 'A White Paper on Neural Network Quantization', url: 'https://arxiv.org/abs/2106.08295', note: 'Nagel et al., 2021. Section 2: uniform symmetric quantization, rounding and clipping error. Its signed grid is -128..127; this page uses the narrower -127..127.' },
+    { title: 'A Study of BFLOAT16 for Deep Learning Training', url: 'https://arxiv.org/abs/1905.12322', note: 'Kalamkar et al., 2019. BF16 keeps FP32’s exponent range with fewer mantissa bits.' },
+    { title: 'PyTorch tensor attributes (dtypes)', url: 'https://docs.pytorch.org/docs/2.15/tensor_attributes.html', note: 'Bit layouts: float16 is 1-5-10 and bfloat16 is 1-8-7 (sign, exponent, mantissa).' },
+    { title: 'MDN — Math.fround()', url: 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Math/fround', note: 'Nearest 32-bit float, ties to even. Used as an independent check in the tests.' }],
+  reviewStatus: 'reference-tested', route: '/studio/inferencelab/quantization/'
 });

@@ -1,5 +1,30 @@
 # AI Studio implementation tracker
 
+## IL-03 — implemented; verification pending (2026-12-04)
+
+Quantization at /studio/inferencelab/quantization/. Editable vector (up to 32
+numbers, |x| <= 1e39), six presets (small weights, outlier, exact ties, FP16
+limits, constant, zeros), absmax or user clip threshold, and FP32/FP16/BF16/
+INT8/INT4 side by side: value bytes, scale (metadata) bytes, total, max/mean
+error, overflow and clipped counts; per-value stored value, bit pattern or code,
+and an error bar chart with table. States plainly that numerical error is not
+model quality. Number schemes are PROPOSED (IL-D03, IL-D04, IL-D05).
+
+Shared addition: BarList. Math in packages/experiment-core/src/quantization.ts
+(roundHalfEven, roundToFloat, quantize, parseValueList).
+
+Checks run 2026-12-04: check:studio passed (35 unit tests: FP32 and FP16
+matched Math.fround / Math.f16round on 5,000 seeded values and edge cases, FP32
+bits matched Float32Array, hand-worked FP16/BF16 bit patterns, ties, overflow,
+subnormal and underflow, INT4/INT8 hand examples, clipping, constant, zero and
+FP32-underflowing scales, byte accounting; 3 route checks, 1 skipped as
+designed); test:baseline 5/5; test:e2e 38/38 in 1.9 minutes; git diff --check
+passed. First unit run: 2 failures, both test-side: one expected -0 where 0 is
+correct, and the registry contract test required object results; it now accepts
+a described list (`items`) too. This is a deliberate test change.
+
+Pending: independent scientific review; approval of IL-D03 to IL-D05. Next: IL-04.
+
 ## IL-02 — implemented; verification pending (2026-12-04)
 
 KV cache growth and paging at /studio/inferencelab/kv-cache/. Seeded workload
