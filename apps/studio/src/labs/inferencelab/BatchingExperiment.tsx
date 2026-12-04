@@ -24,7 +24,7 @@ const stopText = { complete: 'all requests handled', horizon: 'stopped at horizo
 type RunState = { status: 'idle' } | { status: 'running'; id: number; policy: string; events: number } | { status: 'cancelled' } | { status: 'error'; message: string };
 
 export default function BatchingExperiment() {
-  const { fields, set, reset } = useTextFields<BatchingInput>(defaults);
+  const { fields, set, merge, reset } = useTextFields<BatchingInput>(defaults);
   const [results, setResults] = useState<{ key: string; data: BatchPolicyResult[] } | null>(null);
   const [run, setRun] = useState<RunState>({ status: 'idle' });
   const [selected, setSelected] = useState('continuous');
@@ -61,7 +61,9 @@ export default function BatchingExperiment() {
   const stale = results !== null && results.key !== key;
   const focus = data.find(r => r.policy === selected) ?? data[0];
   const running = run.status === 'running';
-  return <ExperimentFrame experiment={batchingExperiment} eyebrow="BATCHING · ADVANCED · SIMULATION" title={<>Batching <em>and queues.</em></>}
+  return <ExperimentFrame experiment={batchingExperiment} scenario={{ schema: BatchingInputSchema, current: parsed.success ? parsed.data : null,
+    summary: () => results && !stale ? results.data.map(r => [`${r.policy}: completed / p95 latency`, `${r.completed} / ${stat(r.latency, 'p95')}`] as const) : [],
+    apply: ({ requests, ...p }) => { if (requests) return 'This file has a fixed request list. This page only shows seeded workloads, so it was not loaded.'; merge(p); return null; } }} eyebrow="BATCHING · ADVANCED · SIMULATION" title={<>Batching <em>and queues.</em></>}
     lead="The same seeded stream of requests goes through three schedulers. Watch who waits, who finishes, and who is dropped."
     challenge={{ question: 'With the default inputs, which scheduler has the lowest 95th-percentile latency?', hint: 'Think about a short request stuck behind a long one in the same batch.', answers: [
       { label: 'Continuous', feedback: 'Run it and check. In continuous batching a finished request leaves at once and a queued one joins, so short requests do not wait for long ones.' },

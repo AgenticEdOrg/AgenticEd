@@ -21,7 +21,8 @@ export default function PrefillDecodeExperiment() {
   const parsed = PrefillInputSchema.safeParse(toNumbers(fields));
   const result = parsed.success ? modelPrefillDecode(parsed.data) : null;
   const ideal = parsed.success && parsed.data.computeEfficiency === 1 && parsed.data.bandwidthEfficiency === 1 && parsed.data.prefillOverheadSeconds === 0 && parsed.data.stepOverheadSeconds === 0;
-  return <ExperimentFrame experiment={prefillExperiment} eyebrow="PREFILL & DECODE · INTERMEDIATE · ANALYTIC MODEL" title={<>Prefill <em>and decode.</em></>}
+  return <ExperimentFrame experiment={prefillExperiment} scenario={{ schema: PrefillInputSchema, current: parsed.success ? parsed.data : null,
+    summary: () => result ? summary(result) : [], apply: p => { merge(p); return null; } }} eyebrow="PREFILL & DECODE · INTERMEDIATE · ANALYTIC MODEL" title={<>Prefill <em>and decode.</em></>}
     lead="Reading the prompt (prefill) does lots of math on many tokens at once. Writing each new token (decode) re-reads all the weights for very little math. Different limits apply."
     challenge={{ question: 'You double the memory bandwidth. Which time improves most?', hint: 'Look at which stage is bandwidth-bound.', answers: [
       { label: 'Time per output token', feedback: 'Yes. Decode steps are usually limited by moving bytes, so more bandwidth helps them most. Try it below.' },

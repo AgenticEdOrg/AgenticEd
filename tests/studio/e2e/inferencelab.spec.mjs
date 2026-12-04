@@ -144,3 +144,58 @@ test('batching: worker run, same-seed replay, stale notice, cancel and invalid i
   await expect(page.getByRole('alert')).toHaveCount(0);
   expect(await noOverflow(page)).toBe(true);
 });
+
+test('scenarios: save only on request, load, export, import, refuse bad files, keyboard and related links', async ({ page }) => {
+  await page.goto('/studio/inferencelab/gpu-memory/');
+  const key = 'agenticed:studio:inferencelab:scenario:gpu-memory:v1';
+  const message = page.getByTestId('scenario-message');
+  expect(await page.evaluate(k => localStorage.getItem(k), key)).toBeNull();
+  await page.getByRole('spinbutton', { name: 'Active requests' }).fill('2');
+  await expect(page.getByTestId('kv-mib')).toContainText('1,024 MiB');
+  const save = page.getByRole('button', { name: 'Save in this browser' });
+  await save.focus();
+  await page.keyboard.press('Enter');
+  await expect(message).toContainText('Saved in this browser only');
+  expect(JSON.parse(await page.evaluate(k => localStorage.getItem(k), key)).parameters.activeRequests).toBe(2);
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export scenario file' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('agenticed-gpu-memory-scenario.json');
+  const exported = JSON.parse(await (await download.createReadStream()).toArray().then(chunks => Buffer.concat(chunks).toString('utf8')));
+  expect(exported).toMatchObject({ format: 'agenticed-studio-scenario', formatVersion: 1, experimentId: 'gpu-memory', experimentVersion: '1.0.0' });
+  await page.getByRole('button', { name: 'Reset experiment' }).click();
+  await expect(page.getByTestId('kv-mib')).toContainText('512 MiB');
+  await page.getByRole('button', { name: 'Load saved scenario' }).click();
+  await expect(page.getByTestId('kv-mib')).toContainText('1,024 MiB');
+  await expect(message).toContainText('recalculated');
+  const fileInput = page.getByLabel(/Import scenario file/);
+  const upload = (text, name = 'scenario.json') => fileInput.setInputFiles({ name, mimeType: 'application/json', buffer: Buffer.from(text) });
+  await page.getByRole('button', { name: 'Reset experiment' }).click();
+  await upload(JSON.stringify({ ...exported, parameters: { ...exported.parameters, activeRequests: 4 }, summary: [['KV cache', 'trust me: 1 byte']] }));
+  await expect(page.getByTestId('kv-mib')).toContainText('2,048 MiB');
+  for (const [text, reason] of [['{ broken', 'not valid JSON'], [JSON.stringify({ ...exported, experimentId: 'batching' }), 'for the "batching" experiment'],
+    [JSON.stringify({ ...exported, parameters: { ...exported.parameters, kvHeads: 5 } }), 'not valid'], ['x'.repeat(70 * 1024), 'larger than 64 KiB']]) {
+    await upload(text);
+    await expect(message).toContainText(reason);
+    await expect(page.getByTestId('kv-mib')).toContainText('2,048 MiB');
+  }
+  await page.getByRole('button', { name: 'Delete saved scenario' }).click();
+  expect(await page.evaluate(k => localStorage.getItem(k), key)).toBeNull();
+  await expect(page.getByRole('button', { name: 'Load saved scenario' })).toBeDisabled();
+  await expect(page.getByRole('navigation', { name: 'Where to go next' }).getByRole('link', { name: 'KV cache growth and paging' })).toHaveAttribute('href', '/studio/inferencelab/kv-cache/');
+  expect(await noOverflow(page)).toBe(true);
+});
+
+test('catalog: lab filter and search find every InferenceLab experiment', async ({ page }) => {
+  await page.goto('/studio/');
+  const cards = page.locator('.catalog .experiment-card');
+  await expect(cards).toHaveCount(6);
+  await page.getByRole('group', { name: 'Filter by lab' }).getByRole('button', { name: 'InferenceLab' }).click();
+  await expect(cards).toHaveCount(5);
+  await page.getByRole('searchbox', { name: 'Search experiments' }).fill('batching');
+  await expect(cards).toHaveCount(1);
+  await page.getByRole('group', { name: 'Filter by lab' }).getByRole('button', { name: 'ConceptLab' }).click();
+  await expect(page.getByText('No matching experiment yet')).toBeVisible();
+  await page.getByRole('button', { name: 'Clear search' }).click();
+  await expect(cards).toHaveCount(6);
+});

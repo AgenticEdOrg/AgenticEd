@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { Evidence, Reference } from '@agenticed/experiment-core';
 
@@ -59,6 +59,49 @@ export function ScenarioComparison({ caption, rows, onPin, onClear, pinned, disa
 }) {
   return <div className="scenario-comparison"><div className="button-row"><button onClick={onPin} disabled={disabled}>{pinned ? 'Replace scenario A' : 'Save as scenario A'}</button>{pinned && <button onClick={onClear}>Clear comparison</button>}</div>
     {pinned ? <DataTable caption={caption} columns={['Quantity', 'Scenario A', 'Current']} rows={rows.map(row => [row.name, row.pinned, row.current])} /> : <p>Save the current inputs as scenario A. Then change something to compare.</p>}</div>;
+}
+
+/**
+ * Save, export and import a scenario file. Storage is written only when the user presses Save.
+ * getFile returns the file text (or null when inputs are invalid); onLoad returns an error message or null.
+ */
+export function ScenarioFiles({ fileName, storageKey, maxBytes, getFile, onLoad, disabled }: {
+  disabled: boolean; fileName: string; storageKey: string; maxBytes: number; getFile: () => string | null; onLoad: (text: string) => string | null;
+}) {
+  const inputId = useId();
+  const read = () => { try { return localStorage.getItem(storageKey); } catch { return null; } };
+  const [hasSaved, setHasSaved] = useState(() => read() !== null);
+  const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
+  const load = (text: string, source: string) => { const error = onLoad(text); setMessage(error ? { error: true, text: `${source} not loaded. ${error}` } : { error: false, text: `${source} loaded. Results were recalculated from its inputs.` }); };
+  const exportFile = () => {
+    const text = getFile(); if (text === null) return;
+    const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    const link = document.createElement('a'); link.href = url; link.download = fileName; link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+    setMessage({ error: false, text: `Exported ${fileName}.` });
+  };
+  const save = () => {
+    const text = getFile(); if (text === null) return;
+    try { localStorage.setItem(storageKey, text); setHasSaved(true); setMessage({ error: false, text: 'Saved in this browser only. Nothing was uploaded.' }); }
+    catch { setMessage({ error: true, text: 'This browser did not allow saving. Try Export instead.' }); }
+  };
+  const remove = () => { try { localStorage.removeItem(storageKey); } catch { /* storage blocked */ } setHasSaved(false); setMessage({ error: false, text: 'Saved scenario deleted from this browser.' }); };
+  const importFile = async (file: File | undefined) => {
+    if (!file) return;
+    if (file.size > maxBytes) { setMessage({ error: true, text: `File not loaded. It is larger than ${Math.round(maxBytes / 1024)} KiB.` }); return; }
+    load(await file.text(), 'File');
+  };
+  return <div className="scenario-files">
+    <div className="button-row">
+      <button onClick={exportFile} disabled={disabled}>Export scenario file</button>
+      <button onClick={save} disabled={disabled}>Save in this browser</button>
+      <button onClick={() => { const text = read(); if (text !== null) load(text, 'Saved scenario'); }} disabled={!hasSaved}>Load saved scenario</button>
+      {hasSaved && <button onClick={remove}>Delete saved scenario</button>}
+    </div>
+    <div className="file-control"><label htmlFor={inputId}>Import scenario file (.json, up to {Math.round(maxBytes / 1024)} KiB)</label>
+      <input id={inputId} type="file" accept=".json,application/json" onChange={event => { void importFile(event.target.files?.[0]); event.target.value = ''; }} /></div>
+    <p className={message?.error ? 'scenario-message error' : 'scenario-message'} role="status" data-testid="scenario-message">{message?.text ?? 'Files hold inputs only. Results are always recalculated, never read from a file.'}</p>
+  </div>;
 }
 
 /** Line chart drawn with SVG. Decorative only: callers must also give a table with the same numbers. */

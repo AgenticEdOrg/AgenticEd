@@ -95,6 +95,14 @@ requests. Every policy keeps arrived = completed + dropped + queued + running.
 Engine without Zod in batching-engine.ts runs in a Web Worker; runBatching()
 validates and runs all three for tests. Evidence: simulated.
 
+## Scenario files (shared, InferenceLab)
+
+`createScenario` / `parseScenario` in packages/experiment-core/src/scenario.ts.
+Format `agenticed-studio-scenario`, formatVersion 1. Files hold inputs and
+metadata only; results are recomputed on import. A new major experiment version
+refuses older files; a minor bump still loads them. Pages opt in through the
+`scenario` prop of ExperimentFrame.
+
 ## Extension boundaries
 
 CL-01 implements full attention; it may reuse the controls/table but must supply

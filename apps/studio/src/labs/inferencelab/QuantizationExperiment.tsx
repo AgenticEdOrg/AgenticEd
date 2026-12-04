@@ -20,7 +20,8 @@ export default function QuantizationExperiment() {
   const results = parsed.success ? quantize(parsed.data) : null;
   const chosen = results?.find(r => r.id === focus);
   const issues = values === null ? [{ path: ['values'], message: 'Use numbers separated by commas or spaces.' }] : parsed.error?.issues ?? [];
-  return <ExperimentFrame experiment={quantizationExperiment} eyebrow="QUANTIZATION · INTERMEDIATE · BROWSER CALCULATION" title={<>Quantization <em>and number formats.</em></>}
+  return <ExperimentFrame experiment={quantizationExperiment} scenario={{ schema: QuantizationInputSchema, current: parsed.success ? parsed.data : null,
+    apply: p => { setText(p.values.join(', ')); setClipOn(p.clipThreshold !== null); if (p.clipThreshold !== null) setClip(String(p.clipThreshold)); return null; } }} eyebrow="QUANTIZATION · INTERMEDIATE · BROWSER CALCULATION" title={<>Quantization <em>and number formats.</em></>}
     lead="Fewer bits save memory but round numbers more coarsely. Type some numbers and see exactly what each format stores."
     challenge={{ question: 'Add one large outlier to small weights. What happens to the small values in INT8?', hint: 'One scale is shared by the whole vector.', answers: [
       { label: 'They get less precise', feedback: 'Yes. The outlier stretches the range, so each integer step gets bigger and small values round more coarsely. Try the "One large outlier" preset.' },

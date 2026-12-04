@@ -12,5 +12,8 @@ packages/visualization. This folder only holds pages.
 - PrefillDecodeExperiment.tsx: IL-04 prefill/decode work and roofline.
 - BatchingExperiment.tsx + batching.worker.ts: IL-05 batching simulation in a Web Worker (Run/Cancel).
 
+ExperimentFrame also shows the shared scenario panel (export, save in this
+browser, import) and "Where to go next" links for every page.
+
 Pages are lazy-loaded by the shell. No network, API key or GPU is used.
 Proposed decisions are in docs/studio/INFERENCELAB_ASSESSMENT.md.

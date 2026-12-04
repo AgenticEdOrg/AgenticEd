@@ -1,5 +1,56 @@
 # AI Studio implementation tracker
 
+## IL-06 — implemented; verification pending (2026-12-04)
+
+Integration of the five InferenceLab experiments.
+
+- Catalog: the Studio catalog now has a lab filter (All labs / ConceptLab /
+  InferenceLab) next to the search; the InferenceLab page lists all five.
+- Scenario files (shared): `packages/experiment-core/src/scenario.ts` defines a
+  strict, versioned file (format `agenticed-studio-scenario`, formatVersion 1)
+  holding inputs, units, experiment version, evidence type, execution mode
+  (`browser`) and assumptions. Import checks size (64 KiB), JSON, forbidden
+  keys (`__proto__`, `constructor`, `prototype`), format, experiment id, major
+  version, then the experiment's own input schema. Results are always
+  recomputed; a stored summary is informational and ignored. `ScenarioFiles`
+  in packages/visualization gives Export, Save in this browser, Load, Delete and
+  Import, wired once in ExperimentFrame for all five pages. Browser storage is
+  written only when the user presses Save, under
+  `agenticed:studio:inferencelab:scenario:<id>:v1` (PROPOSED IL-D11). Pages
+  with fixed request lists (kv-cache, batching) refuse files that contain one,
+  with a message, because their forms only show seeded workloads.
+- Return links: every InferenceLab page ends with "Where to go next": the
+  experiments before and after it (from prerequisiteIds), ConceptLab
+  experiments that share a concept id (none share one yet), the InferenceLab
+  page and the Studio catalog.
+
+Release gate evidence (plan sections "Verification" and milestone I4):
+| Gate | Evidence |
+|---|---|
+| Scientific fixtures | 58 unit tests incl. the 512 MiB reference, format/rounding, paging, roofline and batching hand traces |
+| Versioned replay | hand-written v1 memory file recomputes 536,870,912 bytes; batching file replays to an identical simulation |
+| Invalid imports | 15 refused cases in unit tests; 4 in e2e (bad JSON, wrong experiment, invalid input, over 64 KiB) |
+| Local use without API/GPU | e2e blocks every request to other origins; all experiments still pass |
+| Mobile/keyboard tables | every e2e test runs on desktop and mobile projects with a no-horizontal-overflow check; keyboard save tested |
+| Legacy regression | test:baseline 5/5; studio routes and Academy pages unchanged |
+| Performance | main bundle 115.27 kB gzip (limit 250 kB); lab pages lazy-loaded at 1.7–3.5 kB gzip; batching worker 4.57 kB |
+| Scientific review | NOT done: needs an independent human reviewer |
+
+Blocked / not done: links back to a specific paper need Paper2Lab (ST-03/ST-04)
+and ConceptLab concept pages beyond softmax; no preset version is stored in the
+file for the model-preset dropdowns (the inputs themselves are stored).
+
+Checks run 2026-12-04: check:studio passed (58 unit tests incl. 7 scenario
+tests; 3 route checks, 1 skipped as designed); test:baseline 5/5; test:e2e
+46/46 in 2.1 minutes (an earlier run took 2.4); git diff --check passed. One
+failure on the way: a file with a `__proto__` key was quietly accepted (no
+harm, the key was dropped); it is now refused with a clear message.
+The e2e suite now takes 2.1–2.4 minutes against
+the 180 s global timeout; adding more tests will soon need a documented decision
+(raise the timeout or split the run). Not changed in this task.
+
+Pending: independent scientific review; approval of IL-D01 to IL-D11.
+
 ## IL-05 — implemented; verification pending (2026-12-04)
 
 Batching and queues at /studio/inferencelab/batching/. One seeded workload

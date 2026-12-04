@@ -72,4 +72,5 @@ export * from './quantization.ts';
 export * from './prefill-decode.ts';
 export * from './batching-engine.ts';
 export * from './batching.ts';
+export * from './scenario.ts';
 export { z };

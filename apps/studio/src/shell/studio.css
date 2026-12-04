@@ -210,3 +210,9 @@
 @media(max-width:620px){.studio-root .bar-list-row{grid-template-columns:52px minmax(0,1fr) 84px}}
 .studio-root .line-chart .dot{stroke:var(--surface);stroke-width:2}
 .studio-root .line-chart .dot.series-1{fill:var(--s1)}.studio-root .line-chart .dot.series-2{fill:var(--s2)}.studio-root .line-chart .dot.series-3{fill:var(--s3)}
+.studio-root .scenario-files .file-control{display:grid;gap:6px;margin-top:14px;font-size:12px;font-weight:700}
+.studio-root .scenario-files .file-control input{font:inherit;font-weight:400;max-width:100%}
+.studio-root .scenario-message{margin-top:14px!important;border-left:3px solid var(--s3);padding-left:12px;font-size:13px}
+.studio-root .scenario-message.error{border-left-color:#b92f48}
+.studio-root .related-links{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0;padding:0;list-style:none}
+.studio-root .lab-filter{margin-bottom:16px}

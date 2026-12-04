@@ -24,7 +24,9 @@ export default function MemoryExperiment() {
   const result = parsed.success ? estimateMemory(parsed.data) : null;
   const preset = modelPresets.find(item => item.id === presetId)!;
   const edited = Object.entries(preset.shape).some(([key, value]) => toNumber(fields[key as keyof MemoryInput]) !== value);
-  return <ExperimentFrame experiment={memoryExperiment} eyebrow="GPU MEMORY · BEGINNER · BROWSER CALCULATION" title={<>GPU memory <em>estimator.</em></>}
+  return <ExperimentFrame experiment={memoryExperiment} scenario={{ schema: MemoryInputSchema, current: parsed.success ? parsed.data : null,
+    summary: () => result ? rowsOf(result).map(([name, bytes]) => [name, `${bytes} bytes (${gib(bytes)})`] as const) : [],
+    apply: p => { merge(p); return null; } }} eyebrow="GPU MEMORY · BEGINNER · BROWSER CALCULATION" title={<>GPU memory <em>estimator.</em></>}
     lead="A model needs room for its weights (the numbers it learned) and its KV cache (saved notes about the text so far). See how much."
     challenge={{ question: 'What if you double the number of active requests?', hint: 'Weights are shared by every request. Is the KV cache shared too?', answers: [
       { label: 'Only the KV cache doubles', feedback: 'Yes. Every request needs its own cache, while all requests use the same weights.' },
