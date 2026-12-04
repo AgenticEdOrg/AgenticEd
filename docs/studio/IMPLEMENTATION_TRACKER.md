@@ -1,5 +1,246 @@
 # AI Studio implementation tracker
 
+## CL-06 — implemented; verification pending (2026-12-03)
+
+Status: implemented; verification pending. Every automated release gate passes,
+but the plan's independent scientific review has not been done and no reviewer
+is assigned, so ConceptLab is not released and this task is not "complete".
+Branch feature/cl-06-validation (contains CL-01 to CL-06). Not merged, not
+published to studio/, not deployed. See CONCEPTLAB_RELEASE.md for gate evidence,
+known limitations, the empty reviewer record and maintenance notes.
+
+Defects found and closed in this task:
+1. Tokenizer performance: js-tiktoken's pair merge is quadratic; 2,000
+   characters of Japanese took ~4.1 s (emoji ~1.1 s) per update. Replaced with an
+   equivalent heap-based merge (~30 ms). Verified against Python tiktoken
+   fixtures and against js-tiktoken's own encoder on 400 seeded random strings.
+2. Accessibility: the sampling temperature slider had no accessible name (its
+   label was taken by an <output>). Found by the new sweep; fixed.
+3. Five pre-existing Studio page titles had "?" instead of the "·" separator.
+
+Added: unit/workload.test.mts (bounded workloads), tokenizer cross-check test,
+the accessibility/responsive sweep in e2e/studio.spec.mjs, CONCEPTLAB_RELEASE.md,
+and updates to TESTING.md, README.md and this tracker.
+
+Commands and results (Windows, Node 24.12.0, Chrome, port 4173):
+run 1 (19:39-19:41): npm ci ok; check:studio ok (unit 66/66); baseline 5/5;
+e2e 62 passed, 2 failed (the sweep found the unnamed slider, desktop and mobile).
+Final run (19:42-19:43): npm ci exit 0; check:studio exit 0 (TypeScript ok,
+unit 66/66, build ok, routes 3 passed + 1 skipped by design); test:baseline 5/5;
+test:e2e 64/64. Main JavaScript 129.90 KB gzip (budget 250 KB).
+After the final run, the CL-02 tiktoken fixture was re-stored with LF line
+endings (identical data; it had CRLF, which `git diff --check` flagged), and
+branches CL-03 to CL-06 were re-stacked on that commit. Confirmation run on the
+re-stacked feature/cl-06-validation (ae79a33, 19:46-19:47): npm ci exit 0;
+check:studio exit 0 (unit 66/66, routes 3 + 1 skipped); baseline 5/5; e2e 64/64.
+`git diff --check` is clean on every CL branch. This tracker note was committed
+after that run and changes documentation only.
+
+Not run / remaining: scientific review (needs a named reviewer); manual
+screen-reader and Firefox/Safari checks; publishing via prepare:studio and
+deployment (not authorized); ST-03 cloud saves; custom embedding text.
+ConceptLab task cards are finished; no InferenceLab or Paper2Lab task was started.
+
+## CL-05 — implemented; verification pending (2026-12-03)
+
+Status: implemented; verification pending (automated checks pass; scientific
+review not done). Branch feature/cl-05-journeys, based on
+feature/cl-04-embeddings. Not merged, not published, not deployed. ST-03 is not
+implemented, so there is no cloud save; local learning is fully available.
+
+Built: versioned local progress with save/restore/delete/compare on all five
+experiments; challenge completion tracking; ConceptLab learning path with
+filters, prerequisites and progress; export/import with validation; clear with
+confirmation; cross-lab links with ID-only return context and a return banner.
+
+Changed/new files: packages/experiment-registry/src/progress.ts (new),
+package.json (./progress export), index.ts (crossLabLinks, planned topics);
+apps/studio/src/shell ScenarioPanel.tsx, ConceptLabHome.tsx, progressStore.ts
+(new), App.tsx, studio.css; all five experiment components (scenario panel);
+tests unit/progress.test.mts (new), e2e/studio.spec.mjs; docs.
+
+Commands and results (Windows, Node 24.12.0, Chrome, port 4173, 19:35-19:37):
+npm ci exit 0; check:studio exit 0 (TypeScript ok, unit 61/61, build ok, routes
+3 passed + 1 skipped by design); test:baseline 5/5; test:e2e 62/62. No failures.
+
+Not run / remaining: cloud sync (needs ST-03); scientific review.
+Next eligible: CL-06.
+
+## CL-04 — implemented; verification pending (2026-12-03)
+
+Status: implemented; verification pending (automated checks pass; independent
+scientific review not done). Branch feature/cl-04-embeddings, based on
+feature/cl-03-sampling. Not merged, not published, not deployed.
+
+Decisions (agent, under the user's instruction to finish without asking):
+embedding model all-MiniLM-L6-v2 (Apache-2.0) at a pinned revision; curated
+precomputed vectors only; custom text deferred because the in-browser model or
+gateway path is not approved (CONCEPTLAB_PLAN.md requires that approval first);
+ST-04 therefore not needed. Recorded for maintainer review.
+
+Built: /studio/conceptlab/embeddings/ with sentence A/B selection, cosine,
+Euclidean, norms, normalization toggle, top-5 neighbours, PCA map with topic
+colours, A-B link, distortion disclosure, table alternative, prediction,
+challenge (cross-topic pair above 0.25), provenance panel, references, and
+integrity-checked dataset loading with failure states.
+
+Changed/new files: packages/experiment-core/src/embeddings.ts and
+data/embeddings-all-minilm-l6-v2.json (new), index.ts; experiment-registry;
+apps/studio EmbeddingExperiment.tsx and conceptlab/embeddings/index.html (new),
+App.tsx, studio.css, studio-env.d.ts, vite.config.ts (dataset asset); scripts:
+prepare-publish.mjs, reference-data/ (generators and README, new); tests:
+unit/embeddings.test.mts (new), integration/studio-routes.test.mjs,
+e2e/studio.spec.mjs; docs.
+
+Data generation (user's PC, 2026-12-03 19:09-19:10): Transformers.js 4.3.2 in
+D:/AgenticEd/.worktrees/tools, model files downloaded from Hugging Face (~90 MB,
+outside the repository). Not part of build or tests.
+
+Commands and results (Windows, Node 24.12.0, Chrome, port 4173):
+first run 19:29 - npm ci ok; check:studio ok (unit 52/52); baseline 5/5;
+e2e 52 passed, 2 failed: the route check counted the page's own dataset fetch
+as an API call. The check now exempts only same-origin build-hashed data files.
+Final run 19:32-19:33: npm ci exit 0; check:studio exit 0 (TypeScript ok, unit
+52/52, build ok, routes 3 passed + 1 skipped by design); baseline 5/5;
+e2e 54/54. Main JavaScript 127.10 KB gzip (budget 250 KB).
+
+Not run / remaining: scientific review; custom-text path (needs approval).
+Next eligible: CL-05.
+
+## CL-03 — implemented; verification pending (2026-12-03)
+
+Status: implemented; verification pending (automated checks pass; independent
+scientific review not done). Branch feature/cl-03-sampling, based on
+feature/cl-02-tokenizers. Not merged, not published, not deployed.
+
+Decisions (agent, under the user's instruction to finish without asking): filter
+order temperature -> top-k -> top-p -> renormalize (Hugging Face default order);
+T = 0 is greedy with earliest-index ties; top-p uses the smallest prefix whose
+renormalized mass reaches p; Mulberry32 seeded draws; 1,000-draw cap.
+
+Built: /studio/conceptlab/sampling/ with editable labels/logits (2-8 tokens),
+temperature slider and exact field, top-k, top-p, seed and draws; six presets;
+per-token table (after-temperature, filter decision, final, drawn); frequency
+bars; first draws; saved-run comparison; prediction; challenge; explanation of
+the order of operations; visible "synthetic scores" labels; references.
+
+Changed/new files: packages/experiment-core/src/sampling.ts (new), index.ts;
+packages/experiment-registry/src/index.ts; apps/studio SamplingExperiment.tsx
+and conceptlab/sampling/index.html (new); App.tsx; studio.css; vite.config.ts;
+scripts/studio/prepare-publish.mjs; tests unit/sampling.test.mts (new),
+integration/studio-routes.test.mjs, e2e/studio.spec.mjs; docs.
+
+Commands and results (Windows, Node 24.12.0, Chrome, port 4173, 19:24-19:26):
+npm ci exit 0; check:studio exit 0 (TypeScript ok, unit 42/42, build ok, route
+checks 3 passed + 1 skipped by design); test:baseline 5/5; test:e2e 50/50.
+No failures in this task's Windows run.
+
+Not run / remaining: scientific review. A real model recomputes logits after
+each token; this experiment shows one step only, as stated on the page.
+Next eligible: CL-04.
+
+## CL-02 — implemented; verification pending (2026-12-03)
+
+Status: implemented; verification pending (automated checks pass; independent
+scientific review not done). Branch feature/cl-02-tokenizers, based on
+feature/cl-01-attention. Not merged, not published, not deployed.
+
+Decisions (made by the agent while the user was away, under the user's explicit
+instruction to finish all CL tasks without asking): tokenizers are OpenAI gpt2
+and o200k_base via js-tiktoken 1.0.21 (MIT); vocabularies ship as separate
+build-hashed JSON files verified by SHA-256 in a worker; typed special-token text
+is treated as ordinary text; no built-in prices. Recorded for maintainer review.
+
+Built: /studio/conceptlab/tokenizers/ with free text (2,000-character limit),
+nine Unicode/code examples, side-by-side token chips with IDs, partial-character
+byte tokens, table view, code point/grapheme/byte counts, comparison, prediction,
+challenge (find text where GPT-2 uses fewer tokens), optional user-priced cost
+arithmetic, special/chat-token explanation, versions/licences/hashes, references,
+and download/integrity/cancel error states with retry.
+
+Changed/new files: packages/experiment-core/src/tokenizer.ts (new), index.ts,
+package.json (js-tiktoken 1.0.21); package-lock.json (js-tiktoken and base64-js
+only); packages/experiment-registry/src/index.ts; apps/studio/vite.config.ts
+(asset plugin, worker format, route); apps/studio/src/studio-env.d.ts (new);
+apps/studio/src/labs/conceptlab/TokenizerExperiment.tsx and tokenizer.worker.ts
+(new); apps/studio/conceptlab/tokenizers/index.html (new); App.tsx; studio.css;
+scripts/studio/preview.mjs and prepare-publish.mjs (allow built .json, list new
+routes); tests: unit/tokenizer.test.mts (new), fixtures/tokenizer-reference.json
+(new), integration/studio-routes.test.mjs, e2e/studio.spec.mjs; docs.
+
+Commands and results (Windows, Node 24.12.0, Chrome, port 4173, 19:21-19:23):
+npm ci exit 0; check:studio exit 0 (TypeScript ok, unit 29/29, build ok, route
+checks 3 passed + 1 skipped by design); test:baseline 5/5; test:e2e 46/46.
+Shipped JavaScript stays under the 250 KB gzip budget (main 116.42 KB gzip);
+vocabulary JSON (236 KB and 1,153 KB gzip) loads only on the tokenizer page.
+
+Failures found and fixed: first Windows run had 6 browser failures. The local
+preview only served html/css/js/png/svg/ico/woff, so vocabulary JSON returned 404
+(preview allowlist now includes .json, matching prepare-publish); and the catalog
+test still expected two experiments. Full rerun passed.
+
+Not run / remaining: scientific review; manual screen-reader review; Python
+fixtures cover 15 texts, not exhaustive Unicode. Next eligible: CL-03.
+
+## CL-01 — implemented; verification pending (2026-12-03)
+
+Status: implemented; verification pending. All listed automated checks pass;
+the card's independent scientific review has not been done and cannot be
+self-certified. Branch: feature/cl-01-attention (from AgenticEdOrg main 06614ce).
+Not merged, not published to the root studio/ folder, not deployed.
+
+Built: scaled dot-product attention experiment at /studio/conceptlab/attention/.
+Editable bounded Q/K/V (1-4 tokens, d_k and d_v 1-4, entries -10..10); no mask,
+causal and custom masks; stable row-wise softmax; five inspectable stages
+(scores, scaled, masked, weights, output) with step controls; heatmap with a
+plain-table toggle; row sums; worked example per stage; five presets; reset;
+prediction; deterministic challenge (T3 >= 80% weight on T1); practical example
+(labelled hand-picked vectors); multi-head explanation; assumptions, units and
+references. No provider, API key or network dependency.
+
+Decision (proposed to and approved by user with "go"): a fully masked row returns
+zero weights and zero output with status "fully-masked" and a visible notice; no
+division by zero and no uniform fallback.
+
+Changed/new files: packages/experiment-core/src/attention.ts (new) and index.ts
+(export, heatmap visualization type); packages/experiment-registry/src/index.ts
+(attentionExperiment, experimentContracts, Attention removed from planned topics);
+packages/visualization/src/index.tsx (MatrixEditor, Heatmap);
+apps/studio/src/labs/conceptlab/AttentionExperiment.tsx (new);
+apps/studio/conceptlab/attention/index.html (new); apps/studio/vite.config.ts;
+apps/studio/src/shell/App.tsx (route, multi-experiment catalog/cards);
+apps/studio/src/shell/studio.css; tests/studio/unit/attention.test.mts (new);
+tests/studio/unit/softmax.test.mts (registry test uses per-experiment contracts);
+tests/studio/integration/studio-routes.test.mjs (sixth route);
+tests/studio/e2e/studio.spec.mjs (route, catalog, 4 attention tests);
+docs/studio EXPERIMENT_REGISTRY.md, TESTING.md, README.md and this tracker.
+
+Commands and results (Windows, Node 24.12.0, npm 11.6.2, installed Chrome,
+preview port 4173, final run 2026-12-03 18:57):
+- npm.cmd ci --ignore-scripts --no-audit --no-fund: exit 0.
+- npm.cmd run check:studio: exit 0. TypeScript passed; unit 19/19 passed;
+  build passed; route checks 3 passed, 1 skipped (published byte-equality check
+  runs only with STUDIO_PREVIEW_SOURCE=published, by design).
+- npm.cmd run test:baseline: 5/5 passed.
+- npm.cmd run test:e2e: 40/40 passed (desktop and mobile), 45.0s.
+- Shipped JavaScript 109.06 KB gzip, under the 250 KB budget.
+
+Failures found and fixed: (1) a container pre-check found that an empty matrix
+crashed the dimension refinement instead of being rejected; guarded and retested.
+(2) First Windows e2e run: 38 passed, 2 failed (catalog test on desktop and
+mobile) because the test clicked "Clear search", which only appears in the empty
+state. Test step order corrected; no application change; full rerun passed.
+
+Not run / remaining: independent scientific review (required before CL-06);
+screen-reader and manual cross-browser review beyond Chrome; publishing via
+prepare:studio and deployment (not authorized). Pre-existing: the softmax page
+title contains a literal "?" where a separator character was lost; unchanged.
+
+Next eligible task: CL-03 (no blocking decisions). CL-02 needs the two tokenizer
+artifacts and licences chosen; CL-04 needs the embedding model/licence and custom
+text path; CL-05 needs CL-01 to CL-04; CL-06 needs a named scientific reviewer.
+No later task was started.
+
 ## Header navigation wrapping fix (2026-12-03)
 
 Multi-word nav labels wrapped onto two lines because the links (~1,050px) did

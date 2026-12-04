@@ -13,12 +13,12 @@ async function collect(directory, prefix = '') {
     const name = prefix + entry.name;
     if (entry.isSymbolicLink() || entry.name.startsWith('.')) throw new Error(`Unexpected build entry: ${name}`);
     if (entry.isDirectory()) await collect(resolve(directory, entry.name), name + '/');
-    else if (entry.isFile() && /\.(html|css|js|png|svg|ico|woff2?)$/.test(name)) files.push(name);
+    else if (entry.isFile() && /\.(html|css|js|json|png|svg|ico|woff2?)$/.test(name)) files.push(name);
     else throw new Error(`Unexpected build file: ${name}`);
   }
 }
 await collect(source);
-for (const route of ['', 'conceptlab/', 'inferencelab/', 'paper2lab/', 'conceptlab/softmax/']) {
+for (const route of ['', 'conceptlab/', 'inferencelab/', 'paper2lab/', 'conceptlab/softmax/', 'conceptlab/attention/', 'conceptlab/tokenizers/', 'conceptlab/sampling/', 'conceptlab/embeddings/']) {
   if (!files.includes(route + 'index.html')) throw new Error(`Missing entry: ${route}`);
 }
 async function rejectSymlink(path) {

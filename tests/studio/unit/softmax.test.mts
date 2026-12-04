@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { softmax, SoftmaxInputSchema, SoftmaxResultSchema, ExperimentDefinitionSchema } from '@agenticed/experiment-core';
-import { experiments, softmaxExperiment } from '@agenticed/experiment-registry';
+import { experiments, experimentContracts, softmaxExperiment } from '@agenticed/experiment-registry';
 
 const close = (actual: number, expected: number) => assert.ok(Math.abs(actual - expected) < 1e-12, `${actual} != ${expected}`);
 
@@ -51,8 +51,10 @@ test('registry validates metadata, unique IDs/routes, defaults and input/result 
   assert.equal(new Set(experiments.map(item => item.route)).size, experiments.length);
   experiments.forEach(item => {
     ExperimentDefinitionSchema.parse(item);
-    SoftmaxInputSchema.parse(item.defaultParameters);
-    SoftmaxResultSchema.parse(softmax(item.defaultParameters));
+    const contract = experimentContracts[item.id as keyof typeof experimentContracts];
+    assert.ok(contract, `${item.id} has no runtime contract`);
+    contract.input.parse(item.defaultParameters);
+    contract.result.parse(contract.run(item.defaultParameters));
     assert.ok(item.parameterSchema.properties && item.resultSchema.properties);
   });
   for (const invalid of [{ ...softmaxExperiment, version: 'latest' }, { ...softmaxExperiment, evidenceType: 'real-ish' },

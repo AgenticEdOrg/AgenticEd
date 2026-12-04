@@ -44,14 +44,15 @@ certificate verification returns no record; issuance is not performed.
 
 ## Studio foundation commands and artifact
 
-`npm.cmd run check:studio` performs strict TypeScript checks, eight mathematical/
-schema tests, the isolated Vite build and three built-route/bundle checks.
+`npm.cmd run check:studio` performs strict TypeScript checks, 66 mathematical/
+schema/workload tests (8 softmax, 11 attention, 11 tokenizer, 13 sampling, 10 embeddings, 9 progress,
+4 bounded-workload timings), the isolated Vite build and three built-route/bundle checks.
 `npm.cmd run test:e2e` rebuilds Studio before the browser suite so it never
 silently tests stale assets. `npm.cmd run preview:studio` serves the composed
 artifact at http://127.0.0.1:4173/studio/. Build first and restart preview after
 rebuilding because its public asset allowlist is captured at startup.
 
-Five real HTML entry files are generated only under apps/studio/dist. Unknown
+Nine real HTML entry files are generated only under apps/studio/dist. Unknown
 Studio routes return 404; source files and backend modules are not served.
 The artifact has no credentials, upload data or API dependency. Deployment is
 not configured by these scripts. `dev:studio` is a Studio-only development
@@ -69,6 +70,30 @@ server; use composed preview for Academy links and regression checks.
   catalog search, numeric controls/presets/reset, invalid/empty input recovery,
   theme persistence, keyboard skip navigation, reduced motion, blocked storage,
   explicit planned-lab states, Academy navigation and mobile page overflow.
+- Attention (CL-01) Playwright: matrix edits drive every stage and the challenge,
+  causal/fully masked presets, invalid input recovery, resizing, keyboard stage
+  navigation, plain-table toggle and reset, on desktop and mobile.
+- Tokenizers (CL-02) Playwright: real vocabularies load, Japanese/emoji/number
+  counts, partial-byte tokens, table view, challenge, 2,000-character limit, cost
+  arithmetic, reset, download failure, integrity failure, cancel and retry.
+  Vocabulary JSON files are part of the build and served by the local preview.
+- Sampling (CL-03) Playwright: presets change probabilities, greedy/top-k/top-p
+  statuses, seeded sequences repeat, saved-run comparison, challenge, validation,
+  token-count changes and keyboard reset.
+- Embeddings (CL-04) Playwright: real-vector cosine/distance, normalization,
+  neighbours, distortion disclosure, challenge, table view, provenance, reset,
+  dataset download and integrity failures with retry. The route check treats only
+  same-origin, build-hashed /studio/{tokenizers,embeddings}/*.json files as assets;
+  any other fetch/XHR still fails it.
+- Journeys (CL-05) Playwright: save/refresh/restore/compare/delete scenarios with
+  Academy keys unchanged, learning-path filters and progress, export, invalid and
+  stale-version imports, clear with confirmation and re-import, keyboard cross-lab
+  navigation with safe return context, and blocked storage.
+- CL-06 sweep: all nine Studio routes at 320, 768 and 1024 px inside both the
+  desktop and mobile projects: no horizontal overflow, one h1, lang="en", unique
+  IDs, image alt text, and no button/link/textbox/combobox/checkbox/spinbutton/
+  slider/searchbox without an accessible name (Playwright aria snapshot). This is
+  automated only; manual screen-reader review is still required.
 - Studio unit tests use Node native TypeScript stripping on .mts files. Runtime
   schemas are strict; invalid inputs and inconsistent results are rejected.
 - Compressed shipped JavaScript is checked against the 250 KB foundation budget.

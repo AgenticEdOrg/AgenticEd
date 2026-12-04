@@ -8,8 +8,8 @@ let server, base;
 before(async () => { server = createPreviewServer(); await new Promise(resolve => server.listen(0, '127.0.0.1', resolve)); base = `http://127.0.0.1:${server.address().port}`; });
 after(async () => { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); });
 
-test('five built Studio routes and their bundled assets resolve without SPA rewrites', async () => {
-  for (const route of ['', 'conceptlab/', 'inferencelab/', 'paper2lab/', 'conceptlab/softmax/']) {
+test('nine built Studio routes and their bundled assets resolve without SPA rewrites', async () => {
+  for (const route of ['', 'conceptlab/', 'inferencelab/', 'paper2lab/', 'conceptlab/softmax/', 'conceptlab/attention/', 'conceptlab/tokenizers/', 'conceptlab/sampling/', 'conceptlab/embeddings/']) {
     const response = await fetch(base + '/studio/' + route);
     assert.equal(response.status, 200, route);
     const html = await response.text();
@@ -39,7 +39,7 @@ test('published preview serves the current build byte for byte', async (context)
   if (process.env.STUDIO_PREVIEW_SOURCE !== 'published') return context.skip('Run after prepare:studio with STUDIO_PREVIEW_SOURCE=published');
   const folder = new URL('../../../apps/studio/dist/', import.meta.url);
   for (const name of await readdir(folder, { recursive: true })) {
-    if (!/\.(html|css|js|png|svg|ico|woff2?)$/.test(name)) continue;
+    if (!/\.(html|css|js|json|png|svg|ico|woff2?)$/.test(name)) continue;
     const path = name.replaceAll('\\', '/');
     const response = await fetch(base + '/studio/' + path);
     assert.equal(response.status, 200, path);

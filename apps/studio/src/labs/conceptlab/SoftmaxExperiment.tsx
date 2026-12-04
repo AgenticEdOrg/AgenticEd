@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { softmax, SoftmaxInputSchema } from '@agenticed/experiment-core';
 import { softmaxExperiment } from '@agenticed/experiment-registry';
 import { DataTable, EvidenceBadge, NumberControl, ReferencePanel } from '@agenticed/visualization';
+import { ScenarioPanel } from '../../shell/ScenarioPanel';
 
 const names = ['A', 'B', 'C'];
 const defaults = ['2', '1', '0'];
@@ -43,6 +44,8 @@ export function SoftmaxExperiment() {
       <div className="formula" aria-label="Probability i equals exponential of score i minus the maximum score, divided by the sum of all such exponentials">pᵢ = exp(sᵢ − max(s)) / Σⱼ exp(sⱼ − max(s))</div>
       {result && parsed.success ? <><DataTable caption="Calculation matrix · scores, weights and normalized probabilities" columns={['Input', 'Score', 'Score − max', 'Exponential weight', 'Probability']} rows={names.map((name, i) => [name, parsed.data.scores[i], format(result.shifted[i]), format(result.exponentials[i]), format(result.probabilities[i])])} /><p className="table-note">Maximum score: {result.maximum}. Sum of exponential weights: {format(result.denominator)}. Displayed numbers are rounded.</p></> : <p>Enter valid scores to inspect the calculation matrix.</p>}
     </section>
+    <ScenarioPanel experimentId="scores-to-probabilities" parameters={parsed.success ? parsed.data : null}
+      onRestore={value => { const restored = SoftmaxInputSchema.safeParse(value); if (restored.success) setValues(restored.data.scores.map(String)); }} />
     <div className="detail-grid"><section className="panel"><h2>Where this idea appears</h2><p>Softmax is used to normalize scores in classification and attention. This experiment isolates that operation; it does not run a classifier, an attention layer or a language model.</p><h3>Learning objectives</h3><ul>{softmaxExperiment.learningObjectives.map(objective => <li key={objective}>{objective}</li>)}</ul></section>
       <section className="panel"><h2>Assumptions & limits</h2><ul>{softmaxExperiment.assumptions.map(assumption => <li key={assumption}>{assumption}</li>)}</ul><p className="table-note">{softmaxExperiment.units} Version {softmaxExperiment.version}. Reference fixtures tested; independent scientific review pending.</p></section></div>
     <ReferencePanel references={softmaxExperiment.references} />

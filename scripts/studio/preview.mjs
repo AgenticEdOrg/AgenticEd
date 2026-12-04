@@ -13,7 +13,7 @@ let studioFiles = new Set();
 try {
   studioFiles = new Set((await readdir(studioRoot, { recursive: true }))
     .map(file => file.replaceAll('\\', '/'))
-    .filter(file => !file.split('/').some(part => part.startsWith('.')) && /\.(html|css|js|png|svg|ico|woff2?)$/.test(file)));
+    .filter(file => !file.split('/').some(part => part.startsWith('.')) && /\.(html|css|js|json|png|svg|ico|woff2?)$/.test(file)));
 } catch { /* Legacy preview remains available before the first Studio build. */ }
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.pdf': 'application/pdf', '.ico': 'image/x-icon' };
 export function createPreviewServer() {
