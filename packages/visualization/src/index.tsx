@@ -60,3 +60,26 @@ export function ScenarioComparison({ caption, rows, onPin, onClear, pinned, disa
   return <div className="scenario-comparison"><div className="button-row"><button onClick={onPin} disabled={disabled}>{pinned ? 'Replace scenario A' : 'Save as scenario A'}</button>{pinned && <button onClick={onClear}>Clear comparison</button>}</div>
     {pinned ? <DataTable caption={caption} columns={['Quantity', 'Scenario A', 'Current']} rows={rows.map(row => [row.name, row.pinned, row.current])} /> : <p>Save the current inputs as scenario A. Then change something to compare.</p>}</div>;
 }
+
+/** Line chart drawn with SVG. Decorative only: callers must also give a table with the same numbers. */
+export function LineChart({ label, xLabel, yLabel, series }: {
+  label: string; xLabel: string; yLabel: string; series: readonly { name: string; points: readonly (readonly [number, number])[] }[];
+}) {
+  const all = series.flatMap(item => item.points);
+  const xMax = Math.max(1, ...all.map(point => point[0]));
+  const yMax = Math.max(1, ...all.map(point => point[1]));
+  const width = 600, height = 220, left = 56, bottom = 30, top = 10, right = 12;
+  const x = (value: number) => left + value / xMax * (width - left - right);
+  const y = (value: number) => height - bottom - value / yMax * (height - bottom - top);
+  // Keep at most about 400 points per line so long runs stay fast.
+  const thin = (points: readonly (readonly [number, number])[]) => points.filter((_, i) => i % Math.ceil(points.length / 400) === 0 || i === points.length - 1);
+  return <figure className="line-chart"><svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${label}. The table below lists the same values.`}>
+    <line x1={left} y1={height - bottom} x2={width - right} y2={height - bottom} className="axis" />
+    <line x1={left} y1={top} x2={left} y2={height - bottom} className="axis" />
+    <text x={left - 6} y={top + 8} textAnchor="end" className="tick">{yMax.toLocaleString('en-US')}</text>
+    <text x={left - 6} y={height - bottom} textAnchor="end" className="tick">0</text>
+    <text x={width - right} y={height - 8} textAnchor="end" className="tick">{xMax.toLocaleString('en-US')}</text>
+    <text x={left} y={height - 8} className="tick">{xLabel}</text>
+    {series.map((item, i) => <polyline key={item.name} className={`series-${i + 1} line`} fill="none" points={thin(item.points).map(point => `${x(point[0])},${y(point[1])}`).join(' ')} />)}
+  </svg><figcaption><span className="muted small">{yLabel}</span><ul className="chart-legend">{series.map((item, i) => <li key={item.name}><span className={`legend-swatch series-${i + 1}`} aria-hidden="true" />{item.name}</li>)}</ul></figcaption></figure>;
+}

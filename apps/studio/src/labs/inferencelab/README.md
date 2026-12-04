@@ -7,6 +7,7 @@ packages/visualization. This folder only holds pages.
 
 - ExperimentFrame.tsx: shared page layout, text-field state, validation message.
 - MemoryExperiment.tsx: IL-01 GPU memory estimator.
+- PagingExperiment.tsx: IL-02 KV cache growth and paged allocation.
 
 Pages are lazy-loaded by the shell. No network, API key or GPU is used.
 Proposed decisions are in docs/studio/INFERENCELAB_ASSESSMENT.md.

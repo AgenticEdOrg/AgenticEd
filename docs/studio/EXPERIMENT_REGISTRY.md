@@ -62,6 +62,14 @@ Displayed values are rounded; this is neither live model output nor a benchmark.
 Fixtures: 512 MiB reference, GB/GiB, INT4 half bytes, zero workload, linear
 scaling, head-type labels, invalid inputs and the Qwen2.5-7B per-token hand check.
 
+## InferenceLab: kv-cache-paging 1.0.0
+
+Route /studio/inferencelab/kv-cache/. Strict input in pagingLimits plus an
+optional fixed `requests` list; GQA KV heads must divide attention heads.
+Engine: createPagingState / advancePaging (pure, immutable steps, 8,000-step cap);
+pagingTotals reports logical, allocated, unused tokens and used/free blocks.
+Evidence: simulated. Fixtures: hand-worked trace, paging contract, invariants.
+
 ## Extension boundaries
 
 CL-01 implements full attention; it may reuse the controls/table but must supply

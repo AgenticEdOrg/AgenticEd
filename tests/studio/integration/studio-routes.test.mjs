@@ -9,7 +9,7 @@ before(async () => { server = createPreviewServer(); await new Promise(resolve =
 after(async () => { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); });
 
 test('all built Studio routes and their bundled assets resolve without SPA rewrites', async () => {
-  for (const route of ['', 'conceptlab/', 'inferencelab/', 'paper2lab/', 'conceptlab/softmax/', 'inferencelab/gpu-memory/']) {
+  for (const route of ['', 'conceptlab/', 'inferencelab/', 'paper2lab/', 'conceptlab/softmax/', 'inferencelab/gpu-memory/', 'inferencelab/kv-cache/']) {
     const response = await fetch(base + '/studio/' + route);
     assert.equal(response.status, 200, route);
     const html = await response.text();

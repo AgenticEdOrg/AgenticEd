@@ -1,5 +1,36 @@
 # AI Studio implementation tracker
 
+## IL-02 — implemented; verification pending (2026-12-04)
+
+KV cache growth and paging at /studio/inferencelab/kv-cache/. Seeded workload
+(up to 12 requests) or a fixed request list, editable block size and pool,
+Play/Pause/Step/Run to end/Restart, a labeled block grid, logical vs allocated vs
+unused tokens and free blocks, a per-request table, a timeline line chart with a
+table alternative, and MHA/GQA/MQA bytes for the same tokens. Allocation rules
+are PROPOSED (IL-D06): first-come-first-served admission only when worst-case
+blocks fit, lazy block allocation, lowest free block first, release at the next
+step; no prefix sharing, sliding window, swapping or preemption.
+
+Shared additions: seededRandom/randomInt (mulberry32, IL-D10, reused by IL-05)
+and LineChart. Memory bytes reuse kvBytes from IL-01.
+
+Changed: packages/experiment-core/src/{random,kv-paging}.ts (+index),
+registry entry, visualization LineChart, page/HTML entry/Vite input/shell/CSS,
+prepare-publish entry list, unit (kv-paging + registry contract), route and E2E
+tests, EXPERIMENT_REGISTRY.md, lab README.
+
+Checks run 2026-12-04: check:studio passed (24 unit tests incl. a hand-worked
+three-request trace, the sum(ceil(t/B)*B) contract, zero-token release and
+allocation invariants at every step for 60 seeds; 3 route checks, 1 skipped as
+designed); test:baseline 5/5; test:e2e 36/36 in 2.0 minutes; git diff --check
+passed. First E2E attempt failed because the test looked for a table inside a
+closed details element; the test now opens it. Self-review before testing found
+two engine bugs (zero-token reservations never released; queue in creation
+rather than arrival order); both fixed and covered by tests.
+
+Pending: independent scientific review; approval of IL-D06/IL-D10. E2E total
+time is approaching the 180 s global limit. Next: IL-03.
+
 ## IL-01 — implemented; verification pending (2026-12-04)
 
 GPU memory estimator at /studio/inferencelab/gpu-memory/. Editable model shape

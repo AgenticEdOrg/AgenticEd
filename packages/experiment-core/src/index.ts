@@ -66,4 +66,6 @@ export const ExperimentDefinitionSchema = z.strictObject({
 });
 export type ExperimentDefinition = z.infer<typeof ExperimentDefinitionSchema>;
 export * from './memory.ts';
+export * from './random.ts';
+export * from './kv-paging.ts';
 export { z };

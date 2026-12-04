@@ -1,4 +1,4 @@
-import { ExperimentDefinitionSchema, MemoryInputSchema, MemoryResultSchema, memoryLimits, z } from '@agenticed/experiment-core';
+import { ExperimentDefinitionSchema, MemoryInputSchema, MemoryResultSchema, memoryLimits, PagingInputSchema, pagingLimits, z } from '@agenticed/experiment-core';
 import type { MemoryInput } from '@agenticed/experiment-core';
 
 /** Model shapes copied from the publisher. Workload numbers never come from a preset. */
@@ -43,4 +43,28 @@ export const memoryExperiment = ExperimentDefinitionSchema.parse({
     'A total below your budget does not prove that a model will run on a device.'],
   references: [{ title: 'Optimizing LLMs for Speed and Memory', url: 'https://huggingface.co/docs/transformers/en/llm_tutorial_optimization', note: 'Hugging Face documentation. Explains the KV cache size calculation.' }, gqa, nist, ...presetReferences],
   reviewStatus: 'reference-tested', route: '/studio/inferencelab/gpu-memory/'
+});
+
+const paged = { title: 'Efficient Memory Management for LLM Serving with PagedAttention', url: 'https://arxiv.org/abs/2309.06180', note: 'Kwon et al., 2023. KV cache blocks, fragmentation and waste.' };
+const mqa = { title: 'Fast Transformer Decoding: One Write-Head is All You Need', url: 'https://arxiv.org/abs/1911.02150', note: 'Shazeer, 2019. Multi-query attention: one shared key/value head.' };
+
+export const pagingExperiment = ExperimentDefinitionSchema.parse({
+  id: 'kv-cache-paging', version: '1.0.0', lab: 'inferencelab',
+  title: 'KV cache growth and paging',
+  description: 'Watch requests grow their KV cache token by token, in fixed-size blocks. See used, unused and free memory.',
+  difficulty: 'intermediate', conceptIds: ['kv-cache', 'paged-allocation', 'grouped-query-attention'], prerequisiteIds: ['gpu-memory'],
+  learningObjectives: ['Explain why blocks leave unused space inside them.', 'Compare logical, allocated and free memory as requests change.', 'Compare cache size under MHA, GQA and MQA.'],
+  executionType: 'browser', evidenceType: 'simulated', visualizationType: 'allocation-timeline',
+  parameterSchema: z.toJSONSchema(PagingInputSchema), resultSchema: { type: 'object', properties: { step: { type: 'integer' }, requests: { type: 'array' } } },
+  defaultParameters: { seed: 42, requestCount: 6, maxPromptTokens: 64, maxOutputTokens: 48, arrivalSpread: 20, blockSize: 16, capacityBlocks: 48,
+    layers: 32, attentionHeads: 32, gqaKvHeads: 8, headDim: 128, bytesPerElement: 2 },
+  limits: { parameters: pagingLimits },
+  units: 'Tokens, blocks and bytes. One step = one generated token for every running request.',
+  assumptions: ['Requests are admitted first-come-first-served only if their worst-case blocks fit; blocks are then handed out as tokens arrive.',
+    'Each step, every running request adds exactly one token. A prompt is written in the step it is admitted.',
+    'The lowest-numbered free block is used first. Finished requests return their blocks at the next step.',
+    'Not modeled: prefix sharing, copy-on-write, sliding windows, swapping, preemption, or memory for weights and activations.',
+    'Requests and lengths come from a seeded generator. The same seed repeats the same run; it is not real traffic.'],
+  references: [paged, gqa, mqa],
+  reviewStatus: 'reference-tested', route: '/studio/inferencelab/kv-cache/'
 });

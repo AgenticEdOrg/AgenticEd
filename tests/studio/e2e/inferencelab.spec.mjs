@@ -35,3 +35,28 @@ test('memory: inputs recompute, presets, comparison, invalid input, budget wordi
   await page.getByRole('button', { name: 'Reset experiment' }).click();
   await expect(page.getByTestId('memory-total')).toContainText('15.401 GiB');
 });
+
+test('kv cache: step, play, pause, run to end, keyboard, new seed and invalid input', async ({ page }) => {
+  await page.goto('/studio/inferencelab/kv-cache/');
+  const status = page.getByTestId('paging-status');
+  await expect(status).toContainText('Step 0.');
+  const step = page.getByRole('button', { name: 'Step', exact: true });
+  await step.focus();
+  await page.keyboard.press('Enter');
+  await expect(status).toContainText('Step 1.');
+  await page.getByRole('button', { name: 'Play' }).click();
+  await expect(status).not.toContainText('Step 1.');
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await page.getByRole('button', { name: 'Run to end' }).click();
+  await expect(status).toContainText('All requests finished or rejected.');
+  await expect(page.getByTestId('paging-totals')).toContainText('0logical tokens');
+  await page.getByText('Show the timeline as a table').click();
+  await expect(page.getByRole('table', { name: /Timeline/ })).toBeVisible();
+  await page.getByRole('spinbutton', { name: 'Seed' }).fill('7');
+  await expect(status).toContainText('Step 0.');
+  await page.getByRole('spinbutton', { name: 'Block size' }).fill('0');
+  await expect(page.getByRole('alert')).toContainText('Check your inputs');
+  await page.getByRole('spinbutton', { name: 'Block size' }).fill('16');
+  await expect(page.getByRole('table', { name: /three head layouts/ })).toContainText('MQA');
+  expect(await noOverflow(page)).toBe(true);
+});
