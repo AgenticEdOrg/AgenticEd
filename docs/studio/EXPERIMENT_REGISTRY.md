@@ -49,6 +49,19 @@ Independent fixtures include equal scores -> thirds, [ln(2),0,0] -> [1/2,1/4,1/4
 and numerical constants for [2,1,0]. Tests also check shift/permutation invariance.
 Displayed values are rounded; this is neither live model output nor a benchmark.
 
+## InferenceLab: gpu-memory 1.0.0
+
+| Field | Value |
+|---|---|
+| Route | /studio/inferencelab/gpu-memory/ |
+| Input | Strict object; integer bounds in memoryLimits; weight bits 32/16/8/4; cache bytes 4/2/1; attention heads divisible by KV heads; total must stay below 2^53 bytes |
+| Math | weight bytes = parameters x bits / 8; KV bytes = 2 x layers x KV heads x head dim x total cached tokens x bytes per element |
+| Output | Weight, KV, metadata, overhead and total bytes; KV bytes per token/request; MHA/GQA/MQA; optional budget ratio |
+| Evidence | Illustrative inputs, exact browser calculation; registry limits use the per-parameter form |
+
+Fixtures: 512 MiB reference, GB/GiB, INT4 half bytes, zero workload, linear
+scaling, head-type labels, invalid inputs and the Qwen2.5-7B per-token hand check.
+
 ## Extension boundaries
 
 CL-01 implements full attention; it may reuse the controls/table but must supply

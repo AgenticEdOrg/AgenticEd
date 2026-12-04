@@ -1,9 +1,12 @@
 # InferenceLab module
 
-The shared shell now renders an honest InferenceLab entry page with planned
-capabilities and a link to the working ConceptLab foundation experiment. No
-inference simulations are implemented yet.
+Experiment pages for [InferenceLab tasks](../../../../../docs/studio/INFERENCELAB_PLAN.md).
+Math and schemas live in packages/experiment-core; registry entries and model
+presets in packages/experiment-registry; reusable controls and charts in
+packages/visualization. This folder only holds pages.
 
-[InferenceLab tasks](../../../../../docs/studio/INFERENCELAB_PLAN.md) define the
-feature work. IL-01 can start after the specified preset decisions. Reuse the
-shared registry, controls and math packages; do not create another app shell.
+- ExperimentFrame.tsx: shared page layout, text-field state, validation message.
+- MemoryExperiment.tsx: IL-01 GPU memory estimator.
+
+Pages are lazy-loaded by the shell. No network, API key or GPU is used.
+Proposed decisions are in docs/studio/INFERENCELAB_ASSESSMENT.md.

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { softmax, SoftmaxInputSchema, SoftmaxResultSchema, ExperimentDefinitionSchema } from '@agenticed/experiment-core';
+import { softmax, SoftmaxInputSchema, SoftmaxResultSchema, ExperimentDefinitionSchema, MemoryInputSchema, MemoryResultSchema, estimateMemory } from '@agenticed/experiment-core';
 import { experiments, softmaxExperiment } from '@agenticed/experiment-registry';
 
 const close = (actual: number, expected: number) => assert.ok(Math.abs(actual - expected) < 1e-12, `${actual} != ${expected}`);
@@ -51,7 +51,8 @@ test('registry validates metadata, unique IDs/routes, defaults and input/result 
   assert.equal(new Set(experiments.map(item => item.route)).size, experiments.length);
   // Every registered experiment must have its own input/result contract here.
   const contracts: Record<string, (input: unknown) => unknown> = {
-    'scores-to-probabilities': input => SoftmaxResultSchema.parse(softmax(SoftmaxInputSchema.parse(input)))
+    'scores-to-probabilities': input => SoftmaxResultSchema.parse(softmax(SoftmaxInputSchema.parse(input))),
+    'gpu-memory': input => MemoryResultSchema.parse(estimateMemory(MemoryInputSchema.parse(input)))
   };
   experiments.forEach(item => {
     ExperimentDefinitionSchema.parse(item);

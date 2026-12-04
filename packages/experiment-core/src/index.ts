@@ -65,4 +65,5 @@ export const ExperimentDefinitionSchema = z.strictObject({
   route: z.string().regex(/^\/studio\/[a-z0-9/-]+\/$/)
 });
 export type ExperimentDefinition = z.infer<typeof ExperimentDefinitionSchema>;
+export * from './memory.ts';
 export { z };

@@ -1,7 +1,7 @@
-import { Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import type { ComponentType } from 'react';
 import type { ExperimentDefinition } from '@agenticed/experiment-core';
-import { labs, experiments, softmaxExperiment } from '@agenticed/experiment-registry';
+import { labs, experiments, softmaxExperiment, memoryExperiment } from '@agenticed/experiment-registry';
 import type { LabId } from '@agenticed/experiment-registry';
 import { SoftmaxExperiment } from '../labs/conceptlab/SoftmaxExperiment';
 import brandMark from '../../../../images/agenticed-mark.png';
@@ -11,7 +11,10 @@ const path = window.location.pathname.replace(/index\.html$/, '').replace(/\/?$/
 const currentLab = labs.find(lab => path.startsWith(`/studio/${lab.id}/`));
 
 /** Experiment pages by route. Lazy pages download only when opened. */
-const pages: Record<string, ComponentType> = { [softmaxExperiment.route]: SoftmaxExperiment };
+const pages: Record<string, ComponentType> = {
+  [softmaxExperiment.route]: SoftmaxExperiment,
+  [memoryExperiment.route]: lazy(() => import('../labs/inferencelab/MemoryExperiment'))
+};
 
 function initialTheme(): 'light' | 'dark' {
   try { const saved = localStorage.getItem(themeKey); if (saved === 'dark' || saved === 'light') return saved; } catch { /* Optional preference storage. */ }
@@ -24,7 +27,7 @@ function ExperimentCard({ experiment }: { experiment: ExperimentDefinition }) {
   return <article className="experiment-card"><div className="card-overline"><span className="available-dot" /> Available now <span className="card-tag">{experiment.difficulty[0].toUpperCase() + experiment.difficulty.slice(1)}</span></div>
     <div className="mini-chart" aria-hidden="true"><span /><span /><span /></div>
     <p className="eyebrow">{lab.name.toUpperCase()} / {experiment.conceptIds[0].replaceAll('-', ' ').toUpperCase()}</p><h3>{experiment.title}</h3><p>{experiment.description}</p>
-    <a className="primary-link" href={experiment.route}>Open experiment<span className="sr-only">: {experiment.title}</span> <span aria-hidden="true">↗</span></a><span className="card-footnote">{evidence} · no API</span>
+    <a className="primary-link" href={experiment.route} aria-label={`Open experiment: ${experiment.title}`}>Open experiment <span aria-hidden="true">↗</span></a><span className="card-footnote">{evidence} · no API</span>
   </article>;
 }
 
@@ -47,7 +50,8 @@ function LabPage({ id }: { id: LabId }) {
   return <><div className="breadcrumb"><a href="/studio/">AI Studio</a><span aria-hidden="true">/</span><span>{lab.name}</span></div>
     <header className="page-heading"><p className="eyebrow">LAB {lab.number} / {lab.verb.toUpperCase()}</p><h1>{lab.name}<em>.</em></h1><p className="lead">{lab.description}</p><span className="status-pill">{lab.status}</span></header>
     {id === 'conceptlab' ? <section aria-labelledby="available-heading"><div className="section-top"><h2 id="available-heading">Try the foundation experiment</h2><span className="muted">No provider credentials needed</span></div><div className="catalog-grid"><ExperimentCard experiment={softmaxExperiment} /><aside className="journey-note"><h3>A small operation.<br />A useful intuition.</h3><p>Start with normalization, one of the operations used in attention and classification. Inspect the intermediate values before moving to larger models.</p><p>This foundation example is ready to use. The full ConceptLab experiment set is still being developed.</p></aside></div></section>
-      : <section className="planned-state" aria-labelledby="planned-heading"><span className="lab-number">{lab.number}</span><div><p className="eyebrow">IN DEVELOPMENT</p><h2 id="planned-heading">{id === 'inferencelab' ? 'The lab is taking shape.' : 'Research begins with evidence.'}</h2><p>{id === 'inferencelab' ? 'Memory, precision and scheduling experiments are planned. They are not available yet. The launch simulations will run without a GPU or API key.' : 'Private uploads, source-linked explanations and paper Q&A are planned. Uploads are not enabled yet; there is no document-processing service connected.'}</p><a className="primary-link" href={softmaxExperiment.route}>Explore scores to probabilities <span aria-hidden="true">↗</span></a></div></section>}
+      : id === 'inferencelab' ? <section aria-labelledby="available-heading"><div className="section-top"><h2 id="available-heading">Available experiments</h2><span className="muted">No GPU or API key needed</span></div><div className="catalog-grid">{experiments.filter(experiment => experiment.lab === 'inferencelab').map(experiment => <ExperimentCard experiment={experiment} key={experiment.id} />)}</div></section>
+      : <section className="planned-state" aria-labelledby="planned-heading"><span className="lab-number">{lab.number}</span><div><p className="eyebrow">IN DEVELOPMENT</p><h2 id="planned-heading">Research begins with evidence.</h2><p>Private uploads, source-linked explanations and paper Q&A are planned. Uploads are not enabled yet; there is no document-processing service connected.</p><a className="primary-link" href={softmaxExperiment.route}>Explore scores to probabilities <span aria-hidden="true">↗</span></a></div></section>}
     <section className="roadmap" aria-labelledby="roadmap-heading"><h2 id="roadmap-heading">What’s planned</h2><p className="muted">These capabilities are not available yet.</p><ul>{lab.topics.map((topic, i) => <li key={topic}><span className="roadmap-index">{String(i + 1).padStart(2, '0')}</span><strong>{topic}</strong><span className="planned-badge">Planned</span></li>)}</ul></section>
   </>;
 }

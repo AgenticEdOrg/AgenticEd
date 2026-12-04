@@ -1,5 +1,37 @@
 # AI Studio implementation tracker
 
+## IL-01 — implemented; verification pending (2026-12-04)
+
+GPU memory estimator at /studio/inferencelab/gpu-memory/. Editable model shape
+(parameters, layers, attention/KV heads, head dimension), weight and cache
+precision, requests and cached tokens. Weights, KV cache, quantization metadata
+and runtime overhead are shown separately in bytes, GB (10^9) and GiB (2^30),
+with a breakdown bar, table, live formula, scenario comparison, challenge and
+optional budget ratio that never claims a model "fits". Presets: example values
+(not a real model), Qwen2.5-7B-Instruct and Qwen2.5-0.5B-Instruct, cited to the
+publisher's config.json/model card opened 2026-12-03 (PROPOSED, IL-D01).
+
+Shared work: a separate prerequisite commit generalized registry limits, the
+catalog and lazy experiment pages. New shared pieces: SelectControl, StackedBar,
+ScenarioComparison, NumberControl integer/unit options, InferenceLab frame.
+
+Changed: packages/experiment-core/src/memory.ts (+index export),
+packages/experiment-registry/src/inferencelab.ts (+index), visualization,
+apps/studio (page, frame, HTML entry, Vite input, shell, CSS), prepare-publish
+entry list, unit/route/E2E tests, EXPERIMENT_REGISTRY.md, lab README.
+
+Checks run 2026-12-04: check:studio passed (16 unit tests, 3 route checks, 1
+published-folder check skipped as designed); test:baseline 5/5; test:e2e 34/34
+in 1.9 minutes; git diff --check passed. The required fixture (32 x 8 x 128 x
+4096 x 2 bytes = 536,870,912 bytes = 512 MiB) is a unit test. An earlier E2E run
+failed 2 tests because a catalog link's accessible name had a stray space; fixed
+with an explicit aria-label and rerun. Two deliberate test edits: the catalog
+test now searches before clicking, and the InferenceLab page test checks the
+available experiment instead of "not available yet".
+
+Pending: independent scientific review; maintainer approval of IL-D01. Not
+published: prepare:studio was intentionally not run. Next: IL-02.
+
 ## Header navigation wrapping fix (2026-12-03)
 
 Multi-word nav labels wrapped onto two lines because the links (~1,050px) did

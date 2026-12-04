@@ -13,7 +13,8 @@ export default defineConfig({
     rolldownOptions: {
       input: Object.fromEntries([
         'index.html', 'conceptlab/index.html', 'inferencelab/index.html',
-        'paper2lab/index.html', 'conceptlab/softmax/index.html'
+        'paper2lab/index.html', 'conceptlab/softmax/index.html',
+        'inferencelab/gpu-memory/index.html'
       ].map(path => [path, fileURLToPath(new URL(path, import.meta.url))]))
     }
   }
