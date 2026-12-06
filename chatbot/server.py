@@ -34,7 +34,8 @@ PROXY_HOPS = int(os.environ.get("AGENTICED_PROXY_HOPS", "0"))
 MAX_QUESTION_CHARS = 500
 # Websites allowed to call this API from a browser (comma separated). Same-origin always works.
 ALLOWED_ORIGINS = {o.strip() for o in os.environ.get(
-    "AGENTICED_ALLOWED_ORIGINS", "https://agenticed.org,https://www.agenticed.org").split(",") if o.strip()}
+    "AGENTICED_ALLOWED_ORIGINS",
+    "https://agenticedacademy.com,https://www.agenticedacademy.com,https://agenticed.org,https://www.agenticed.org").split(",") if o.strip()}
 PUBLIC_SUFFIXES = {".html", ".css", ".js", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".ico",
                    ".pdf", ".woff", ".woff2", ".txt", ".xml", ".webmanifest", ".json"}
 PRIVATE_FOLDERS = {"chatbot", "labs", "supabase", "scripts", "node_modules"}

@@ -11,11 +11,11 @@
     :root{--cream:#FAF9FF;--brown:#121526;--coral:#7C3AED;--coral-light:#F1E9FF;--amber:#A855F7;--warm:#646579;--border:#E4E1F0;--white:#FFFFFF;--light:#F3F0FA;}
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
     body{font-family:'Inter',sans-serif;background:var(--cream);color:var(--brown);line-height:1.7;-webkit-font-smoothing:antialiased;}
-    .topbar{background:var(--brown);padding:10px 32px;display:flex;justify-content:space-between;align-items:center;}
-    .topbar__logo{font-family:'Outfit',sans-serif;font-weight:900;font-size:16px;color:var(--cream);text-decoration:none;}
-    .topbar__logo em{font-style:normal;color:var(--coral);}
-    .topbar a.back{color:rgba(250,249,255,0.6);font-size:13px;text-decoration:none;}
-    .topbar a.back:hover{color:var(--cream);}
+
+
+
+
+
     .lhdr{background:var(--brown);padding:44px 32px 48px;border-bottom:3px solid var(--coral);}
     .lhdr__inner{max-width:1080px;margin:0 auto;}
     .lhdr__eye{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);margin-bottom:12px;}
@@ -32,20 +32,20 @@
     .member__linkedin:hover{text-decoration:underline;}
     .member__linkedin svg{width:16px;height:16px;flex-shrink:0;}
     .empty{color:var(--warm);font-size:15px;}
-    .lesson-footer{background:var(--brown);padding:24px 32px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;}
-    .lesson-footer a{color:rgba(250,249,255,0.5);font-size:13px;text-decoration:none;}
-    .lesson-footer a:hover{color:var(--cream);}
-    .lesson-footer__logo{font-family:'Outfit',sans-serif;font-weight:900;font-size:16px;color:var(--cream);}
-    .lesson-footer__logo em{font-style:normal;color:var(--coral);}
+
+
+
+
+
     @media(max-width:860px){.grid{grid-template-columns:repeat(2,1fr);}}
     @media(max-width:600px){.grid{grid-template-columns:1fr;}.body{padding:32px 20px 60px;}.lhdr{padding:32px 20px 36px;}}
 
     body{background:#faf9fd;color:#211b32;}
     a:focus-visible{outline:3px solid #bba0ef;outline-offset:5px;}
-    .topbar{background:#faf9fd;padding:24px max(24px,calc((100vw - 1120px)/2));gap:24px;}
-    .topbar__logo{color:#211b32;font-size:22px;letter-spacing:-.6px;}
-    .topbar a.back{color:#71677f;}
-    .topbar a.back:hover{color:#7144ce;}
+
+
+
+
     .lhdr{position:relative;overflow:hidden;background:radial-gradient(ellipse at 100% 0%,#503170 0%,transparent 60%),#21182f;padding:76px 32px 82px;border-bottom:0;}
     .lhdr::after{content:'';position:absolute;right:-100px;top:-240px;width:550px;height:550px;border:1px solid #ffffff15;border-radius:50%;box-shadow:0 0 0 65px #ffffff04,0 0 0 130px #ffffff03;pointer-events:none;}
     .lhdr__inner{max-width:1120px;position:relative;z-index:1;}
@@ -71,12 +71,15 @@
     .member__flag{font-size:17px;line-height:1;}
     .member__linkedin{font-size:12px;color:#584171;border-top:1px solid #e8e4ef;padding-top:16px;margin-top:auto;display:flex;}
     .member__linkedin::after{content:'↗';margin-left:auto;font-size:18px;}
+    .member__recognition{display:inline-flex;align-items:center;align-self:flex-start;gap:4px;max-width:100%;margin:0 0 16px;padding:6px;border:1px solid #dec78d;border-radius:6px;background:linear-gradient(135deg,#fffbeb,#f5e8c8);color:#684913;box-shadow:inset 0 1px 0 #fff;white-space:nowrap;}
+    .member__recognition svg{width:12px;height:16px;flex-shrink:0;color:#967019;}
+    .member__recognition span{font-size:9px;font-weight:600;line-height:1.5;letter-spacing:-.15px;}
     .board-note{margin-top:40px;padding:22px 26px;border-left:2px solid #aa87e5;background:#f1edf7;border-radius:0 10px 10px 0;font-size:14px;color:#665d76;max-width:780px;}
-    .lesson-footer{background:#faf9fd;border-top:1px solid #e8e4ef;padding:28px max(24px,calc((100vw - 1120px)/2));}
-    .lesson-footer .lesson-footer__logo{color:#211b32;}
-    .lesson-footer a{color:#797181;}.lesson-footer a:hover{color:#7144ce;}
+
+
+
     @media(max-width:1000px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
-    @media(max-width:600px){.topbar{padding:20px;}.topbar__logo{font-size:19px;}.topbar a.back{font-size:11px;}.lhdr{padding:48px 24px 56px;}.lhdr__h1{letter-spacing:-1px;}.lhdr__sub{font-size:14px;}.body{padding:36px 20px 48px;}.section-heading{display:block;}.section-note{margin-top:12px;}.grid{grid-template-columns:1fr;gap:24px;}.member__info{padding:24px;}}
+    @media(max-width:600px){.lhdr{padding:48px 24px 56px;}.lhdr__h1{letter-spacing:-1px;}.lhdr__sub{font-size:14px;}.body{padding:36px 20px 48px;}.section-heading{display:block;}.section-note{margin-top:12px;}.grid{grid-template-columns:1fr;gap:24px;}.member__info{padding:24px;}}
     @media(prefers-reduced-motion:reduce){.member{transition:none;}.member:hover{transform:none;}}
   </style>
   <link rel="icon" type="image/png" href="../images/favicon.png"/>
@@ -84,12 +87,27 @@
   <style>.brand-mark{display:inline-block;height:1.6em;width:auto;vertical-align:middle;margin:-.2em .45em 0 0;}</style>
   <link rel="stylesheet" href="../chatbot/widget/chatbot.css" />
   <meta name="agenticed-chat-api" content="https://agenticed-api-944092189238.us-central1.run.app" />
+  <script src="../metrics-config.js"></script><script src="../analytics.js"></script>
+  <link rel="stylesheet" href="../chrome.css?v=20261204"/>
 </head>
 <body>
-<div class="topbar">
-  <a href="https://agenticedacademy.com" class="topbar__logo"><img class="brand-mark" src="../images/agenticed-mark.png" alt="" aria-hidden="true"/>Agentic<em>Ed</em></a>
-  <a href="https://agenticedacademy.com" class="back">← Back to AgenticEd</a>
-</div>
+<nav class="nav" aria-label="Main">
+  <div class="nav__inner">
+    <a href="../index.html" class="nav__logo"><img class="brand-mark" src="../images/agenticed-mark.png" alt="" aria-hidden="true"/>Agentic<em>Ed</em></a>
+    <button class="nav__toggle" aria-label="Open menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <ul class="nav__links">
+      <li><a href="../learn.html">Courses</a></li>
+      <li><a href="../studio/" class="nav__studio">AI Studio</a></li>
+      <li><a href="../certifications/index.html">Certifications</a></li>
+      <li><a href="../sessions.html">Live Sessions</a></li>
+      <li><a href="../blog/index.html">Blog</a></li>
+      <li><a href="index.html" aria-current="page">International Advisory Committee</a></li>
+      <li><a href="../research.html">Research</a></li>
+      <li><a href="../dashboard.html">Dashboard</a></li>
+      <li><a href="../week1.html" class="nav__cta">Start learning</a></li>
+    </ul>
+  </div>
+</nav>
 <div class="lhdr">
   <div class="lhdr__inner">
     <p class="lhdr__eye">Our people · Our direction</p>
@@ -102,14 +120,18 @@
   <div id="grid" class="grid"></div>
   <p class="board-note">Guiding the curriculum, standards, and strategic direction of agentic AI education.</p>
 </main>
-<div class="lesson-footer">
-  <a href="https://agenticedacademy.com" class="lesson-footer__logo"><img class="brand-mark" src="../images/agenticed-mark.png" alt="" aria-hidden="true"/>Agentic<em>Ed</em></a>
-  <div style="display:flex;gap:20px;">
-    <a href="https://agenticedacademy.com">← Back to AgenticEd</a>
-    <a href="mailto:hello@agenticed.org">hello@agenticed.org</a>
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer__grid">
+      <div><a class="footer__logo" href="../index.html">Agentic<em>Ed</em></a><p class="footer__about">Free, practical AI-agent education for students, educators, and everyone else.</p></div>
+      <div><h4>Learn</h4><ul><li><a href="../learn.html">Learning Paths</a></li><li><a href="../week1.html">Start Week 1</a></li><li><a href="../certifications/index.html">Certifications</a></li><li><a href="../glossary.html">Glossary</a></li></ul></div>
+      <div><h4>Community</h4><ul><li><a href="../sessions.html">Live Sessions</a></li><li><a href="../blog/index.html">Blog</a></li><li><a href="../international-advisory-board/index.html">Advisory Board</a></li><li><a href="../feedback.html">Feedback</a></li></ul></div>
+      <div><h4>About</h4><ul><li><a href="../approach.html">Our Approach</a></li><li><a href="../faq.html">FAQ</a></li><li><a href="../privacy.html">Privacy</a></li><li><a href="mailto:hello@agenticed.org">Contact</a></li></ul></div>
+    </div>
+    <div class="footer__copy"><span>© 2026 AgenticEd · Free for any learner, anywhere · CC BY 4.0</span><a href="https://github.com/AgenticEdOrg/AgenticEd" target="_blank" rel="noopener">GitHub</a></div>
   </div>
-</div>
-<script src="members.js"></script>
+</footer>
+<script src="members.js?v=20261204"></script>
 <script>
   (function(){
     var grid = document.getElementById('grid');
@@ -171,6 +193,7 @@
     });
   })();
 </script>
+<script src="../site.js?v=20261110"></script>
 <script src="../chatbot/widget/chatbot.js" defer></script>
 </body>
 </html>

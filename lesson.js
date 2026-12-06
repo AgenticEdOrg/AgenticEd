@@ -2,8 +2,11 @@
    copy buttons, progress card placement, and the portfolio activity summary.
    Autosave keys match the original pages ("agenticed:autosave:<page>:<id>") so saved work carries over. */
 (function(){
-  var page=(location.pathname.split("/").pop()||"index");
+  /* Normalise the page name so "/week1", "/week1/" and "/week1.html" share the same saved answers. */
+  var page=location.pathname.replace(/\/+$/,"").split("/").pop()||"index";
+  if(page.indexOf(".")<0) page+=".html";
   var NS="agenticed:autosave:"+page+":";
+  var ACTIVITY_KEY=function(form){return "agenticed:activity:week"+form.getAttribute("data-week");};
 
   /* Autosave every field that has an id (answers, lab checklists) to this browser only */
   document.querySelectorAll(".content input[id],.content textarea[id],.content select[id]").forEach(function(el){
@@ -17,6 +20,14 @@
     };
     el.addEventListener("input",save);
     el.addEventListener("change",save);
+  });
+
+  /* Learners who completed an activity before the "activity done" flag existed: if every required
+     field already holds a saved answer, count the activity as done so their progress is kept. */
+  document.querySelectorAll(".activity[data-week][data-required]").forEach(function(form){
+    var req=form.getAttribute("data-required").split(",").filter(Boolean);
+    var complete=req.length&&req.every(function(id){var el=document.getElementById(id);return el&&String(el.value).trim();});
+    try{ if(complete&&localStorage.getItem(ACTIVITY_KEY(form))===null) localStorage.setItem(ACTIVITY_KEY(form),"1"); }catch(e){}
   });
 
   /* Table of contents with scrollspy */
@@ -71,6 +82,7 @@
       out.textContent="Complete these first: "+names.join(", ")+".";
       return;
     }
+    try{ localStorage.setItem(ACTIVITY_KEY(form),"1"); }catch(e){}
     out.removeAttribute("style"); out.className="result show"; out.innerHTML="";
     var h=document.createElement("h4"); h.textContent=form.getAttribute("data-done")||"Saved. Nice work."; out.appendChild(h);
     var dl=document.createElement("dl");
@@ -89,8 +101,10 @@
   window.agenticedClear=function(formId){
     var form=document.getElementById(formId); if(!form) return;
     form.querySelectorAll("input[id],textarea[id],select[id]").forEach(function(el){
-      el.value=""; try{localStorage.removeItem(NS+el.id);}catch(e){}
+      if(el.type==="checkbox"||el.type==="radio") el.checked=false; else el.value="";
+      try{localStorage.removeItem(NS+el.id);}catch(e){}
     });
+    try{ localStorage.removeItem(ACTIVITY_KEY(form)); }catch(e){}
     var out=form.querySelector(".result"); if(out) out.className="result";
   };
 })();

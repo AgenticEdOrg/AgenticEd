@@ -13,11 +13,11 @@
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
 body{font-family:'Inter',sans-serif;background:#fff;color:var(--ink);line-height:1.7;-webkit-font-smoothing:antialiased;}
 a{color:inherit;}
-.topbar{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.88);backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);border-bottom:1px solid var(--line);padding:14px 32px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;}
-.topbar__logo{font-family:'Outfit',sans-serif;font-weight:700;font-size:19px;letter-spacing:-.01em;color:var(--ink);text-decoration:none;}
-.topbar__logo em{font-style:normal;color:var(--violet);}
-.topbar a.back{color:var(--muted);font-size:14px;font-weight:500;text-decoration:none;padding:8px 14px;border-radius:999px;transition:color .15s,background .15s;}
-.topbar a.back:hover{color:var(--ink);background:rgba(11,16,32,.05);}
+
+
+
+
+
 .lhdr{position:relative;overflow:hidden;background:#fff;padding:64px 32px 56px;border-bottom:1px solid var(--line);}
 .lhdr::before{content:"";position:absolute;inset:-20%;filter:blur(40px);pointer-events:none;background:
   radial-gradient(36% 46% at 8% 10%,#FFE4D1 0%,transparent 70%),
@@ -45,15 +45,15 @@ a{color:inherit;}
 .btn--outline-light:hover{border-color:#fff;transform:translateY(-2px);}
 .btn:disabled{opacity:.55;cursor:not-allowed;transform:none!important;box-shadow:none!important;}
 .card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:24px 26px;box-shadow:var(--shadow-sm);transition:box-shadow .3s,transform .3s,border-color .3s;}
-.lesson-footer{background:var(--ink);padding:28px 32px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;}
-.lesson-footer a{color:rgba(255,255,255,.6);font-size:13.5px;text-decoration:none;transition:color .15s;}
-.lesson-footer a:hover{color:#fff;}
-.lesson-footer__logo{font-family:'Outfit',sans-serif;font-weight:700;font-size:18px;color:#fff;}
-.lesson-footer__logo em{font-style:normal;color:#C4B5FD;}
+
+
+
+
+
 .pill{display:inline-block;font-size:12px;font-weight:600;letter-spacing:.04em;padding:5px 12px;border-radius:999px;}
 .pill--good{background:var(--good-bg);color:var(--good);}
 .pill--bad{background:var(--bad-bg);color:var(--bad);}
 .pill--neutral{background:var(--soft);color:var(--muted);border:1px solid var(--line);}
-@media(max-width:700px){.body{padding:24px 16px 60px;}.lhdr{padding:40px 16px 40px;}.topbar{padding:12px 16px;}}
+@media(max-width:700px){.body{padding:24px 16px 60px;}.lhdr{padding:40px 16px 40px;}}
 @media(prefers-reduced-motion:reduce){.lhdr::before{animation:none;}}
 @media print{.lhdr::before{display:none;}}

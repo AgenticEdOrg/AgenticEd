@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Lesson 1: Introduction to LLM Inference · AgenticEd</title>
+  <meta name="description" content="LLM Inference Course, Lesson 1: what an LLM is, training vs. inference, tokens, and how an AI writes its answer one token at a time."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="site.css?v=20261204"/>
+  <link rel="stylesheet" href="lesson.css?v=20261025"/>
+  <link rel="icon" type="image/png" href="images/favicon.png"/>
+  <script src="metrics-config.js"></script><script src="analytics.js"></script>
+  <style>
+    .content .rsteps{list-style:none;padding:0;margin:18px 0;display:grid;gap:12px;}
+    .rsteps li{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:0;}
+    .rsteps li b{font-family:'Outfit',sans-serif;color:var(--violet);margin-right:6px;}
+    .step{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin:14px 0;}
+    .step h3{margin-top:0;}
+    .step h3 span{color:var(--violet);margin-right:6px;}
+    .note{margin:18px 0;padding:14px 18px;border-radius:12px;background:#FFF8EC;border:1px solid #F5DDB0;font-size:15px;color:#5C4510;}
+    .answer{margin:18px 0;padding:18px 20px;border-radius:14px;background:#F1FBF6;border:1px solid #BFE8D3;color:#064E3B;font-size:16px;line-height:1.7;}
+    .tbl-wrap{overflow-x:auto;margin:18px 0;}
+    .tbl{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:15px;}
+    .tbl th,.tbl td{padding:11px 16px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;}
+    .tbl th{font-family:'Outfit',sans-serif;background:#F5F0FF;}
+    .rounds{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:14px;}
+    agenticed-inf-prompt-processing{display:block;margin:24px 0;}
+  </style>
+  <link rel="stylesheet" href="chatbot/widget/chatbot.css" />
+  <meta name="agenticed-chat-api" content="https://agenticed-api-944092189238.us-central1.run.app" />
+</head>
+<body>
+<nav class="nav" aria-label="Main">
+  <div class="nav__inner">
+    <a href="index.html" class="nav__logo"><img class="brand-mark" src="images/agenticed-mark.png" alt="" aria-hidden="true"/>Agentic<em>Ed</em></a>
+    <button class="nav__toggle" aria-label="Open menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <ul class="nav__links">
+      <li><a href="learn.html" aria-current="page">Courses</a></li>
+      <li><a href="studio/" class="nav__studio">AI Studio</a></li>
+      <li><a href="certifications/index.html">Certifications</a></li>
+      <li><a href="sessions.html">Live Sessions</a></li>
+      <li><a href="blog/index.html">Blog</a></li>
+      <li><a href="international-advisory-board/index.html">International Advisory Committee</a></li>
+      <li><a href="research.html">Research</a></li>
+      <li><a href="dashboard.html">Dashboard</a></li>
+      <li><a href="llm-course.html" class="nav__cta">Course outline</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="lhero">
+  <div class="wash wash--fade" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="crumbs"><a href="index.html">Home</a><span>/</span><a href="learn.html">Learning Paths</a><span>/</span><a href="llm-course.html">LLM Inference Course</a><span>/</span><span>Lesson 1</span></div>
+    <span class="eye">Module 1 of 11 · LLM Inference Course</span>
+    <h1>Introduction to <span class="grad-text">LLM Inference</span></h1>
+    <p class="lead">Every time you ask an AI chatbot something, a lot happens in the few seconds before the answer appears. Follow one request from the moment you press send to the moment the answer shows up.</p>
+    <div class="chips">
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>About 10 min</span>
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M5 20v-5M12 20V10M19 20V4"/></svg>No coding needed</span>
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Interactive animation</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap lesson">
+  <aside class="toc"><div class="toc__lbl">On this page</div><nav id="toc-links"></nav></aside>
+  <main class="content">
+
+    <section id="objectives" data-toc="What you'll learn">
+      <div class="objectives">
+        <h3>What you'll learn</h3>
+        <ul>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>What an LLM is, in plain words</li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>What "inference" means, and how it's different from "training"</li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>How your words get broken into small pieces called tokens</li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Why an AI writes its answer one small piece at a time</li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Why inference matters for speed and cost</li>
+        </ul>
+      </div>
+      <p style="margin-top:18px;">You don't need any coding or AI background. If you can send a text message, you can follow along.</p>
+    </section>
+
+    <section id="llm" data-toc="What is an LLM?">
+      <p class="sec-n">Part 1</p>
+      <h2>What is an LLM?</h2>
+      <p>An <strong>LLM</strong> (short for <strong>large language model</strong>) is a computer program that learned the patterns of language by reading an enormous amount of text: books, websites, articles and more.</p>
+      <p>Its core skill sounds surprisingly simple: <strong>given some text, it predicts what text most likely comes next.</strong></p>
+      <p>Think of the word suggestions on your phone's keyboard. When you type "See you," your phone might suggest "soon" or "tomorrow." An LLM works on the same basic idea, but it is far more powerful. It has learned from so much text that its guesses can add up to whole emails, poems, explanations and birthday wishes.</p>
+      <p>Popular AI assistants such as ChatGPT, Claude and Gemini are built on LLMs.</p>
+    </section>
+
+    <section id="inference" data-toc="What is inference?">
+      <p class="sec-n">Part 2</p>
+      <h2>What is inference?</h2>
+      <p><strong>Inference</strong> is the moment an LLM is actually <em>used</em>: you give it a prompt, and it produces a response.</p>
+      <ul>
+        <li><strong>Prompt:</strong> the message you type to the AI. For example, <em>"Write a birthday wish for my friend."</em></li>
+        <li><strong>Response (or output):</strong> the text the AI writes back.</li>
+        <li><strong>Inference:</strong> everything the model does to turn your prompt into that response.</li>
+      </ul>
+      <p>If an LLM were a chef, inference would be cooking the dish you just ordered.</p>
+      <p>Every message you send starts a new round of inference. With huge numbers of people chatting with AI all day, inference runs over and over, nonstop. That's why making it fast and affordable matters so much, and it's what this course is all about.</p>
+    </section>
+
+    <section id="training" data-toc="Training vs. inference">
+      <p class="sec-n">Part 3</p>
+      <h2>Training vs. inference: studying vs. taking the exam</h2>
+      <p>Before an LLM can answer anything, it has to be trained. The easiest way to picture the difference is a student and an exam.</p>
+      <div class="grid3" style="grid-template-columns:1fr 1fr;">
+        <div class="mini"><span class="tagline">Training</span><b>Studying for the exam</b><p>The model reads a huge pile of text, over and over, slowly getting better at predicting the next word. It takes a long time and a lot of powerful computers, and it all happens before you ever use the model.</p></div>
+        <div class="mini"><span class="tagline">Inference</span><b>Taking the exam</b><p>A question arrives (your prompt), and the model answers using what it already learned. It happens every time someone uses the model, so it needs to be quick. The model doesn't study during the exam: its knowledge is fixed.</p></div>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th></th><th>Training</th><th>Inference</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Everyday comparison</strong></td><td>Studying for the exam</td><td>Taking the exam</td></tr>
+            <tr><td><strong>When it happens</strong></td><td>Before the model is released</td><td>Every time someone sends a prompt</td></tr>
+            <tr><td><strong>How often</strong></td><td>Once, or now and then for an update</td><td>Over and over, all day long</td></tr>
+            <tr><td><strong>What changes</strong></td><td>The model keeps adjusting itself</td><td>Nothing: the model just uses what it knows</td></tr>
+            <tr><td><strong>What you get</strong></td><td>A trained model</td><td>An answer to your prompt</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>(Some apps add "memory" features on top, but those are kept separately from the model itself.)</p>
+      <p>What the model learned is stored as billions of numbers called <strong>parameters</strong> (also called <strong>weights</strong>). You don't need to understand them yet. Just know that training <em>creates</em> them and inference <em>uses</em> them. Module 2 explores this difference in more depth.</p>
+    </section>
+
+    <section id="steps" data-toc="Step by step">
+      <p class="sec-n">Part 4</p>
+      <h2>Step by step: what happens when you press send</h2>
+      <p>Let's follow one example from start to finish: <em>"Write a birthday wish for my friend."</em> Here's the whole journey in six steps:</p>
+      <ol class="rsteps">
+        <li><b>1.</b>You send your prompt.</li>
+        <li><b>2.</b>A tokenizer splits it into tokens.</li>
+        <li><b>3.</b>The model reads all the tokens.</li>
+        <li><b>4.</b>The model predicts the next token.</li>
+        <li><b>5.</b>It repeats, one token at a time.</li>
+        <li><b>6.</b>A stop signal ends the answer, and the tokens become words again.</li>
+      </ol>
+      <div class="note"><strong>Note:</strong> the token splits, ID numbers and percentages below are <strong>illustrative</strong>. Real models split text a little differently and use their own numbers, but the steps are the same.</div>
+    </section>
+
+    <section id="animation" data-toc="Watch it work">
+      <p class="sec-n">Interactive</p>
+      <h2>Watch a prompt become an answer</h2>
+      <p>Step through all six stages with the controls, or use the arrow keys.</p>
+      <agenticed-inf-prompt-processing></agenticed-inf-prompt-processing>
+    </section>
+
+    <section id="journey" data-toc="The six steps in detail">
+      <p class="sec-n">Part 5</p>
+      <h2>The six steps in detail</h2>
+
+      <div class="step">
+        <h3><span>Step 1</span>You send your prompt</h3>
+        <p>You type <em>"Write a birthday wish for my friend"</em> and press send. Your message travels over the internet to a powerful computer in a data center, where the model runs.</p>
+      </div>
+
+      <div class="step">
+        <h3><span>Step 2</span>Your words are split into tokens</h3>
+        <p>The model doesn't read words the way you do. First, a tool called a <strong>tokenizer</strong> chops your text into small pieces called <strong>tokens</strong>.</p>
+        <p>A token is often a whole short word. It can also be part of a longer word, a punctuation mark, or a word with its space attached. Our prompt might be split like this:</p>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead><tr><th>Token</th><th>ID number (illustrative)</th></tr></thead>
+            <tbody>
+              <tr><td>Write</td><td>8144</td></tr><tr><td>a</td><td>264</td></tr><tr><td>birthday</td><td>15553</td></tr><tr><td>wish</td><td>6562</td></tr><tr><td>for</td><td>369</td></tr><tr><td>my</td><td>856</td></tr><tr><td>friend</td><td>4333</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Each token has an <strong>ID number</strong> from the model's fixed list of known tokens, called its <strong>vocabulary</strong>. Computers work with numbers, so these ID numbers are what the model actually receives.</p>
+        <p>Think of tokens like LEGO bricks: the model builds and reads everything out of these standard pieces. A long or unusual word might take several bricks. "Unbelievable," for example, could become "un" + "believ" + "able."</p>
+        <p>A handy rule of thumb for English: 100 tokens is roughly 75 words (<a href="https://help.openai.com/en/articles/4936856-what-are-tokens-and-how-to-count-them" target="_blank" rel="noopener">OpenAI</a>).</p>
+      </div>
+
+      <div class="step">
+        <h3><span>Step 3</span>The model reads your whole prompt</h3>
+        <p>Next, the model looks at all seven tokens together, in one go. It works out how they relate to each other: "birthday" and "wish" belong together, "my friend" is who it's for, and "Write" means you want it to create something.</p>
+        <p>It's like reading the whole exam question before you start writing your answer. (In Module 3, you'll learn the official names for this reading phase and the writing phase that follows.)</p>
+      </div>
+
+      <div class="step">
+        <h3><span>Step 4</span>The model predicts the next token</h3>
+        <p>Now the model starts writing. It doesn't plan the whole answer at once. It asks one question: <strong>"What token is most likely to come next?"</strong></p>
+        <p>It gives a score to every token in its vocabulary. For the first token of our answer, the top guesses might look like this:</p>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead><tr><th>Possible next token</th><th>Chance (illustrative)</th></tr></thead>
+            <tbody><tr><td>Happy</td><td>62%</td></tr><tr><td>Dear</td><td>14%</td></tr><tr><td>Wishing</td><td>9%</td></tr><tr><td>Every other token, combined</td><td>15%</td></tr></tbody>
+          </table>
+        </div>
+        <p>The model picks one, here "Happy," and adds it to the answer.</p>
+        <p>Why can the same prompt give a different answer next time? The model doesn't always pick the top guess. Apps usually let it choose with a little controlled randomness, so answers feel natural instead of robotic. A setting often called <strong>temperature</strong> controls how adventurous those picks are.</p>
+      </div>
+
+      <div class="step">
+        <h3><span>Step 5</span>Repeat, one token at a time</h3>
+        <p>Here's the key idea of inference: <strong>each new token is added to the text, and the model predicts again.</strong></p>
+        <ul class="rounds">
+          <li>Round 1: the prompt → "Happy"</li>
+          <li>Round 2: the prompt + "Happy" → "birthday"</li>
+          <li>Round 3: the prompt + "Happy birthday" → "to"</li>
+          <li>Round 4: the prompt + "Happy birthday to" → "my"</li>
+          <li>…and so on, one token per round.</li>
+        </ul>
+        <p>Each new token depends on all the tokens before it. That's why the model can't write the end of a sentence before the beginning.</p>
+        <p>Picture a storyteller who says one word, listens to the whole story so far, then picks the next word. That's exactly how an LLM writes.</p>
+        <p>It's also why AI answers often appear word by word on your screen. The app shows you each token as soon as it's ready, a feature called <strong>streaming</strong>.</p>
+      </div>
+
+      <div class="step">
+        <h3><span>Step 6</span>The model stops, and you see the answer</h3>
+        <p>When the answer is complete, the model produces a special <strong>stop token</strong>, a signal that means "I'm done." Apps also set a maximum length, so an answer can't run on forever.</p>
+        <p>Finally, the tokens are turned back into normal text you can read:</p>
+        <div class="answer">Happy birthday to my amazing friend! Have the best day ever.</div>
+        <p>That whole journey, from prompt to tokens to reading to predicting, repeating and stopping, is <strong>LLM inference</strong>.</p>
+      </div>
+    </section>
+
+    <section id="matters" data-toc="Why inference matters">
+      <p class="sec-n">Part 6</p>
+      <h2>Why inference matters</h2>
+      <p>Training happens once, before release. Inference happens every time anyone uses the model. So inference is where people feel the wait, and where companies pay the bills. Three things matter most:</p>
+      <div class="grid3">
+        <div class="mini"><span class="tagline">Speed</span><b>How fast</b><p>How long until the first words appear, and how fast the rest follows.</p></div>
+        <div class="mini"><span class="tagline">Cost</span><b>How much</b><p>Every token takes computer work, so more tokens mean more cost. That's why many AI services charge by the token.</p></div>
+        <div class="mini"><span class="tagline">Scale</span><b>How many</b><p>Answering one person is easy. Answering thousands of people at the same time is the hard part.</p></div>
+      </div>
+      <p>The rest of this course is about making inference faster, cheaper and able to serve many people at once. Here's where each question you might have now gets answered:</p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>A question you might have now</th><th>Where we answer it</th></tr></thead>
+          <tbody>
+            <tr><td>How exactly is training different from inference?</td><td><a href="llm-course.html#module-2">Module 2</a></td></tr>
+            <tr><td>Why is reading the prompt different from writing the answer?</td><td><a href="llm-course.html#module-3">Module 3</a></td></tr>
+            <tr><td>How does one-token-at-a-time writing really work?</td><td><a href="llm-course.html#module-4">Module 4</a></td></tr>
+            <tr><td>How much computer memory does a model need?</td><td><a href="llm-course.html#module-5">Module 5</a></td></tr>
+            <tr><td>Can we shrink a model without ruining it?</td><td><a href="llm-course.html#module-6">Module 6</a></td></tr>
+            <tr><td>How does a model avoid redoing work for every new token?</td><td><a href="llm-course.html#module-7">Module 7</a></td></tr>
+            <tr><td>How do we answer many users at once?</td><td><a href="llm-course.html#module-8">Module 8</a></td></tr>
+            <tr><td>Which tools do teams use to run models?</td><td><a href="llm-course.html#module-9">Module 9</a></td></tr>
+            <tr><td>How do we measure and improve speed?</td><td><a href="llm-course.html#module-10">Module 10</a></td></tr>
+            <tr><td>How do we put a model online for real users?</td><td><a href="llm-course.html#module-11">Module 11</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="recap" data-toc="Quick recap">
+      <h2>Quick recap</h2>
+      <div class="key"><div class="key__lbl">Remember</div>
+        <ul style="margin:0;">
+          <li>An <strong>LLM</strong> is a program that predicts what text comes next.</li>
+          <li><strong>Training</strong> is studying for the exam (done beforehand). <strong>Inference</strong> is taking the exam (every time you send a prompt).</li>
+          <li>A <strong>tokenizer</strong> splits your prompt into <strong>tokens</strong>, and each token has an <strong>ID number</strong>.</li>
+          <li>The model reads your whole prompt, then writes its answer <strong>one token at a time</strong>, feeding each new token back in.</li>
+          <li>A <strong>stop token</strong> ends the answer, and the tokens are turned back into words.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="terms" data-toc="Key terms">
+      <h2>Key terms</h2>
+      <div class="terms">
+        <div class="term"><b>LLM (large language model)</b><span>A program that learned language patterns from huge amounts of text and predicts what comes next.</span></div>
+        <div class="term"><b>Prompt</b><span>The message you send to the AI.</span></div>
+        <div class="term"><b>Response (output)</b><span>The text the AI writes back.</span></div>
+        <div class="term"><b>Training</b><span>The long learning process that happens before a model is used.</span></div>
+        <div class="term"><b>Inference</b><span>Using a trained model to turn a prompt into a response.</span></div>
+        <div class="term"><b>Parameters (weights)</b><span>The numbers inside a model that store what it learned.</span></div>
+        <div class="term"><b>Token</b><span>A small piece of text: a word, part of a word, or a symbol.</span></div>
+        <div class="term"><b>Tokenizer</b><span>The tool that splits text into tokens and gives each one an ID number.</span></div>
+        <div class="term"><b>Token ID</b><span>The number that stands for a token.</span></div>
+        <div class="term"><b>Vocabulary</b><span>The full list of tokens a model knows.</span></div>
+        <div class="term"><b>Next-token prediction</b><span>The model's core job: guessing the most likely next token.</span></div>
+        <div class="term"><b>Temperature</b><span>A setting that controls how adventurous the model's picks are.</span></div>
+        <div class="term"><b>Stop token</b><span>A special token that means "the answer is finished".</span></div>
+        <div class="term"><b>Streaming</b><span>Showing the answer on screen as each token is produced.</span></div>
+      </div>
+    </section>
+
+    <section id="sources" data-toc="Sources">
+      <h2>Sources</h2>
+      <ul class="reading">
+        <li><a href="https://help.openai.com/en/articles/4936856-what-are-tokens-and-how-to-count-them" target="_blank" rel="noopener">What are tokens and how to count them? <small>OpenAI Help Center · 100 tokens ≈ 75 English words</small></a></li>
+      </ul>
+      <div class="next-week" style="margin-top:28px;">
+        <div><small>Up next · Module 2 (coming soon)</small><h3>Training vs. Inference</h3><p>How exactly is training different from inference?</p></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;"><a class="btn btn--light" href="llm-course.html">Course outline <span class="arrow">→</span></a></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer class="footer"><div class="wrap">
+    <div class="footer__grid">
+      <div><a class="footer__logo" href="index.html">Agentic<em>Ed</em></a><p class="footer__about">Free, practical AI-agent education for students, educators, and everyone else.</p></div>
+      <div><h4>Learn</h4><ul><li><a href="learn.html">Learning Paths</a></li><li><a href="week1.html">Start Week 1</a></li><li><a href="certifications/index.html">Certifications</a></li><li><a href="glossary.html">Glossary</a></li></ul></div>
+      <div><h4>Community</h4><ul><li><a href="sessions.html">Live Sessions</a></li><li><a href="blog/index.html">Blog</a></li><li><a href="international-advisory-board/index.html">Advisory Board</a></li><li><a href="feedback.html">Feedback</a></li></ul></div>
+      <div><h4>About</h4><ul><li><a href="approach.html">Our Approach</a></li><li><a href="faq.html">FAQ</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="mailto:hello@agenticed.org">Contact</a></li></ul></div>
+    </div>
+    <div class="footer__copy"><span>© 2026 AgenticEd · CC BY 4.0</span><span><a href="glossary.html">Glossary</a> · <a href="portfolio.html">Portfolio</a> · <a href="mailto:hello@agenticed.org">Contact</a></span></div></div></footer>
+
+<script src="animations/LLM%20Inference/Lecture%201/inf-prompt-processing.js" defer></script>
+<script src="site.js?v=20261025"></script>
+<script src="lesson.js?v=20261110"></script>
+<script src="chatbot/widget/chatbot.js" defer></script>
+</body>
+</html>
