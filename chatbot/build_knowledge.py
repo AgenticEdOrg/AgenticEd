@@ -33,16 +33,17 @@ HTML_PAGES = [
     "week1.html", "week2.html", "week3.html", "week4.html", "week5.html", "week6.html",
     "blog/what-is-an-ai-agent.html", "blog/prompt-injection-explained.html",
     "blog/why-we-teach-safety-from-day-one.html",
+    # Deep-dive courses: indexed from the web pages (not content/*/*.md) so the
+    # chatbot's source links open the real lesson, animation included.
+    "rag-course.html", "rag-lesson-01.html",
+    "llm-course.html", "llm-lesson-01.html",
 ]
 MARKDOWN_FILES = [
     "agenticEd_curriculum.md",
     "README.md",
     "labs/README.md",
     "content/week1-explainer.md",
-    "content/rag/lesson-01.md",
-    "content/llm-inference/lesson-01.md",
 ]
-
 # README sections that describe files instead of learning content (and are out of date).
 SKIP_MD_SECTIONS = {"Repository Structure"}
 COURSE_FILES = {
@@ -145,7 +146,7 @@ def html_sections(path: pathlib.Path):
 
 # ── Markdown files ─────────────────────────────────────────────────────────
 def markdown_sections(path: pathlib.Path):
-    raw = path.read_text(encoding="utf-8")
+    raw = path.read_text(encoding="utf-8-sig")   # -sig: tolerate a BOM, or "## " leaks into titles
     title = raw.splitlines()[0].lstrip("# ").strip()
     sections, parent = [], ""
     for block in re.split(r"\n(?=#{1,3} )", raw):
