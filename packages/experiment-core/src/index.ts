@@ -36,6 +36,14 @@ export const ReferenceSchema = z.strictObject({
   note: z.string().min(1)
 });
 export type Reference = z.infer<typeof ReferenceSchema>;
+/** One numeric bound per named parameter, used by experiments with mixed units. */
+export const ParameterLimitSchema = z.strictObject({ minimum: z.number(), maximum: z.number(), unit: z.string().min(1) })
+  .refine(limit => limit.minimum <= limit.maximum, 'Minimum must not exceed maximum');
+export type ParameterLimit = z.infer<typeof ParameterLimitSchema>;
+const LimitsSchema = z.union([
+  z.strictObject({ minimum: z.number(), maximum: z.number(), count: z.number().int().positive() }),
+  z.strictObject({ parameters: z.record(z.string().min(1), ParameterLimitSchema) })
+]);
 export const ExperimentDefinitionSchema = z.strictObject({
   id: z.string().regex(/^[a-z][a-z0-9-]+$/),
   version: z.string().regex(/^\d+\.\d+\.\d+$/),
@@ -46,17 +54,25 @@ export const ExperimentDefinitionSchema = z.strictObject({
   prerequisiteIds: z.array(z.string().min(1)),
   learningObjectives: z.array(z.string().min(1)).min(1),
   executionType: ExecutionSchema, evidenceType: EvidenceSchema,
-  visualizationType: z.enum(['probability-bars', 'matrix-table', 'heatmap', 'token-chips', 'sampling-histogram', 'embedding-map']),
+  visualizationType: z.enum(['probability-bars', 'matrix-table', 'heatmap', 'token-chips', 'sampling-histogram', 'embedding-map', 'memory-breakdown', 'allocation-timeline', 'error-bars', 'roofline', 'schedule-timeline']),
   parameterSchema: z.record(z.string(), z.unknown()),
   resultSchema: z.record(z.string(), z.unknown()),
   defaultParameters: z.record(z.string(), z.unknown()),
-  limits: z.strictObject({ minimum: z.number(), maximum: z.number(), count: z.number().int().positive() }),
+  limits: LimitsSchema,
   units: z.string().min(1), assumptions: z.array(z.string().min(1)).min(1),
   references: z.array(ReferenceSchema).min(1),
   reviewStatus: z.enum(['reference-tested', 'scientifically-reviewed']),
   route: z.string().regex(/^\/studio\/[a-z0-9/-]+\/$/)
 });
 export type ExperimentDefinition = z.infer<typeof ExperimentDefinitionSchema>;
+export * from './memory.ts';
+export * from './random.ts';
+export * from './kv-paging.ts';
+export * from './quantization.ts';
+export * from './prefill-decode.ts';
+export * from './batching-engine.ts';
+export * from './batching.ts';
+export * from './scenario.ts';
 export { z };
 export * from './attention.ts';
 export * from './tokenizer.ts';

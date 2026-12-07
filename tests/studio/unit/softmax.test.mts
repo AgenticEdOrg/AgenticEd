@@ -55,10 +55,12 @@ test('registry validates metadata, unique IDs/routes, defaults and input/result 
     assert.ok(contract, `${item.id} has no runtime contract`);
     contract.input.parse(item.defaultParameters);
     contract.result.parse(contract.run(item.defaultParameters));
-    assert.ok(item.parameterSchema.properties && item.resultSchema.properties);
+    // Results may be objects (properties) or lists (items, used by quantization and batching); either way the shape must be described.
+    assert.ok(item.parameterSchema.properties && (item.resultSchema.properties || item.resultSchema.items));
   });
   for (const invalid of [{ ...softmaxExperiment, version: 'latest' }, { ...softmaxExperiment, evidenceType: 'real-ish' },
-    { ...softmaxExperiment, references: [] }, { ...softmaxExperiment, route: '/outside/' }]) {
+    { ...softmaxExperiment, references: [] }, { ...softmaxExperiment, route: '/outside/' },
+    { ...softmaxExperiment, limits: { parameters: { layers: { minimum: 5, maximum: 1, unit: 'layers' } } } }]) {
     assert.equal(ExperimentDefinitionSchema.safeParse(invalid).success, false);
   }
 });

@@ -60,7 +60,10 @@ export default defineConfig({
         'paper2lab/index.html', 'conceptlab/softmax/index.html',
         'conceptlab/attention/index.html', 'conceptlab/tokenizers/index.html',
         'conceptlab/sampling/index.html',
-        'conceptlab/embeddings/index.html'
+        'conceptlab/embeddings/index.html',
+        'inferencelab/gpu-memory/index.html', 'inferencelab/kv-cache/index.html',
+        'inferencelab/quantization/index.html', 'inferencelab/prefill-decode/index.html',
+        'inferencelab/batching/index.html'
       ].map(path => [path, fileURLToPath(new URL(path, import.meta.url))]))
     }
   }

@@ -1,5 +1,277 @@
 # AI Studio implementation tracker
 
+## InferenceLab learning aids from mentor feedback on PR #20 (2026-12-07)
+
+The mentor suggested these for ConceptLab on PR #20; the student asked for the
+ones that fit InferenceLab. Optional improvements, not plan requirements.
+- "Why this matters" line on the InferenceLab page and on all five experiments.
+- "Start here" order: the InferenceLab page lists the five experiments as
+  numbered steps, and points ConceptLab learners to Attention. "Where to go next"
+  now also links ConceptLab experiments that point to this one (crossLabLinks).
+- Glossary: 18 plain-English definitions (registry glossary.ts) shown with a new
+  shared `Term` toggletip (keyboard: Enter/Space opens, Escape closes); inside a
+  `TermArea` the definition opens below the paragraph so sentences are not split.
+- Challenge hints now respond to the attempt: the hint appears only after a wrong
+  answer, wrong answers are marked, and a second wrong try suggests changing
+  inputs. The right answer shows a "What you just learned" card.
+- "For reviewers": a collapsed section with experiment version, evidence, review
+  status, the PROPOSED decision IDs and test files. Assumptions and units stay
+  visible, because the InferenceLab plan's journey includes "inspect assumptions".
+- Each challenge now marks its correct answer, and
+  tests/studio/unit/challenges.test.mts checks it against the real calculation.
+  The batching answer (continuous has the lowest p95 with default inputs:
+  about 2.35 s vs 4.02 s static and 4.21 s dynamic, simulated) was previously
+  "run it and check"; it is now stated and tested.
+Not done (ConceptLab only): plain-English Attention intro, custom Embeddings sentences.
+
+Checks run 2026-12-07: check:studio passed (122 unit tests incl. 6 new challenge
+and glossary tests; 3 route checks, 1 skipped as designed); test:baseline 5/5;
+test:e2e 80/80 in 4.1 minutes; git diff --check passed. Accessibility/layout
+sweep of InferenceLab routes at 320/768/1024 px, light and dark: no overflow,
+duplicate IDs or unnamed controls. Main bundle 145.92 kB gzip. Problems found on
+the way: an open definition split its sentence (fixed with TermArea); a test
+type error in challenges.test.mts (fixed).
+
+## InferenceLab bug fixes after the merges (2026-12-07)
+
+Local repo updated with AgenticEdOrg main 2bfcea1 (PRs #23 and #24: Academy pages
+and LLM Fundamentals lessons; no Studio files changed, no conflicts).
+A one-off accessibility/layout sweep (320/768/1024 px, light and dark) of the
+InferenceLab routes found no overflow, duplicate IDs or unnamed controls.
+Fixed:
+- The InferenceLab page showed an empty "What's planned" list under "These
+  capabilities are not available yet". The roadmap now appears only when a lab
+  has planned topics. Regression check added to the "planned labs" e2e test.
+- Lab status said "First experiments available"; it now says "5 experiments available".
+- `test:e2e` could not pass on the merged branch: 78 tests need about 4-5 minutes
+  with one worker, but the whole-run limit was 180 s. Raised to 600 s, PROPOSED
+  IL-D12; per-test limit (30 s) and worker count unchanged; documented in
+  TESTING.md and the assessment.
+Not fixed (shared Studio shell, not InferenceLab-specific): browsers request
+/favicon.ico on every Studio page and get a harmless 404, because the Studio
+HTML entries declare no icon.
+
+Checks run 2026-12-07: check:studio passed (116 unit tests; 3 route checks,
+1 skipped as designed); test:baseline 5/5; test:e2e 78/78 in 4.3 minutes;
+git diff --check passed.
+
+## Merge of main (ConceptLab CL-01 to CL-06) into feature/inferencelab (2026-12-07)
+
+Merged AgenticEdOrg main 2f616bf (PRs #20 to #22) into the InferenceLab branch
+without rebasing. 13 files conflicted; both labs were kept. Required integration:
+- The five InferenceLab experiments are registered in `experimentContracts`, with
+  new result schemas (PagingStateSchema, QuantizationResultSchema,
+  PrefillResultSchema, BatchingResultSchema) that check the real outputs,
+  including batching conservation and quantization byte totals.
+- ConceptLab's cross-lab note and the InferenceLab return banner no longer call
+  InferenceLab topics "planned, not available yet".
+- Test expectations updated to the merged catalog (10 experiments; a search for
+  "attention" now also finds KV cache paging, tagged grouped-query-attention).
+  Counts stay exact; no test was removed or skipped.
+
+Checks run 2026-12-04 on the merged tree: check:studio passed (116 unit tests;
+3 route checks, 1 skipped by design); test:baseline 5/5; git diff --check
+passed; test:e2e FAILED on the 180 s globalTimeout (59 passed, 0 failed, the
+rest did not start). The same suite with `--global-timeout=0` on the command
+line passed 78/78 in 4.1 minutes. Main bundle 145.39 kB gzip.
+
+Open: the e2e global timeout needs a decision; ConceptLab and InferenceLab use
+two different local save formats (one shared format or two?).
+
+## IL-06 — implemented; verification pending (2026-12-04)
+
+Integration of the five InferenceLab experiments.
+
+- Catalog: the Studio catalog now has a lab filter (All labs / ConceptLab /
+  InferenceLab) next to the search; the InferenceLab page lists all five.
+- Scenario files (shared): `packages/experiment-core/src/scenario.ts` defines a
+  strict, versioned file (format `agenticed-studio-scenario`, formatVersion 1)
+  holding inputs, units, experiment version, evidence type, execution mode
+  (`browser`) and assumptions. Import checks size (64 KiB), JSON, forbidden
+  keys (`__proto__`, `constructor`, `prototype`), format, experiment id, major
+  version, then the experiment's own input schema. Results are always
+  recomputed; a stored summary is informational and ignored. `ScenarioFiles`
+  in packages/visualization gives Export, Save in this browser, Load, Delete and
+  Import, wired once in ExperimentFrame for all five pages. Browser storage is
+  written only when the user presses Save, under
+  `agenticed:studio:inferencelab:scenario:<id>:v1` (PROPOSED IL-D11). Pages
+  with fixed request lists (kv-cache, batching) refuse files that contain one,
+  with a message, because their forms only show seeded workloads.
+- Return links: every InferenceLab page ends with "Where to go next": the
+  experiments before and after it (from prerequisiteIds), ConceptLab
+  experiments that share a concept id (none share one yet), the InferenceLab
+  page and the Studio catalog.
+
+Release gate evidence (plan sections "Verification" and milestone I4):
+| Gate | Evidence |
+|---|---|
+| Scientific fixtures | 58 unit tests incl. the 512 MiB reference, format/rounding, paging, roofline and batching hand traces |
+| Versioned replay | hand-written v1 memory file recomputes 536,870,912 bytes; batching file replays to an identical simulation |
+| Invalid imports | 15 refused cases in unit tests; 4 in e2e (bad JSON, wrong experiment, invalid input, over 64 KiB) |
+| Local use without API/GPU | e2e blocks every request to other origins; all experiments still pass |
+| Mobile/keyboard tables | every e2e test runs on desktop and mobile projects with a no-horizontal-overflow check; keyboard save tested |
+| Legacy regression | test:baseline 5/5; studio routes and Academy pages unchanged |
+| Performance | main bundle 115.27 kB gzip (limit 250 kB); lab pages lazy-loaded at 1.7–3.5 kB gzip; batching worker 4.57 kB |
+| Scientific review | NOT done: needs an independent human reviewer |
+
+Blocked / not done: links back to a specific paper need Paper2Lab (ST-03/ST-04)
+and ConceptLab concept pages beyond softmax; no preset version is stored in the
+file for the model-preset dropdowns (the inputs themselves are stored).
+
+Checks run 2026-12-04: check:studio passed (58 unit tests incl. 7 scenario
+tests; 3 route checks, 1 skipped as designed); test:baseline 5/5; test:e2e
+46/46 in 2.1 minutes (an earlier run took 2.4); git diff --check passed. One
+failure on the way: a file with a `__proto__` key was quietly accepted (no
+harm, the key was dropped); it is now refused with a clear message.
+The e2e suite now takes 2.1–2.4 minutes against
+the 180 s global timeout; adding more tests will soon need a documented decision
+(raise the timeout or split the run). Not changed in this task.
+
+Pending: independent scientific review; approval of IL-D01 to IL-D11.
+
+## IL-05 — implemented; verification pending (2026-12-04)
+
+Batching and queues at /studio/inferencelab/batching/. One seeded workload
+(Poisson arrivals, uniform prompt/output lengths; up to 500 requests) goes
+through static, dynamic and continuous batching. Editable batch size, batch
+timeout, queue capacity and timeout, largest allowed request, per-iteration
+costs, warm-up and horizon. The simulation runs in a Web Worker in chunks of
+500 events with Run and Cancel; changed inputs show a "results are from the
+previous run" notice. Shows completed/dropped/queued/running per policy, a
+conservation line (arrived = completed + dropped + queued + running), drop
+reasons, p50/p95 latency and first-token time, throughput after warm-up, busy
+share, why each run stopped, queue length over time (chart and table), a
+latency histogram and per-request records. Labelled simulated, not measured.
+Scheduling rules and caps PROPOSED (IL-D08, IL-D09); PRNG IL-D10.
+
+Math: packages/experiment-core/src/batching-engine.ts (no Zod, used by the
+worker through the new `./batching-engine` package export) and batching.ts
+(schema, runBatching). Worker chunk is 4.57 kB; main bundle 113.75 kB gzip.
+
+Checks run 2026-12-04: check:studio passed (51 unit tests incl. 9 IL-05:
+hand traces for continuous refill and dynamic timeout, iteration cost formula,
+explicit drop reasons, conservation and monotonic records over 25 seeds,
+same-seed replay with one shared workload, warm-up/horizon reporting, event
+cap, invalid inputs; 3 route checks, 1 skipped as designed);
+test:baseline 5/5; test:e2e 42/42 in 2.0 minutes; git diff --check passed.
+Failures on the way, both test-side: the dynamic hand trace expected [4, 14]
+but the engine correctly starts the last request at once ([4, 11]); the first
+e2e cancel input made every request too large, so the run ended instantly.
+Note: e2e time (2.0 min) is getting close to the 180 s global timeout.
+
+Pending: independent scientific review; approval of IL-D08 to IL-D10. Next: IL-06.
+
+## IL-04 — implemented; verification pending (2026-12-04)
+
+Prefill/decode at /studio/inferencelab/prefill-decode/. Editable model shape
+(with optional preset fill), precision, prompt/output lengths, batch, peak
+FLOP/s, bandwidth, both efficiencies and two separate overheads. Shows TTFT,
+mean time per output token, total, output tokens/s, a time breakdown bar, a
+stage table (FLOPs, bytes, compute and memory time, intensity, limiting
+resource), a log-log roofline chart, machine balance and scenario comparison.
+Labels read "Modeled lower bound, not a measurement" (efficiency 1, no
+overhead) or "Modeled time ..., not a measurement" otherwise. Hardware numbers
+are generic example values, not a device (IL-D02). Work model PROPOSED (IL-D07).
+
+Shared addition: RooflineChart. Math: packages/experiment-core/src/prefill-decode.ts.
+
+Checks run 2026-12-04: check:studio passed (42 unit tests incl. 7 IL-04
+analytic fixtures: compute-bound prefill and bandwidth-bound decode by hand,
+4,095-step closed form, single-token output, overheads added once, efficiency/
+batch/bandwidth sensitivity, invalid inputs; 3 route checks, 1 skipped as
+designed); test:baseline 5/5; test:e2e 40/40 in 1.9 minutes; git diff --check
+passed. No failures in this task.
+
+Pending: independent scientific review; approval of IL-D02/IL-D07. Next: IL-05.
+
+## IL-03 — implemented; verification pending (2026-12-04)
+
+Quantization at /studio/inferencelab/quantization/. Editable vector (up to 32
+numbers, |x| <= 1e39), six presets (small weights, outlier, exact ties, FP16
+limits, constant, zeros), absmax or user clip threshold, and FP32/FP16/BF16/
+INT8/INT4 side by side: value bytes, scale (metadata) bytes, total, max/mean
+error, overflow and clipped counts; per-value stored value, bit pattern or code,
+and an error bar chart with table. States plainly that numerical error is not
+model quality. Number schemes are PROPOSED (IL-D03, IL-D04, IL-D05).
+
+Shared addition: BarList. Math in packages/experiment-core/src/quantization.ts
+(roundHalfEven, roundToFloat, quantize, parseValueList).
+
+Checks run 2026-12-04: check:studio passed (35 unit tests: FP32 and FP16
+matched Math.fround / Math.f16round on 5,000 seeded values and edge cases, FP32
+bits matched Float32Array, hand-worked FP16/BF16 bit patterns, ties, overflow,
+subnormal and underflow, INT4/INT8 hand examples, clipping, constant, zero and
+FP32-underflowing scales, byte accounting; 3 route checks, 1 skipped as
+designed); test:baseline 5/5; test:e2e 38/38 in 1.9 minutes; git diff --check
+passed. First unit run: 2 failures, both test-side: one expected -0 where 0 is
+correct, and the registry contract test required object results; it now accepts
+a described list (`items`) too. This is a deliberate test change.
+
+Pending: independent scientific review; approval of IL-D03 to IL-D05. Next: IL-04.
+
+## IL-02 — implemented; verification pending (2026-12-04)
+
+KV cache growth and paging at /studio/inferencelab/kv-cache/. Seeded workload
+(up to 12 requests) or a fixed request list, editable block size and pool,
+Play/Pause/Step/Run to end/Restart, a labeled block grid, logical vs allocated vs
+unused tokens and free blocks, a per-request table, a timeline line chart with a
+table alternative, and MHA/GQA/MQA bytes for the same tokens. Allocation rules
+are PROPOSED (IL-D06): first-come-first-served admission only when worst-case
+blocks fit, lazy block allocation, lowest free block first, release at the next
+step; no prefix sharing, sliding window, swapping or preemption.
+
+Shared additions: seededRandom/randomInt (mulberry32, IL-D10, reused by IL-05)
+and LineChart. Memory bytes reuse kvBytes from IL-01.
+
+Changed: packages/experiment-core/src/{random,kv-paging}.ts (+index),
+registry entry, visualization LineChart, page/HTML entry/Vite input/shell/CSS,
+prepare-publish entry list, unit (kv-paging + registry contract), route and E2E
+tests, EXPERIMENT_REGISTRY.md, lab README.
+
+Checks run 2026-12-04: check:studio passed (24 unit tests incl. a hand-worked
+three-request trace, the sum(ceil(t/B)*B) contract, zero-token release and
+allocation invariants at every step for 60 seeds; 3 route checks, 1 skipped as
+designed); test:baseline 5/5; test:e2e 36/36 in 2.0 minutes; git diff --check
+passed. First E2E attempt failed because the test looked for a table inside a
+closed details element; the test now opens it. Self-review before testing found
+two engine bugs (zero-token reservations never released; queue in creation
+rather than arrival order); both fixed and covered by tests.
+
+Pending: independent scientific review; approval of IL-D06/IL-D10. E2E total
+time is approaching the 180 s global limit. Next: IL-03.
+
+## IL-01 — implemented; verification pending (2026-12-04)
+
+GPU memory estimator at /studio/inferencelab/gpu-memory/. Editable model shape
+(parameters, layers, attention/KV heads, head dimension), weight and cache
+precision, requests and cached tokens. Weights, KV cache, quantization metadata
+and runtime overhead are shown separately in bytes, GB (10^9) and GiB (2^30),
+with a breakdown bar, table, live formula, scenario comparison, challenge and
+optional budget ratio that never claims a model "fits". Presets: example values
+(not a real model), Qwen2.5-7B-Instruct and Qwen2.5-0.5B-Instruct, cited to the
+publisher's config.json/model card opened 2026-12-03 (PROPOSED, IL-D01).
+
+Shared work: a separate prerequisite commit generalized registry limits, the
+catalog and lazy experiment pages. New shared pieces: SelectControl, StackedBar,
+ScenarioComparison, NumberControl integer/unit options, InferenceLab frame.
+
+Changed: packages/experiment-core/src/memory.ts (+index export),
+packages/experiment-registry/src/inferencelab.ts (+index), visualization,
+apps/studio (page, frame, HTML entry, Vite input, shell, CSS), prepare-publish
+entry list, unit/route/E2E tests, EXPERIMENT_REGISTRY.md, lab README.
+
+Checks run 2026-12-04: check:studio passed (16 unit tests, 3 route checks, 1
+published-folder check skipped as designed); test:baseline 5/5; test:e2e 34/34
+in 1.9 minutes; git diff --check passed. The required fixture (32 x 8 x 128 x
+4096 x 2 bytes = 536,870,912 bytes = 512 MiB) is a unit test. An earlier E2E run
+failed 2 tests because a catalog link's accessible name had a stray space; fixed
+with an explicit aria-label and rerun. Two deliberate test edits: the catalog
+test now searches before clicking, and the InferenceLab page test checks the
+available experiment instead of "not available yet".
+
+Pending: independent scientific review; maintainer approval of IL-D01. Not
+published: prepare:studio was intentionally not run. Next: IL-02.
+
 ## CL-06 — implemented; verification pending (2026-12-03)
 
 Status: implemented; verification pending. Every automated release gate passes,

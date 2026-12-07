@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { completeChallenge, removeScenario, saveScenario } from '@agenticed/experiment-registry/progress';
-import { crossLabLinks, labs } from '@agenticed/experiment-registry';
+import { crossLabLinks, experiments, labs } from '@agenticed/experiment-registry';
 import { DataTable } from '@agenticed/visualization';
 import { newId, useProgress } from './progressStore';
 
@@ -30,6 +30,8 @@ export function ScenarioPanel({ experimentId, parameters, onRestore, challengeCo
   const keys = [...new Set(chosen.flatMap(item => Object.keys((item.parameters ?? {}) as object)))];
   const related = crossLabLinks[experimentId];
   const relatedLab = related ? labs.find(lab => lab.id === related.lab) : undefined;
+  // Say "available" only when that lab really has an experiment for the shared concept.
+  const relatedAvailable = related ? experiments.some(item => item.lab === related.lab && item.conceptIds.includes(related.concept)) : false;
   return <section className="panel scenario-panel" aria-labelledby={`${experimentId}-scenarios`}>
     <h2 id={`${experimentId}-scenarios`}>Save and compare</h2>
     {!available ? <p className="row-warning" data-testid="storage-unavailable">Saving isn’t available because this browser blocks local storage. Everything else on this page still works.</p> : <>
@@ -48,6 +50,6 @@ export function ScenarioPanel({ experimentId, parameters, onRestore, challengeCo
         rows={keys.map(key => [key, preview((chosen[0].parameters as Record<string, unknown>)?.[key]), preview((chosen[1].parameters as Record<string, unknown>)?.[key])])} />}
       {challengeComplete !== undefined && <p className="table-note" data-testid="challenge-progress">{challenge ? `Challenge completed on ${challenge.completedAt.slice(0, 10)}.` : 'Challenge not completed yet.'}</p>}
     </>}
-    {related && relatedLab && <p className="table-note">Related in {relatedLab.name}: {related.topic} (planned, not available yet). <a href={`/studio/${relatedLab.id}/?from=${experimentId}`}>Visit {relatedLab.name}</a></p>}
+    {related && relatedLab && <p className="table-note">Related in {relatedLab.name}: {related.topic} ({relatedAvailable ? 'available' : 'planned, not available yet'}). <a href={`/studio/${relatedLab.id}/?from=${experimentId}`}>Visit {relatedLab.name}</a></p>}
   </section>;
 }

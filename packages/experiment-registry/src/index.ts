@@ -1,6 +1,12 @@
 import { ExperimentDefinitionSchema, SoftmaxInputSchema, SoftmaxResultSchema, AttentionInputSchema, AttentionResultSchema,
   attention, softmax, z, TokenizerInputSchema, TextStatisticsSchema, analyzeText,
   SamplingInputSchema, SamplingResultSchema, sample, EmbeddingSelectionSchema, validateEmbeddingSelection } from '@agenticed/experiment-core';
+import { MemoryInputSchema, MemoryResultSchema, estimateMemory, PagingInputSchema, PagingStateSchema, advancePaging, createPagingState,
+  QuantizationInputSchema, QuantizationResultSchema, quantize, PrefillInputSchema, PrefillResultSchema, modelPrefillDecode,
+  BatchingInputSchema, BatchingResultSchema, runBatching } from '@agenticed/experiment-core';
+import { memoryExperiment, pagingExperiment, quantizationExperiment, prefillExperiment, batchingExperiment } from './inferencelab.ts';
+export * from './inferencelab.ts';
+export * from './glossary.ts';
 
 export const softmaxExperiment = ExperimentDefinitionSchema.parse({
   id: 'scores-to-probabilities', version: '1.0.0', lab: 'conceptlab',
@@ -144,7 +150,8 @@ export const embeddingExperiment = ExperimentDefinitionSchema.parse({
   reviewStatus: 'reference-tested', route: '/studio/conceptlab/embeddings/'
 });
 
-export const experiments = [softmaxExperiment, attentionExperiment, tokenizerExperiment, samplingExperiment, embeddingExperiment] as const;
+export const experiments = [softmaxExperiment, attentionExperiment, tokenizerExperiment, samplingExperiment, embeddingExperiment,
+  memoryExperiment, pagingExperiment, quantizationExperiment, prefillExperiment, batchingExperiment] as const;
 
 /** Runtime contract for each registered experiment: validate parameters, run, validate the result. */
 export const experimentContracts = {
@@ -154,7 +161,13 @@ export const experimentContracts = {
   'tokenizer-comparison': { input: TokenizerInputSchema, result: TextStatisticsSchema, run: analyzeText },
   'decoding-sampling': { input: SamplingInputSchema, result: SamplingResultSchema, run: sample },
   /** Comparisons need the downloaded dataset; the synchronous contract validates a sentence selection. */
-  'embedding-similarity': { input: EmbeddingSelectionSchema, result: EmbeddingSelectionSchema, run: validateEmbeddingSelection }
+  'embedding-similarity': { input: EmbeddingSelectionSchema, result: EmbeddingSelectionSchema, run: validateEmbeddingSelection },
+  'gpu-memory': { input: MemoryInputSchema, result: MemoryResultSchema, run: estimateMemory },
+  /** One step from the start; the page then steps on from there. */
+  'kv-cache-paging': { input: PagingInputSchema, result: PagingStateSchema, run: (input: unknown) => advancePaging(createPagingState(input)) },
+  'quantization': { input: QuantizationInputSchema, result: QuantizationResultSchema, run: quantize },
+  'prefill-decode': { input: PrefillInputSchema, result: PrefillResultSchema, run: modelPrefillDecode },
+  'batching': { input: BatchingInputSchema, result: BatchingResultSchema, run: runBatching }
 } as const;
 export const labs = [
   { id: 'conceptlab', name: 'ConceptLab', verb: 'Understand', number: '01',
@@ -163,8 +176,8 @@ export const labs = [
     status: '5 experiments available' },
   { id: 'inferencelab', name: 'InferenceLab', verb: 'Investigate', number: '02',
     description: 'Explore the trade-offs behind inference: memory, precision, latency and how requests share compute.',
-    topics: ['GPU memory', 'KV cache', 'Quantization', 'Prefill & decode', 'Batching'],
-    status: 'Experiments planned' },
+    topics: [],
+    status: '5 experiments available' },
   { id: 'paper2lab', name: 'Paper2Lab', verb: 'Connect', number: '03',
     description: 'Connect research to understanding: inspect evidence, revisit prerequisites and explore the relevant experiments.',
     topics: ['Source inspection', 'Grounded Q&A', 'Cross-lab research', 'Illustrative notebooks'],
@@ -173,9 +186,9 @@ export const labs = [
 export type LabId = typeof labs[number]['id'];
 
 /**
- * Related topics in the other labs, by shared concept ID. These labs have no implemented
- * experiments yet, so links go to the lab page (which says so) with only this experiment's ID
- * as return context.
+ * Related topics in the other labs, by shared concept ID. Links go to the lab page with only
+ * this experiment's ID as return context. InferenceLab has experiments for kv-cache and
+ * prefill-decode; Paper2Lab has none yet, and its page says so.
  */
 export const crossLabLinks: Partial<Record<keyof typeof experimentContracts, { lab: LabId; concept: string; topic: string }>> = {
   'attention-qkv': { lab: 'inferencelab', concept: 'kv-cache', topic: 'KV cache' },
