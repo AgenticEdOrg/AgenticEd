@@ -7,7 +7,7 @@
   <meta name="description" content="Take an AgenticEd certification exam — 20 questions, 70% to pass, instant scoring with explanations."/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
-  <link rel="stylesheet" href="certifications.css?v=20261025"/>
+  <link rel="stylesheet" href="certifications.css?v=20261110"/>
   <style>
     .status{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:16px 20px;margin-bottom:16px;font-size:14px;color:var(--warm);box-shadow:var(--shadow-sm);}
     .status b{color:var(--brown);}
@@ -37,34 +37,75 @@
     .score__missed{font-size:13.5px;color:rgba(250,249,255,0.78);margin-top:10px;}
     .score__missed b{color:var(--amber);}
     .score__next{margin-top:18px;}
+    /* Start screen, countdown and partial-credit marks: built from the existing card, status and option styles. */
+    .gate{background:var(--white);border:1px solid var(--border);border-radius:14px;padding:24px 26px;margin-bottom:16px;box-shadow:var(--shadow-sm);}
+    .gate h2{font-family:'Outfit',sans-serif;font-size:22px;font-weight:800;margin-bottom:10px;}
+    .gate ul{margin:0 0 14px 18px;font-size:15px;color:var(--warm);}
+    .gate li{margin-bottom:6px;}
+    .gate li b{color:var(--brown);}
+    .gate__note{font-size:14px;color:var(--warm);margin-bottom:16px;}
+    .gate .submit-row{margin-top:0;}
+    .timer{position:sticky;top:76px;z-index:20;}
+    .timer b{font-variant-numeric:tabular-nums;}
+    .timer--low{border-color:var(--bad);}
+    .timer--low b{color:var(--bad);}
+    .opt--partial{border-color:var(--amber)!important;}
+    #quiz{-webkit-user-select:none;user-select:none;}
+    @media(max-width:980px){.timer{top:64px;}}
   </style>
-  <script src="cert-data.js?v=20261024"></script>
+  <script src="cert-data.js?v=20261110"></script>
   <script src="config.js?v=20261025"></script>
   <link rel="icon" type="image/png" href="images/favicon.png"/>
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png"/>
   <style>.brand-mark{display:inline-block;height:1.6em;width:auto;vertical-align:middle;margin:-.2em .45em 0 0;}</style>
   <link rel="stylesheet" href="../chatbot/widget/chatbot.css" />
   <meta name="agenticed-chat-api" content="https://agenticed-api-944092189238.us-central1.run.app" />
+  <link rel="stylesheet" href="../chrome.css?v=20261204"/>
 </head>
 <body>
-<div class="topbar">
-  <a href="index.html" class="topbar__logo"><img class="brand-mark" src="images/agenticed-mark.png" alt="" aria-hidden="true"/>AgenticEd <em>Certifications</em></a>
-  <a href="index.html" class="back">← All certifications</a>
-</div>
+<nav class="nav" aria-label="Main">
+  <div class="nav__inner">
+    <a href="../index.html" class="nav__logo"><img class="brand-mark" src="../images/agenticed-mark.png" alt="" aria-hidden="true"/>Agentic<em>Ed</em></a>
+    <button class="nav__toggle" aria-label="Open menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <ul class="nav__links">
+      <li><a href="../learn.html">Courses</a></li>
+      <li><a href="../studio/" class="nav__studio">AI Studio</a></li>
+      <li><a href="../certifications/index.html" aria-current="page">Certifications</a></li>
+      <li><a href="../sessions.html">Live Sessions</a></li>
+      <li><a href="../blog/index.html">Blog</a></li>
+      <li><a href="../international-advisory-board/index.html">International Advisory Committee</a></li>
+      <li><a href="../research.html">Research</a></li>
+      <li><a href="../dashboard.html">Dashboard</a></li>
+      <li><a href="../week1.html" class="nav__cta">Start learning</a></li>
+    </ul>
+  </div>
+</nav>
 <div class="lhdr">
   <div class="lhdr__inner">
     <p class="lhdr__eye" id="eye">Certification Exam</p>
     <h1 class="lhdr__h1" id="title">Exam</h1>
-    <p class="lhdr__sub">Answer every question, then submit. You need 70% (14/20) to pass. Some questions ask you to select all that apply.</p>
+    <p class="lhdr__sub" id="sub">Answer every question, then submit. Some questions ask you to select all that apply.</p>
   </div>
 </div>
 <div class="body">
   <div class="status" id="status"></div>
-  <div class="progress"><div class="progress__bar" id="progress-bar"></div></div>
-  <div id="quiz"></div>
-  <div class="submit-row">
-    <button class="btn btn--primary" id="grade">Submit exam</button>
-    <button class="btn btn--ghost" id="retake" style="display:none;">Retake exam</button>
+  <div class="gate" id="gate">
+    <h2>Before you start</h2>
+    <ul id="gate-list"></ul>
+    <p class="gate__note" id="gate-note"></p>
+    <div class="submit-row">
+      <button class="btn btn--primary" id="start">Yes, start the timed exam</button>
+      <a class="btn btn--ghost" id="gate-course" href="course.html">Go to the prep course</a>
+    </div>
+  </div>
+  <div id="exam" hidden>
+    <div class="status timer" id="timer" role="timer">Time left: <b id="timer-left">--:--</b></div>
+    <div class="progress"><div class="progress__bar" id="progress-bar"></div></div>
+    <div id="quiz"></div>
+    <div class="submit-row">
+      <button class="btn btn--primary" id="grade">Submit exam</button>
+      <button class="btn btn--ghost" id="retake" style="display:none;">Retake exam</button>
+    </div>
   </div>
   <div class="score" id="score">
     <div class="score__n" id="score-n"></div>
@@ -73,48 +114,91 @@
     <div class="score__next" id="score-next"></div>
   </div>
 </div>
-<div class="lesson-footer">
-  <a href="index.html" class="lesson-footer__logo"><img class="brand-mark" src="images/agenticed-mark.png" alt="" aria-hidden="true"/>AgenticEd <em>Certifications</em></a>
-  <div style="display:flex;gap:20px;">
-    <a href="index.html">← All certifications</a>
-    <a href="mailto:hello@agenticed.org">hello@agenticed.org</a>
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer__grid">
+      <div><a class="footer__logo" href="../index.html">Agentic<em>Ed</em></a><p class="footer__about">Free, practical AI-agent education for students, educators, and everyone else.</p></div>
+      <div><h4>Learn</h4><ul><li><a href="../learn.html">Learning Paths</a></li><li><a href="../week1.html">Start Week 1</a></li><li><a href="../certifications/index.html">Certifications</a></li><li><a href="../glossary.html">Glossary</a></li></ul></div>
+      <div><h4>Community</h4><ul><li><a href="../sessions.html">Live Sessions</a></li><li><a href="../blog/index.html">Blog</a></li><li><a href="../international-advisory-board/index.html">Advisory Board</a></li><li><a href="../feedback.html">Feedback</a></li></ul></div>
+      <div><h4>About</h4><ul><li><a href="../approach.html">Our Approach</a></li><li><a href="../faq.html">FAQ</a></li><li><a href="../privacy.html">Privacy</a></li><li><a href="mailto:hello@agenticed.org">Contact</a></li></ul></div>
+    </div>
+    <div class="footer__copy"><span>© 2026 AgenticEd · Free for any learner, anywhere · CC BY 4.0</span><a href="https://github.com/AgenticEdOrg/AgenticEd" target="_blank" rel="noopener">GitHub</a></div>
   </div>
-</div>
+</footer>
 <script>
 (function(){
   var $=function(id){return document.getElementById(id);};
   var certs=window.AGENTICED_CERTS;
   var params=new URLSearchParams(location.search);
   var levelId=params.get("level");
-  if(!certs.levels[levelId]) levelId=certs.order[0];
+  if(!certs.levels[levelId]){ location.replace("index.html"); return; }
   var lvl=certs.levels[levelId];
   var KEY="agenticed_certs:exam:"+levelId;
+  var DEADLINE_KEY="agenticed_certs:deadline:"+levelId;   // per tab: survives a reload, not a new tab
+  var TOTAL=lvl.questions.length;
+  var PCT=Math.round(lvl.passScore/TOTAL*100);
+  var paper=[], timerId=null, graded=false;
 
   document.title=lvl.name+" Exam — AgenticEd Certifications";
   $("eye").textContent=lvl.tier+" Certification Exam";
   $("title").textContent=lvl.name;
+  $("sub").textContent="Answer every question, then submit. You need "+PCT+"% ("+lvl.passScore+"/"+TOTAL+") to pass. Some questions ask you to select all that apply.";
 
-  function getRec(){try{return JSON.parse(localStorage.getItem(KEY)||"null");}catch(e){return null;}}
+  function getRec(k){try{return JSON.parse(localStorage.getItem(k||KEY)||"null");}catch(e){return null;}}
+  function fmt(n){ return String(Math.floor(n*10)/10); }   // round down, so a fail never displays as a pass
   function showStatus(){
     var rec=getRec();
     $("status").innerHTML=rec
-      ?"Your best attempt: <b>"+rec.best+" / "+lvl.total+"</b> ("+rec.attempts+" attempt"+(rec.attempts>1?"s":"")+"). Passing score is <b>"+lvl.passScore+" / "+lvl.total+"</b>."
-      :"First attempt on this exam. Passing score is <b>"+lvl.passScore+" / "+lvl.total+"</b> (70%). Want to prepare first? <a href=\"course.html?level="+levelId+"\">Take the prep course →</a>";
+      ?"Your best attempt: <b>"+fmt(rec.best)+" / "+TOTAL+"</b> ("+rec.attempts+" attempt"+(rec.attempts>1?"s":"")+"). Passing score is <b>"+lvl.passScore+" / "+TOTAL+"</b>."
+      :"First attempt on this exam. Passing score is <b>"+lvl.passScore+" / "+TOTAL+"</b> ("+PCT+"%). Want to prepare first? <a href=\"course.html?level="+levelId+"\">Take the prep course →</a>";
   }
   showStatus();
 
+  /* ── Start screen: what the learner is about to begin ── */
+  var multiCount=lvl.questions.filter(function(q){return q.type==="multi";}).length;
+  var items=[
+    "<b>"+TOTAL+" questions</b>, in a new order every attempt.",
+    "<b>"+lvl.minutes+" minutes</b>. A timer starts when you begin and the exam is submitted automatically when it reaches 0:00.",
+    "Pass mark: <b>"+lvl.passScore+" of "+TOTAL+" ("+PCT+"%)</b>.",
+    multiCount?"<b>"+multiCount+" questions are \"select all that apply\".</b> You earn part of the mark for each correct option you pick, as long as you pick no wrong option. Picking a wrong option scores 0 for that question.":""
+  ];
+  $("gate-list").innerHTML=items.filter(Boolean).map(function(t){return "<li>"+t+"</li>";}).join("");
+  var note="Have you finished the prep course?";
+  if(lvl.prerequisite){
+    var pre=certs.levels[lvl.prerequisite], preRec=getRec("agenticed_certs:exam:"+lvl.prerequisite);
+    if(pre && !(preRec && preRec.best>=pre.passScore))
+      note="Recommended first: the <a href=\"exam.html?level="+lvl.prerequisite+"\">"+pre.name+"</a> exam (not yet passed in this browser). "+note;
+  }
+  $("gate-note").innerHTML=note;
+  $("gate-course").href="course.html?level="+levelId;
+
+  /* ── Copying exam questions out of the page is blocked ── */
+  ["copy","cut","contextmenu","dragstart"].forEach(function(type){
+    $("quiz").addEventListener(type,function(e){e.preventDefault();});
+  });
+
+  function shuffle(a){
+    for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}
+    return a;
+  }
+  function range(n){var r=[];for(var i=0;i<n;i++)r.push(i);return r;}
+
   function render(){
+    // New paper every attempt: shuffled question order and shuffled options. Option inputs keep
+    // their original index as value, so grading still compares against the answer key.
+    paper=shuffle(lvl.questions.slice()).map(function(item){return {item:item,order:shuffle(range(item.opts.length))};});
+    graded=false;
     var html="";
-    lvl.questions.forEach(function(item,qi){
-      var isMulti=item.type==="multi";
-      html+='<div class="q" id="q'+qi+'"><div class="q__n"><span>Question '+(qi+1)+' of '+lvl.questions.length+'</span>'+
+    paper.forEach(function(p,qi){
+      var item=p.item, isMulti=item.type==="multi";
+      html+='<div class="q" id="q'+qi+'"><div class="q__n"><span>Question '+(qi+1)+' of '+TOTAL+'</span>'+
         (isMulti?'<span class="q__type">Select all that apply</span>':'<span class="q__type">Select one</span>')+'</div>'+
         '<div class="q__text">'+item.q+'</div>';
-      item.opts.forEach(function(opt,oi){
+      p.order.forEach(function(oi){
         var inputType=isMulti?"checkbox":"radio";
-        html+='<label class="opt" data-q="'+qi+'" data-o="'+oi+'"><input type="'+inputType+'" name="q'+qi+(isMulti?"_"+oi:"")+'" value="'+oi+'"/><span>'+opt+'</span></label>';
+        html+='<label class="opt" data-q="'+qi+'" data-o="'+oi+'"><input type="'+inputType+'" name="q'+qi+(isMulti?"_"+oi:"")+'" value="'+oi+'"/><span>'+item.opts[oi]+'</span></label>';
       });
-      html+='<div class="why"><b>Why:</b> '+item.why+'</div></div>';
+      html+='</div>';   // explanations are added only after grading
     });
     $("quiz").innerHTML=html;
     Array.prototype.forEach.call(document.querySelectorAll(".opt"),function(lab){
@@ -132,19 +216,41 @@
     $("score").style.display="none";
     $("grade").style.display="";
     $("retake").style.display="none";
+    $("timer").style.display="";
     window.scrollTo({top:0});
     updateProgress();
   }
-  render();
+
+  /* ── Timer ── */
+  function getDeadline(){try{return Number(sessionStorage.getItem(DEADLINE_KEY))||0;}catch(e){return 0;}}
+  function setDeadline(v){try{if(v)sessionStorage.setItem(DEADLINE_KEY,String(v));else sessionStorage.removeItem(DEADLINE_KEY);}catch(e){}}
+  function tick(){
+    var left=Math.max(0,Math.round((getDeadline()-Date.now())/1000));
+    $("timer-left").textContent=Math.floor(left/60)+":"+("0"+(left%60)).slice(-2);
+    $("timer").classList.toggle("timer--low",left<=60);
+    if(left<=0){ stopTimer(); grade(true); }
+  }
+  function stopTimer(){ if(timerId){clearInterval(timerId);timerId=null;} }
+  function begin(resume){
+    if(!resume) setDeadline(Date.now()+lvl.minutes*60000);
+    $("gate").hidden=true;
+    $("exam").hidden=false;
+    render();
+    tick();
+    timerId=setInterval(tick,1000);
+  }
+  $("start").addEventListener("click",function(){begin(false);});
+  // Reloading the page during an exam keeps the same deadline (the timer does not restart).
+  if(getDeadline()>Date.now()) begin(true); else setDeadline(0);
 
   function updateProgress(){
     var answered=0;
-    lvl.questions.forEach(function(item,qi){
-      var isMulti=item.type==="multi";
+    paper.forEach(function(p,qi){
+      var isMulti=p.item.type==="multi";
       var chosen=selectedIndices(qi,isMulti);
       if(isMulti ? chosen.length>0 : chosen!==null) answered++;
     });
-    $("progress-bar").style.width=Math.round(answered/lvl.questions.length*100)+"%";
+    $("progress-bar").style.width=Math.round(answered/TOTAL*100)+"%";
   }
 
   function selectedIndices(qi,isMulti){
@@ -155,52 +261,70 @@
     var r=document.querySelector('input[name="q'+qi+'"]:checked');
     return r?parseInt(r.value,10):null;
   }
-  function sameSet(a,b){
-    if(a.length!==b.length)return false;
-    for(var i=0;i<a.length;i++) if(a[i]!==b[i]) return false;
-    return true;
+  /* Marks for one question: 1 for a correct single answer. For "select all that apply", each correct
+     option picked earns 1/(number of correct options), but any wrong option makes the question 0. */
+  function marks(item,chosen){
+    if(item.type!=="multi") return chosen===item.a?1:0;
+    var wrong=chosen.some(function(o){return item.a.indexOf(o)===-1;});
+    if(wrong) return 0;
+    return chosen.length/item.a.length;
   }
 
-  $("grade").addEventListener("click",function(){
-    var unanswered=[];
-    lvl.questions.forEach(function(item,qi){
-      var isMulti=item.type==="multi";
-      var chosen=selectedIndices(qi,isMulti);
-      if(isMulti ? chosen.length===0 : chosen===null) unanswered.push(qi+1);
-    });
-    if(unanswered.length){alert("Answer every question first — missing: "+unanswered.join(", "));return;}
+  function grade(timeUp){
+    if(graded) return;
+    if(!timeUp){
+      var unanswered=[];
+      paper.forEach(function(p,qi){
+        var isMulti=p.item.type==="multi";
+        var chosen=selectedIndices(qi,isMulti);
+        if(isMulti ? chosen.length===0 : chosen===null) unanswered.push(qi+1);
+      });
+      if(unanswered.length){alert("Answer every question first — missing: "+unanswered.join(", "));return;}
+    }
+    graded=true;
+    stopTimer();
+    setDeadline(0);
 
-    var right=0;
-    var wrongQs=[];
-    lvl.questions.forEach(function(item,qi){
-      var isMulti=item.type==="multi";
+    var right=0, wrongQs=[], partQs=[];
+    paper.forEach(function(p,qi){
+      var item=p.item, isMulti=item.type==="multi";
       var chosen=selectedIndices(qi,isMulti);
-      var correct=isMulti?sameSet(chosen,item.a.slice().sort(function(a,b){return a-b;})):chosen===item.a;
+      var m=marks(item,chosen);
       var qEl=$("q"+qi);
       qEl.classList.add("q--graded");
       var correctSet=isMulti?item.a:[item.a];
-      var chosenSet=isMulti?chosen:[chosen];
+      var chosenSet=isMulti?chosen:(chosen===null?[]:[chosen]);
       Array.prototype.forEach.call(qEl.querySelectorAll(".opt"),function(lab){
         var oi=parseInt(lab.dataset.o,10);
-        if(correctSet.indexOf(oi)!==-1) lab.classList.add("opt--right");
+        // A correct option the learner missed on a partly correct question gets an amber outline.
+        if(correctSet.indexOf(oi)!==-1) lab.classList.add(m>0&&m<1&&chosenSet.indexOf(oi)===-1?"opt--partial":"opt--right");
         else if(chosenSet.indexOf(oi)!==-1) lab.classList.add("opt--wrong");
       });
-      if(correct) right++; else wrongQs.push(qi+1);
+      var why=document.createElement("div");
+      why.className="why";
+      why.innerHTML="<b>Why:</b> "+item.why;
+      qEl.appendChild(why);
+      right+=m;
+      if(m===0) wrongQs.push(qi+1); else if(m<1) partQs.push(qi+1);
     });
+    right=Math.round(right*1000)/1000;
 
-    var total=lvl.questions.length;
     var passed=right>=lvl.passScore;
-    $("score-n").innerHTML=right+" <em>/ "+total+"</em>";
-    $("score-msg").textContent=passed
-      ?"Passed! You scored above the "+lvl.passScore+"/"+total+" threshold — you can now issue your certificate."
-      :"Not yet — you need "+lvl.passScore+"/"+total+" to pass. Review the explanations below and retake when ready.";
-    $("score-missed").innerHTML=wrongQs.length
-      ?"Questions you missed: <b>"+wrongQs.join(", ")+"</b> — scroll down to review the explanations."
-      :"";
+    $("score-n").innerHTML=fmt(right)+" <em>/ "+TOTAL+"</em>";
+    $("score-msg").textContent=(timeUp?"Time is up, so your exam was submitted automatically. ":"")+(passed
+      ?"Passed! You scored above the "+lvl.passScore+"/"+TOTAL+" threshold — you can now issue your certificate."
+      :"Not yet — you need "+lvl.passScore+"/"+TOTAL+" to pass. Review the explanations below and retake when ready.");
+    var missed=[];
+    if(wrongQs.length) missed.push("Questions you missed: <b>"+wrongQs.join(", ")+"</b>");
+    if(partQs.length) missed.push("Partly correct: <b>"+partQs.join(", ")+"</b>");
+    $("score-missed").innerHTML=missed.length?missed.join(" · ")+" — scroll down to review the explanations.":"";
 
+    // Scores sent to the database are whole numbers (rounded down), so partial credit can never
+    // turn a fail into a recorded pass, and existing whole-number database columns keep working.
+    var stored=Math.floor(right);
     if(passed){
       try{
-        sessionStorage.setItem("agenticed_certs:pending:"+levelId,JSON.stringify({score:right,total:total,when:Date.now()}));
+        sessionStorage.setItem("agenticed_certs:pending:"+levelId,JSON.stringify({score:stored,total:TOTAL,when:Date.now()}));
       }catch(e){}
       $("score-next").innerHTML='<a class="btn btn--primary" href="certificate.html?level='+levelId+'">Get your certificate →</a>';
     } else {
@@ -211,7 +335,7 @@
       var rec=getRec()||{best:0,attempts:0};
       rec.attempts++;
       rec.best=Math.max(rec.best,right);
-      rec.total=total;
+      rec.total=TOTAL;
       rec.last=right;
       rec.when=Date.now();
       localStorage.setItem(KEY,JSON.stringify(rec));
@@ -223,7 +347,7 @@
       fetch(cfg.url.replace(/\/$/,"")+"/rest/v1/cert_exam_attempts",{
         method:"POST",
         headers:{apikey:cfg.key,Authorization:"Bearer "+cfg.key,"Content-Type":"application/json",Prefer:"return=minimal"},
-        body:JSON.stringify({level:levelId,score:right,total:total}),
+        body:JSON.stringify({level:levelId,score:stored,total:TOTAL}),
         keepalive:true
       }).catch(function(){});
     }
@@ -232,12 +356,20 @@
     $("score").style.display="block";
     $("grade").style.display="none";
     $("retake").style.display="";
+    $("timer").style.display="none";
     $("progress-bar").style.width="100%";
     $("score").scrollIntoView({behavior:"smooth",block:"center"});
+  }
+  $("grade").addEventListener("click",function(){grade(false);});
+  // A retake goes back to the start screen, so it gets a fresh paper and a fresh timer.
+  $("retake").addEventListener("click",function(){
+    $("exam").hidden=true;
+    $("gate").hidden=false;
+    window.scrollTo({top:0});
   });
-  $("retake").addEventListener("click",render);
 })();
 </script>
+<script src="../site.js?v=20261110"></script>
 <script src="../chatbot/widget/chatbot.js" defer></script>
 </body>
 </html>

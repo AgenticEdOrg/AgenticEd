@@ -17,18 +17,15 @@
     var quiz = readJSON(PREFIX + "quiz:week" + week, {});
     var portfolio = readJSON("agenticed_portfolio", {});
     var visited = localStorage.getItem(PREFIX + "visited:week" + week) === "1";
-    var activity = false;
+    // Set by lesson.js only when the week's activity is completed and saved with its Save button.
+    var activity = localStorage.getItem(PREFIX + "activity:week" + week) === "1";
 
-    for (var i = 0; i < localStorage.length; i += 1) {
-      var key = localStorage.key(i);
-      if (key && key.indexOf(PREFIX + "autosave:week" + week + ".html:") === 0) {
-        activity = true;
-        break;
-      }
-    }
-
-    var quizPassed = Number(quiz.best || 0) >= 4;
-    var artifact = Boolean(portfolio["w" + week] && portfolio["w" + week].done);
+    // Same 70% rule the quiz page uses (5 of 6 questions).
+    var quizTotal = Number(quiz.total || 6);
+    var quizPassed = Number(quiz.best || 0) >= Math.ceil(quizTotal * 0.7);
+    var done = function (key) { return Boolean(portfolio[key] && portfolio[key].done); };
+    // Week 5 has two portfolio artifacts: the agent build (w5) and the capstone policy (w5b).
+    var artifact = week === 5 ? done("w5") && done("w5b") : done("w" + week);
     var checks = [visited, activity, quizPassed, artifact];
 
     return {
@@ -56,7 +53,7 @@
   }
 
   function syncLessonPage() {
-    var match = location.pathname.match(/week([1-6])\.html$/i);
+    var match = location.pathname.match(/week([1-6])(?:\.html)?\/?$/i);
     if (!match) return;
     var week = Number(match[1]);
     markVisited(week);

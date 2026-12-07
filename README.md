@@ -134,7 +134,7 @@ No student accounts required for basic use. Teachers should test tool access fro
 |---|---|
 | Audience | Open to all — classroom-ready for grades 9–12 |
 | Total course length | 6 weeks |
-| Minutes per week | 60–90 min |
+| Minutes per week | 75–90 min (Week 5: 2–3 hours) |
 | Prior AI knowledge required | None |
 | Prior coding knowledge required | None |
 | Tools required | Free, browser-based only |
@@ -159,7 +159,7 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for guidelines.
 
 New weeks, translated versions, and teacher resources are added regularly.
 
-- Website: [agenticed.org](https://agenticed.org)
+- Website: [agenticedacademy.com](https://agenticedacademy.com)
 - Teacher list: [hello@agenticed.org](mailto:hello@agenticed.org)
 - Newsletter: [The Agentic Stack](https://agenticestack.beehiiv.com)
 
@@ -174,7 +174,7 @@ You are free to:
 - Adapt and remix it for your context
 - Share it with other teachers
 
-**Please credit:** *AgenticEd · agenticed.org*
+**Please credit:** *AgenticEd · agenticedacademy.com*
 
 ---
 
