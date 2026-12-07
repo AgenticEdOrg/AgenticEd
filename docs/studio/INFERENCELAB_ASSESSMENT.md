@@ -97,9 +97,10 @@ change. Independent scientific review cannot be self-certified, so tasks stay
 | IL-D09 | Caps: 500 requests, 4,096 tokens per request (prompt plus output), 200,000 simulated events per policy. | Keeps the browser responsive |
 | IL-D10 | Random numbers: a small seeded generator (mulberry32) in the repository; not for security. | Same seed gives the same workload; no dependency |
 | IL-D11 | Local saves use `agenticed:studio:inferencelab:` keys, only when the user presses Save. | Reserved namespace; Academy keys untouched |
+| IL-D12 | Playwright `globalTimeout` raised from 180 s to 600 s; still one worker; per-test 30 s limit unchanged. Added 2026-12-07 after merging ConceptLab. | The merged suite (78 tests) needs about 4-5 minutes; no test is skipped or loosened |
 
 Open for the maintainer: name a scientific reviewer and an operational owner;
-confirm or replace IL-D01 to IL-D11; decide when to run `prepare:studio`.
+confirm or replace IL-D01 to IL-D12; decide when to run `prepare:studio`.
 
 ## Sources opened on 2026-12-03
 

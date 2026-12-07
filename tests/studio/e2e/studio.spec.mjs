@@ -118,9 +118,13 @@ test('planned labs are truthful and keep navigation back to Academy', async ({ p
   await page.goto('/studio/paper2lab/');
   await expect(page.getByText('Uploads are not enabled yet', { exact: false })).toBeVisible();
   await expect(page.locator('input[type=file]')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'What’s planned' })).toBeVisible();
   await page.getByRole('navigation', { name: 'Studio navigation' }).getByRole('link', { name: 'InferenceLab' }).click();
   await expect(page.locator('h1')).toContainText('InferenceLab');
   await expect(page.getByRole('link', { name: 'Open experiment: GPU memory estimator' })).toBeVisible();
+  // Every InferenceLab topic is available now, so no empty "What's planned" list is shown.
+  await expect(page.getByRole('heading', { name: 'What’s planned' })).toHaveCount(0);
+  await expect(page.getByText('5 experiments available')).toBeVisible();
   await page.getByRole('link', { name: 'Back to Academy' }).click();
   await expect(page).toHaveURL(/\/index.html$/);
 });

@@ -176,7 +176,7 @@ export const labs = [
   { id: 'inferencelab', name: 'InferenceLab', verb: 'Investigate', number: '02',
     description: 'Explore the trade-offs behind inference: memory, precision, latency and how requests share compute.',
     topics: [],
-    status: 'First experiments available' },
+    status: '5 experiments available' },
   { id: 'paper2lab', name: 'Paper2Lab', verb: 'Connect', number: '03',
     description: 'Connect research to understanding: inspect evidence, revisit prerequisites and explore the relevant experiments.',
     topics: ['Source inspection', 'Grounded Q&A', 'Cross-lab research', 'Illustrative notebooks'],

@@ -1,5 +1,28 @@
 # AI Studio implementation tracker
 
+## InferenceLab bug fixes after the merges (2026-12-07)
+
+Local repo updated with AgenticEdOrg main 2bfcea1 (PRs #23 and #24: Academy pages
+and LLM Fundamentals lessons; no Studio files changed, no conflicts).
+A one-off accessibility/layout sweep (320/768/1024 px, light and dark) of the
+InferenceLab routes found no overflow, duplicate IDs or unnamed controls.
+Fixed:
+- The InferenceLab page showed an empty "What's planned" list under "These
+  capabilities are not available yet". The roadmap now appears only when a lab
+  has planned topics. Regression check added to the "planned labs" e2e test.
+- Lab status said "First experiments available"; it now says "5 experiments available".
+- `test:e2e` could not pass on the merged branch: 78 tests need about 4-5 minutes
+  with one worker, but the whole-run limit was 180 s. Raised to 600 s, PROPOSED
+  IL-D12; per-test limit (30 s) and worker count unchanged; documented in
+  TESTING.md and the assessment.
+Not fixed (shared Studio shell, not InferenceLab-specific): browsers request
+/favicon.ico on every Studio page and get a harmless 404, because the Studio
+HTML entries declare no icon.
+
+Checks run 2026-12-07: check:studio passed (116 unit tests; 3 route checks,
+1 skipped as designed); test:baseline 5/5; test:e2e 78/78 in 4.3 minutes;
+git diff --check passed.
+
 ## Merge of main (ConceptLab CL-01 to CL-06) into feature/inferencelab (2026-12-07)
 
 Merged AgenticEdOrg main 2f616bf (PRs #20 to #22) into the InferenceLab branch
