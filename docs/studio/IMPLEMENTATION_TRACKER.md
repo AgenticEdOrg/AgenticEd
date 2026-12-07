@@ -1,5 +1,37 @@
 # AI Studio implementation tracker
 
+## InferenceLab learning aids from mentor feedback on PR #20 (2026-12-07)
+
+The mentor suggested these for ConceptLab on PR #20; the student asked for the
+ones that fit InferenceLab. Optional improvements, not plan requirements.
+- "Why this matters" line on the InferenceLab page and on all five experiments.
+- "Start here" order: the InferenceLab page lists the five experiments as
+  numbered steps, and points ConceptLab learners to Attention. "Where to go next"
+  now also links ConceptLab experiments that point to this one (crossLabLinks).
+- Glossary: 18 plain-English definitions (registry glossary.ts) shown with a new
+  shared `Term` toggletip (keyboard: Enter/Space opens, Escape closes); inside a
+  `TermArea` the definition opens below the paragraph so sentences are not split.
+- Challenge hints now respond to the attempt: the hint appears only after a wrong
+  answer, wrong answers are marked, and a second wrong try suggests changing
+  inputs. The right answer shows a "What you just learned" card.
+- "For reviewers": a collapsed section with experiment version, evidence, review
+  status, the PROPOSED decision IDs and test files. Assumptions and units stay
+  visible, because the InferenceLab plan's journey includes "inspect assumptions".
+- Each challenge now marks its correct answer, and
+  tests/studio/unit/challenges.test.mts checks it against the real calculation.
+  The batching answer (continuous has the lowest p95 with default inputs:
+  about 2.35 s vs 4.02 s static and 4.21 s dynamic, simulated) was previously
+  "run it and check"; it is now stated and tested.
+Not done (ConceptLab only): plain-English Attention intro, custom Embeddings sentences.
+
+Checks run 2026-12-07: check:studio passed (122 unit tests incl. 6 new challenge
+and glossary tests; 3 route checks, 1 skipped as designed); test:baseline 5/5;
+test:e2e 80/80 in 4.1 minutes; git diff --check passed. Accessibility/layout
+sweep of InferenceLab routes at 320/768/1024 px, light and dark: no overflow,
+duplicate IDs or unnamed controls. Main bundle 145.92 kB gzip. Problems found on
+the way: an open definition split its sentence (fixed with TermArea); a test
+type error in challenges.test.mts (fixed).
+
 ## InferenceLab bug fixes after the merges (2026-12-07)
 
 Local repo updated with AgenticEdOrg main 2bfcea1 (PRs #23 and #24: Academy pages

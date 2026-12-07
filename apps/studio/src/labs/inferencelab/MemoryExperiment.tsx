@@ -3,7 +3,7 @@ import { estimateMemory, memoryLimits, MemoryInputSchema, toGB, toGiB, BYTES_PER
 import type { MemoryInput, MemoryResult } from '@agenticed/experiment-core';
 import { memoryExperiment, modelPresets } from '@agenticed/experiment-registry';
 import { DataTable, ScenarioComparison, SelectControl, StackedBar } from '@agenticed/visualization';
-import { count, ExperimentFrame, FieldGrid, toNumber, toNumbers, useTextFields, ValidationMessage } from './ExperimentFrame';
+import { count, ExperimentFrame, FieldGrid, toNumber, toNumbers, useTextFields, ValidationMessage, G } from './ExperimentFrame';
 
 const defaults = memoryExperiment.defaultParameters as MemoryInput;
 const gib = (bytes: number) => `${toGiB(bytes).toFixed(3)} GiB`;
@@ -27,10 +27,11 @@ export default function MemoryExperiment() {
   return <ExperimentFrame experiment={memoryExperiment} scenario={{ schema: MemoryInputSchema, current: parsed.success ? parsed.data : null,
     summary: () => result ? rowsOf(result).map(([name, bytes]) => [name, `${bytes} bytes (${gib(bytes)})`] as const) : [],
     apply: p => { merge(p); return null; } }} eyebrow="GPU MEMORY · BEGINNER · BROWSER CALCULATION" title={<>GPU memory <em>estimator.</em></>}
-    lead="A model needs room for its weights (the numbers it learned) and its KV cache (saved notes about the text so far). See how much."
-    challenge={{ question: 'What if you double the number of active requests?', hint: 'Weights are shared by every request. Is the KV cache shared too?', answers: [
-      { label: 'Only the KV cache doubles', feedback: 'Yes. Every request needs its own cache, while all requests use the same weights.' },
-      { label: 'Everything doubles', feedback: 'Not quite. The weights are stored once, so only the KV cache doubles.' }] }}>
+    lead={<>A model needs room for its <G k="weights">weights</G> (the numbers it learned) and its <G k="kv-cache">KV cache</G> (saved notes about the text so far). See how much, in both <G k="gib">GB and GiB</G>.</>}
+    why="GPU memory limits which models a machine can hold and how many requests it can serve at the same time."
+    challenge={{ question: 'What if you double the number of active requests?', hint: 'Weights are shared by every request. Is the KV cache shared too?', learned: 'Weights are stored once and shared by every request. The KV cache grows with every request and every cached token.', answers: [
+      { label: 'Only the KV cache doubles', correct: true, feedback: 'Yes. Every request needs its own cache, while all requests use the same weights.' },
+      { label: 'Everything doubles', correct: false, feedback: 'Not quite. The weights are stored once, so only the KV cache doubles.' }] }}>
     <div className="experiment-layout wide-controls">
       <section className="panel" aria-labelledby="controls-title"><span className="step-label">CHANGE</span><h2 id="controls-title">Model and workload</h2>
         <SelectControl label="Model preset" value={presetId} options={modelPresets.map(item => ({ value: item.id, label: item.name }))}

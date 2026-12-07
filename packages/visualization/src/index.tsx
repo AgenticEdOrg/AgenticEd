@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { createContext, useContext, useId, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import type { Evidence, Reference } from '@agenticed/experiment-core';
 
@@ -102,6 +102,32 @@ export function ScenarioFiles({ fileName, storageKey, maxBytes, getFile, onLoad,
       <input id={inputId} type="file" accept=".json,application/json" onChange={event => { void importFile(event.target.files?.[0]); event.target.value = ''; }} /></div>
     <p className={message?.error ? 'scenario-message error' : 'scenario-message'} role="status" data-testid="scenario-message">{message?.text ?? 'Files hold inputs only. Results are always recalculated, never read from a file.'}</p>
   </div>;
+}
+
+/**
+ * Glossary toggletip: the term is a button; pressing it shows the definition just below.
+ * Works with mouse, touch and keyboard (Enter/Space to open, Escape to close) and never covers other text.
+ */
+type OpenTerm = { id: string; definition: string } | null;
+const TermContext = createContext<{ open: OpenTerm; setOpen: (term: OpenTerm) => void; boxId: string } | null>(null);
+
+/** Shows the open definition of any Term inside it below the whole block, so sentences are never split. */
+export function TermArea({ children }: { children: ReactNode }) {
+  const boxId = useId();
+  const [open, setOpen] = useState<OpenTerm>(null);
+  return <TermContext.Provider value={{ open, setOpen, boxId }}>{children}
+    {open && <p id={boxId} className="term-definition" role="note">{open.definition}</p>}</TermContext.Provider>;
+}
+
+export function Term({ children, definition }: { children: ReactNode; definition: string }) {
+  const id = useId();
+  const area = useContext(TermContext);
+  const [localOpen, setLocalOpen] = useState(false);
+  const open = area ? area.open?.id === id : localOpen;
+  const toggle = (next: boolean) => area ? area.setOpen(next ? { id, definition } : null) : setLocalOpen(next);
+  return <span className="term"><button type="button" className="term-button" aria-expanded={open} aria-controls={area ? (open ? area.boxId : undefined) : id}
+    onClick={() => toggle(!open)} onKeyDown={event => { if (event.key === 'Escape' && open) toggle(false); }}>{children}<span className="sr-only"> (definition)</span></button>
+    {!area && <span id={id} className="term-definition" role="note" hidden={!open}>{definition}</span>}</span>;
 }
 
 /** Line chart drawn with SVG. Decorative only: callers must also give a table with the same numbers. */

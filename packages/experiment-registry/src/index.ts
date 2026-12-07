@@ -6,6 +6,7 @@ import { MemoryInputSchema, MemoryResultSchema, estimateMemory, PagingInputSchem
   BatchingInputSchema, BatchingResultSchema, runBatching } from '@agenticed/experiment-core';
 import { memoryExperiment, pagingExperiment, quantizationExperiment, prefillExperiment, batchingExperiment } from './inferencelab.ts';
 export * from './inferencelab.ts';
+export * from './glossary.ts';
 
 export const softmaxExperiment = ExperimentDefinitionSchema.parse({
   id: 'scores-to-probabilities', version: '1.0.0', lab: 'conceptlab',

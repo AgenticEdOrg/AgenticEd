@@ -95,6 +95,12 @@ requests. Every policy keeps arrived = completed + dropped + queued + running.
 Engine without Zod in batching-engine.ts runs in a Web Worker; runBatching()
 validates and runs all three for tests. Evidence: simulated.
 
+## Glossary (shared)
+
+`glossary` in packages/experiment-registry/src/glossary.ts holds short plain-English
+definitions (definitions only, no figures needing citations). Pages show them with
+the `Term` toggletip; inside a `TermArea` the definition opens below the block.
+
 ## Scenario files (shared, InferenceLab)
 
 `createScenario` / `parseScenario` in packages/experiment-core/src/scenario.ts.

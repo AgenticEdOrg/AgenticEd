@@ -201,3 +201,41 @@ test('catalog: lab filter and search find every InferenceLab experiment', async 
   await page.getByRole('group', { name: 'Filter by lab' }).getByRole('button', { name: 'ConceptLab' }).click();
   await expect(cards).toHaveCount(5);
 });
+
+test('learning aids: why line, hints after a wrong try, learned card, glossary keyboard toggletip, reviewer details and start order', async ({ page }) => {
+  await page.goto('/studio/inferencelab/');
+  await expect(page.getByTestId('lab-why')).toContainText('Why this matters');
+  await expect(page.locator('.lab-path > li').first()).toContainText('Step 1 · Start here');
+  await expect(page.locator('.lab-path > li').first().getByRole('link', { name: 'Open experiment: GPU memory estimator' })).toBeVisible();
+  await expect(page.locator('.lab-path > li')).toHaveCount(5);
+
+  await page.goto('/studio/inferencelab/gpu-memory/');
+  await expect(page.getByTestId('why-line')).toContainText('Why this matters');
+  const feedback = page.getByTestId('challenge-feedback');
+  await expect(feedback).not.toContainText('Hint');
+  await page.getByRole('button', { name: 'Everything doubles' }).click();
+  await expect(feedback).toContainText('Not quite');
+  await expect(feedback).toContainText('Hint: Weights are shared by every request');
+  await expect(feedback).toContainText('Try another answer.');
+  await expect(feedback.getByRole('heading', { name: 'What you just learned' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Only the KV cache doubles' }).click();
+  await expect(feedback.getByRole('heading', { name: 'What you just learned' })).toBeVisible();
+  await expect(feedback).toContainText('Found after 1 wrong guess');
+  await expect(feedback).not.toContainText('Hint');
+
+  const term = page.getByRole('button', { name: 'KV cache (definition)' });
+  await expect(term).toHaveAttribute('aria-expanded', 'false');
+  await term.focus();
+  await page.keyboard.press('Enter');
+  await expect(term).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('note').filter({ hasText: 'Saved keys and values' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('note').filter({ hasText: 'Saved keys and values' })).toBeHidden();
+
+  await expect(page.getByText('IL-D01 (model presets)')).toBeHidden();
+  await page.getByText('For reviewers').click();
+  await expect(page.getByText('IL-D01 (model presets)', { exact: false })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Assumptions & limits' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Where to go next' }).getByRole('link', { name: 'Attention, step by step' })).toBeVisible();
+  expect(await noOverflow(page)).toBe(true);
+});

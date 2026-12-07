@@ -12,6 +12,13 @@ packages/visualization. This folder only holds pages.
 - PrefillDecodeExperiment.tsx: IL-04 prefill/decode work and roofline.
 - BatchingExperiment.tsx + batching.worker.ts: IL-05 batching simulation in a Web Worker (Run/Cancel).
 
+ExperimentFrame also gives every page a "Why this matters" line, glossary terms
+(`G` wraps the shared `Term`/`TermArea` from packages/visualization, with
+definitions in packages/experiment-registry/src/glossary.ts), challenge hints that
+appear after a wrong answer, a "What you just learned" card after the right one,
+and a collapsed "For reviewers" section. Each challenge's correct answer is checked
+against the real calculation in tests/studio/unit/challenges.test.mts.
+
 ExperimentFrame also shows the shared scenario panel (export, save in this
 browser, import) and "Where to go next" links for every page.
 

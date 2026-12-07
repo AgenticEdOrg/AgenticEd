@@ -3,7 +3,7 @@ import { modelPrefillDecode, prefillLimits, PrefillInputSchema } from '@agentice
 import type { PrefillInput, PrefillResult, StageWork } from '@agenticed/experiment-core';
 import { modelPresets, prefillExperiment } from '@agenticed/experiment-registry';
 import { DataTable, RooflineChart, ScenarioComparison, SelectControl, StackedBar } from '@agenticed/visualization';
-import { ExperimentFrame, FieldGrid, toNumbers, useTextFields, ValidationMessage } from './ExperimentFrame';
+import { ExperimentFrame, FieldGrid, toNumbers, useTextFields, ValidationMessage, G } from './ExperimentFrame';
 
 const defaults = prefillExperiment.defaultParameters as PrefillInput;
 const sci = (v: number) => v.toExponential(3);
@@ -23,10 +23,11 @@ export default function PrefillDecodeExperiment() {
   const ideal = parsed.success && parsed.data.computeEfficiency === 1 && parsed.data.bandwidthEfficiency === 1 && parsed.data.prefillOverheadSeconds === 0 && parsed.data.stepOverheadSeconds === 0;
   return <ExperimentFrame experiment={prefillExperiment} scenario={{ schema: PrefillInputSchema, current: parsed.success ? parsed.data : null,
     summary: () => result ? summary(result) : [], apply: p => { merge(p); return null; } }} eyebrow="PREFILL & DECODE · INTERMEDIATE · ANALYTIC MODEL" title={<>Prefill <em>and decode.</em></>}
-    lead="Reading the prompt (prefill) does lots of math on many tokens at once. Writing each new token (decode) re-reads all the weights for very little math. Different limits apply."
-    challenge={{ question: 'You double the memory bandwidth. Which time improves most?', hint: 'Look at which stage is bandwidth-bound.', answers: [
-      { label: 'Time per output token', feedback: 'Yes. Decode steps are usually limited by moving bytes, so more bandwidth helps them most. Try it below.' },
-      { label: 'Time to first token', feedback: 'Not usually. Long prompts make prefill compute-bound, so bandwidth matters less there. Try it below.' }] }}>
+    lead={<>Reading the prompt (<G k="prefill">prefill</G>) does lots of math on many tokens at once. Writing each new token (<G k="decode">decode</G>) re-reads all the weights for very little math. Different limits apply, as the <G k="roofline">roofline</G> shows.</>}
+    why={<>It explains why the first token can take a while (<G k="ttft">time to first token</G>) while later tokens stream steadily, and which hardware limit matters for each.</>}
+    challenge={{ question: 'You double the memory bandwidth. Which time improves most?', hint: <>Look at the “Limited by” column. Which stage has low <G k="arithmetic-intensity">arithmetic intensity</G>?</>, learned: 'With these inputs, prefill on the prompt is limited by compute and each decode step is limited by memory bandwidth, so extra bandwidth mostly speeds up decode.', answers: [
+      { label: 'Time per output token', correct: true, feedback: 'Yes. Decode steps are limited by moving bytes here, so more bandwidth helps them most. Try it below.' },
+      { label: 'Time to first token', correct: false, feedback: 'Not with these inputs. The long prompt makes prefill compute-bound, so bandwidth matters less there. Try it below.' }] }}>
     <div className="experiment-layout wide-controls">
       <section className="panel" aria-labelledby="controls-title"><span className="step-label">CHANGE</span><h2 id="controls-title">Model, workload, hardware</h2>
         <SelectControl label="Model shape preset" value="" onChange={id => { const preset = modelPresets.find(item => item.id === id); if (preset) merge({ parameterCount: preset.shape.parameterCount, layers: preset.shape.layers, kvHeads: preset.shape.kvHeads, headDim: preset.shape.headDim }); }}

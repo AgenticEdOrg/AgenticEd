@@ -4,7 +4,7 @@ import type { BatchingInput } from '@agenticed/experiment-core';
 import type { BatchPolicyResult, Stats } from '@agenticed/experiment-core/batching-engine';
 import { batchingExperiment } from '@agenticed/experiment-registry';
 import { BarList, DataTable, LineChart, SelectControl } from '@agenticed/visualization';
-import { count, ExperimentFrame, FieldGrid, toNumbers, useTextFields, ValidationMessage } from './ExperimentFrame';
+import { count, ExperimentFrame, FieldGrid, toNumbers, useTextFields, ValidationMessage, G } from './ExperimentFrame';
 import type { WorkerReply, WorkerRequest } from './batching.worker';
 
 const defaults = batchingExperiment.defaultParameters as BatchingInput;
@@ -64,11 +64,12 @@ export default function BatchingExperiment() {
   return <ExperimentFrame experiment={batchingExperiment} scenario={{ schema: BatchingInputSchema, current: parsed.success ? parsed.data : null,
     summary: () => results && !stale ? results.data.map(r => [`${r.policy}: completed / p95 latency`, `${r.completed} / ${stat(r.latency, 'p95')}`] as const) : [],
     apply: ({ requests, ...p }) => { if (requests) return 'This file has a fixed request list. This page only shows seeded workloads, so it was not loaded.'; merge(p); return null; } }} eyebrow="BATCHING · ADVANCED · SIMULATION" title={<>Batching <em>and queues.</em></>}
-    lead="The same seeded stream of requests goes through three schedulers. Watch who waits, who finishes, and who is dropped."
-    challenge={{ question: 'With the default inputs, which scheduler has the lowest 95th-percentile latency?', hint: 'Think about a short request stuck behind a long one in the same batch.', answers: [
-      { label: 'Continuous', feedback: 'Run it and check. In continuous batching a finished request leaves at once and a queued one joins, so short requests do not wait for long ones.' },
-      { label: 'Static', feedback: 'Run it and check. Static batching waits to fill a batch and holds every slot until the longest request in it is done.' },
-      { label: 'Dynamic', feedback: 'Run it and check. Dynamic batching stops waiting after a timeout, but still holds slots until the whole batch is done.' }] }}>
+    lead={<>The same seeded stream of requests goes through three schedulers that form a <G k="batch">batch</G> in different ways. Watch who waits, who finishes, and who is dropped.</>}
+    why={<>How a server groups requests decides how long people wait (<G k="p95">p95 latency</G>) and how much work it finishes per second (<G k="throughput">throughput</G>).</>}
+    challenge={{ question: 'With the default inputs, which scheduler has the lowest 95th-percentile latency?', hint: 'Think about a short request stuck behind a long one in the same batch. Then check the p95 column below.', learned: 'Continuous batching lets finished requests leave and queued ones join at every step, so short requests are not held back by long ones. Here that gives the lowest p95 latency.', answers: [
+      { label: 'Continuous', correct: true, feedback: 'Yes. With the default inputs, continuous batching has the lowest p95 latency in the table below: a finished request leaves at once and a queued one joins.' },
+      { label: 'Static', correct: false, feedback: 'Not with the default inputs. Static batching waits to fill a batch and holds every slot until the longest request in it is done. Compare the p95 column.' },
+      { label: 'Dynamic', correct: false, feedback: 'Not with the default inputs. Dynamic batching stops waiting after a timeout, but still holds slots until the whole batch is done. Compare the p95 column.' }] }}>
     <div className="experiment-layout wide-controls">
       <section className="panel" aria-labelledby="controls-title"><span className="step-label">CHANGE</span><h2 id="controls-title">Workload, scheduler, costs</h2>
         <h3>Workload (seeded, illustrative)</h3>

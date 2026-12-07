@@ -3,7 +3,7 @@ import { advancePaging, createPagingState, headComparison, pagingLimits, pagingT
 import type { PagingInput, PagingState } from '@agenticed/experiment-core';
 import { pagingExperiment } from '@agenticed/experiment-registry';
 import { DataTable, LineChart, SelectControl } from '@agenticed/visualization';
-import { count, ExperimentFrame, FieldGrid, toNumbers, useTextFields, ValidationMessage } from './ExperimentFrame';
+import { count, ExperimentFrame, FieldGrid, toNumbers, useTextFields, ValidationMessage, G } from './ExperimentFrame';
 
 const defaults = pagingExperiment.defaultParameters as PagingInput;
 const workloadFields = [{ key: 'seed', label: 'Seed' }, { key: 'requestCount', label: 'Requests' }, { key: 'maxPromptTokens', label: 'Longest prompt' }, { key: 'maxOutputTokens', label: 'Longest output' }, { key: 'arrivalSpread', label: 'Arrivals spread over' }] as const;
@@ -40,10 +40,11 @@ export default function PagingExperiment() {
   const heads = parsed.success && totals ? headComparison(parsed.data, totals.logicalTokens) : [];
   return <ExperimentFrame experiment={pagingExperiment} scenario={{ schema: PagingInputSchema, current: parsed.success ? parsed.data : null,
     apply: ({ requests, ...p }) => { if (requests) return 'This file has a fixed request list. This page only shows seeded workloads, so it was not loaded.'; merge(p); return null; } }} eyebrow="KV CACHE · INTERMEDIATE · SEEDED SIMULATION" title={<>KV cache growth <em>and paging.</em></>}
-    lead="Each request saves notes (its KV cache) for every token. Memory is handed out in fixed-size blocks, like pages in a notebook. Step through and watch."
-    challenge={{ question: 'A request has 17 tokens and blocks hold 16. How many token slots does it take?', hint: 'A block cannot be shared between requests.', answers: [
-      { label: '17 slots', feedback: 'Not quite. The 17th token needs a whole new block, so 32 slots are taken and 15 stay unused.' },
-      { label: '32 slots', feedback: 'Yes. Two blocks of 16. The 15 empty slots in the second block are unused capacity (internal fragmentation).' }] }}>
+    lead={<>Each request saves notes (its <G k="kv-cache">KV cache</G>) for every <G k="token">token</G>. Memory is handed out in fixed-size <G k="block">blocks</G>, like pages in a notebook. Step through and watch.</>}
+    why={<>Memory that is handed out but not used (<G k="fragmentation">fragmentation</G>) means fewer requests fit at once. Paging keeps that waste to part of one block per request.</>}
+    challenge={{ question: 'A request has 17 tokens and blocks hold 16. How many token slots does it take?', hint: 'A block cannot be shared between requests, and a request only gets whole blocks.', learned: 'Memory comes in whole blocks, so a request’s last block is often partly empty. Smaller blocks waste less but need more bookkeeping.', answers: [
+      { label: '17 slots', correct: false, feedback: 'Not quite. The 17th token needs a whole new block, so 32 slots are taken and 15 stay unused.' },
+      { label: '32 slots', correct: true, feedback: 'Yes. Two blocks of 16. The 15 empty slots in the second block are unused capacity (internal fragmentation).' }] }}>
     <div className="experiment-layout wide-controls">
       <section className="panel" aria-labelledby="controls-title"><span className="step-label">CHANGE</span><h2 id="controls-title">Workload and pool</h2>
         <FieldGrid fields={fields} set={set} items={workloadFields} limits={pagingLimits} />

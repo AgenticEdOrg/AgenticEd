@@ -3,7 +3,7 @@ import { parseValueList, quantize, QuantizationInputSchema, quantizationLimits }
 import type { FormatResult } from '@agenticed/experiment-core';
 import { quantizationExperiment, quantizationPresets } from '@agenticed/experiment-registry';
 import { BarList, DataTable, NumberControl, SelectControl } from '@agenticed/visualization';
-import { count, ExperimentFrame, toNumber, ValidationMessage } from './ExperimentFrame';
+import { count, ExperimentFrame, toNumber, ValidationMessage, G } from './ExperimentFrame';
 
 const defaultText: string = quantizationPresets[0].values;
 const show = (value: number | null) => value === null ? 'overflow' : value === 0 ? '0' : Math.abs(value) >= 1e6 || Math.abs(value) < 1e-4 ? value.toExponential(6) : String(Number(value.toPrecision(10)));
@@ -22,10 +22,11 @@ export default function QuantizationExperiment() {
   const issues = values === null ? [{ path: ['values'], message: 'Use numbers separated by commas or spaces.' }] : parsed.error?.issues ?? [];
   return <ExperimentFrame experiment={quantizationExperiment} scenario={{ schema: QuantizationInputSchema, current: parsed.success ? parsed.data : null,
     apply: p => { setText(p.values.join(', ')); setClipOn(p.clipThreshold !== null); if (p.clipThreshold !== null) setClip(String(p.clipThreshold)); return null; } }} eyebrow="QUANTIZATION · INTERMEDIATE · BROWSER CALCULATION" title={<>Quantization <em>and number formats.</em></>}
-    lead="Fewer bits save memory but round numbers more coarsely. Type some numbers and see exactly what each format stores."
-    challenge={{ question: 'Add one large outlier to small weights. What happens to the small values in INT8?', hint: 'One scale is shared by the whole vector.', answers: [
-      { label: 'They get less precise', feedback: 'Yes. The outlier stretches the range, so each integer step gets bigger and small values round more coarsely. Try the "One large outlier" preset.' },
-      { label: 'Nothing changes', feedback: 'Try the "One large outlier" preset. The shared scale grows, so small values lose precision.' }] }}>
+    lead={<><G k="quantization">Quantization</G>: fewer bits save memory but round numbers more coarsely. Type some numbers and see exactly what each format stores, from FP32 to <G k="float-16">FP16 and BF16</G> to INT8 and INT4.</>}
+    why="Fewer bits per weight let a larger model fit in the same memory. The price is rounding error, and this page shows exactly how much."
+    challenge={{ question: 'Add one large outlier to small weights. What happens to the small values in INT8?', hint: <>One <G k="scale">scale</G> is shared by the whole vector. What does a large value do to it?</>, learned: 'Integer formats share one scale across the vector, so a single large value makes every rounding step coarser for all the other values.', answers: [
+      { label: 'They get less precise', correct: true, feedback: 'Yes. The outlier stretches the range, so each integer step gets bigger and small values round more coarsely. Try the "One large outlier" preset.' },
+      { label: 'Nothing changes', correct: false, feedback: 'Not quite. The shared scale grows with the outlier, so small values lose precision. Try the "One large outlier" preset.' }] }}>
     <div className="experiment-layout wide-controls">
       <section className="panel" aria-labelledby="controls-title"><span className="step-label">CHANGE</span><h2 id="controls-title">Your numbers</h2>
         <label className="text-label" htmlFor={id}>Values (up to {quantizationLimits.maxValues}, separated by commas)</label>
