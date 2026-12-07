@@ -146,3 +146,16 @@ export function headComparison(input: Pick<PagingInput, 'layers' | 'attentionHea
     name, kvHeads, bytes: kvBytes({ layers: input.layers, kvHeads, headDim: input.headDim, cachedTokens: tokens, bytesPerElement: input.bytesPerElement })
   }));
 }
+
+const count = z.number().int().min(0);
+/** Result contract for one paging step: every block is owned at most once and never beyond the pool. */
+export const PagingStateSchema = z.object({
+  step: count, blockSize: z.number().int().min(1), capacityBlocks: count, reservedBlocks: count, done: z.boolean(), capped: z.boolean(),
+  requests: z.array(z.object({
+    id: z.string(), status: z.enum(['not arrived', 'waiting', 'running', 'finished', 'rejected']), tokens: count,
+    blocks: z.array(count), finishedStep: count.nullable(), released: z.boolean()
+  }))
+}).refine(state => {
+  const owned = state.requests.flatMap(request => request.blocks);
+  return new Set(owned).size === owned.length && owned.every(block => block < state.capacityBlocks);
+}, 'Blocks must be owned at most once and lie inside the pool.');

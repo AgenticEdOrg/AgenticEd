@@ -189,7 +189,7 @@ test('scenarios: save only on request, load, export, import, refuse bad files, k
 test('catalog: lab filter and search find every InferenceLab experiment', async ({ page }) => {
   await page.goto('/studio/');
   const cards = page.locator('.catalog .experiment-card');
-  await expect(cards).toHaveCount(6);
+  await expect(cards).toHaveCount(10); // 5 ConceptLab + 5 InferenceLab
   await page.getByRole('group', { name: 'Filter by lab' }).getByRole('button', { name: 'InferenceLab' }).click();
   await expect(cards).toHaveCount(5);
   await page.getByRole('searchbox', { name: 'Search experiments' }).fill('batching');
@@ -197,5 +197,7 @@ test('catalog: lab filter and search find every InferenceLab experiment', async 
   await page.getByRole('group', { name: 'Filter by lab' }).getByRole('button', { name: 'ConceptLab' }).click();
   await expect(page.getByText('No matching experiment yet')).toBeVisible();
   await page.getByRole('button', { name: 'Clear search' }).click();
-  await expect(cards).toHaveCount(6);
+  await expect(cards).toHaveCount(10);
+  await page.getByRole('group', { name: 'Filter by lab' }).getByRole('button', { name: 'ConceptLab' }).click();
+  await expect(cards).toHaveCount(5);
 });

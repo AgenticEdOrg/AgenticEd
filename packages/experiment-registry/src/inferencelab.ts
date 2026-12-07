@@ -1,4 +1,5 @@
-import { ExperimentDefinitionSchema, MemoryInputSchema, MemoryResultSchema, memoryLimits, PagingInputSchema, pagingLimits, QuantizationInputSchema, quantizationLimits, PrefillInputSchema, prefillLimits, BatchingInputSchema, batchingLimits, z } from '@agenticed/experiment-core';
+import { ExperimentDefinitionSchema, MemoryInputSchema, MemoryResultSchema, memoryLimits, PagingInputSchema, pagingLimits, QuantizationInputSchema, quantizationLimits, PrefillInputSchema, prefillLimits, BatchingInputSchema, batchingLimits, z,
+  PagingStateSchema, QuantizationResultSchema, PrefillResultSchema, BatchingResultSchema } from '@agenticed/experiment-core';
 import type { MemoryInput } from '@agenticed/experiment-core';
 
 /** Model shapes copied from the publisher. Workload numbers never come from a preset. */
@@ -55,7 +56,7 @@ export const pagingExperiment = ExperimentDefinitionSchema.parse({
   difficulty: 'intermediate', conceptIds: ['kv-cache', 'paged-allocation', 'grouped-query-attention'], prerequisiteIds: ['gpu-memory'],
   learningObjectives: ['Explain why blocks leave unused space inside them.', 'Compare logical, allocated and free memory as requests change.', 'Compare cache size under MHA, GQA and MQA.'],
   executionType: 'browser', evidenceType: 'simulated', visualizationType: 'allocation-timeline',
-  parameterSchema: z.toJSONSchema(PagingInputSchema), resultSchema: { type: 'object', properties: { step: { type: 'integer' }, requests: { type: 'array' } } },
+  parameterSchema: z.toJSONSchema(PagingInputSchema), resultSchema: z.toJSONSchema(PagingStateSchema, { unrepresentable: 'any' }),
   defaultParameters: { seed: 42, requestCount: 6, maxPromptTokens: 64, maxOutputTokens: 48, arrivalSpread: 20, blockSize: 16, capacityBlocks: 48,
     layers: 32, attentionHeads: 32, gqaKvHeads: 8, headDim: 128, bytesPerElement: 2 },
   limits: { parameters: pagingLimits },
@@ -85,7 +86,7 @@ export const quantizationExperiment = ExperimentDefinitionSchema.parse({
   difficulty: 'intermediate', conceptIds: ['quantization', 'precision', 'number-formats'], prerequisiteIds: ['gpu-memory'],
   learningObjectives: ['Explain why FP16 and BF16 use the same bytes but round differently.', 'Calculate an INT8 scale and reconstruct values from codes.', 'Explain why one outlier hurts integer precision for every other value.'],
   executionType: 'browser', evidenceType: 'illustrative', visualizationType: 'error-bars',
-  parameterSchema: z.toJSONSchema(QuantizationInputSchema), resultSchema: { type: 'array', items: { type: 'object' } },
+  parameterSchema: z.toJSONSchema(QuantizationInputSchema), resultSchema: z.toJSONSchema(QuantizationResultSchema, { unrepresentable: 'any' }),
   defaultParameters: { values: [0.12, -0.53, 0.08, 0.91, -0.27, 0.004, -0.66, 0.35], clipThreshold: null },
   limits: { parameters: { values: { minimum: -quantizationLimits.maxMagnitude, maximum: quantizationLimits.maxMagnitude, unit: `up to ${quantizationLimits.maxValues} numbers` } } },
   units: 'Values are dimensionless. Sizes are bytes. Errors are absolute differences in the same units as the input.',
@@ -109,7 +110,7 @@ export const prefillExperiment = ExperimentDefinitionSchema.parse({
   difficulty: 'intermediate', conceptIds: ['prefill-decode', 'arithmetic-intensity', 'roofline'], prerequisiteIds: ['gpu-memory'],
   learningObjectives: ['Calculate FLOPs and bytes moved for prefill and for one decode step.', 'Use arithmetic intensity to tell compute-bound from bandwidth-bound work.', 'Explain why time to first token and time per output token respond to different hardware limits.'],
   executionType: 'browser', evidenceType: 'illustrative', visualizationType: 'roofline',
-  parameterSchema: z.toJSONSchema(PrefillInputSchema), resultSchema: { type: 'object', properties: { prefill: { type: 'object' }, decode: { type: 'object' }, ttftSeconds: { type: 'number' } } },
+  parameterSchema: z.toJSONSchema(PrefillInputSchema), resultSchema: z.toJSONSchema(PrefillResultSchema, { unrepresentable: 'any' }),
   defaultParameters: { parameterCount: 8_000_000_000, weightBits: 16, layers: 32, kvHeads: 8, headDim: 128, cacheBytesPerElement: 2,
     promptTokens: 1024, outputTokens: 256, batchSize: 1, peakFlops: 1e14, bandwidth: 1e12, computeEfficiency: 1, bandwidthEfficiency: 1,
     prefillOverheadSeconds: 0, stepOverheadSeconds: 0 },
@@ -134,7 +135,7 @@ export const batchingExperiment = ExperimentDefinitionSchema.parse({
   difficulty: 'advanced', conceptIds: ['batching', 'scheduling', 'queueing'], prerequisiteIds: ['prefill-decode'],
   learningObjectives: ['Describe how static, dynamic and continuous batching decide when to start work.', 'Read latency percentiles and throughput from a simulation, including dropped and unfinished work.', 'Explain why the same seed must give the same run.'],
   executionType: 'browser', evidenceType: 'simulated', visualizationType: 'schedule-timeline',
-  parameterSchema: z.toJSONSchema(BatchingInputSchema), resultSchema: { type: 'array', items: { type: 'object' } },
+  parameterSchema: z.toJSONSchema(BatchingInputSchema), resultSchema: z.toJSONSchema(BatchingResultSchema, { unrepresentable: 'any' }),
   defaultParameters: { seed: 42, requestCount: 200, arrivalRatePerSecond: 4, promptMin: 32, promptMax: 512, outputMin: 16, outputMax: 256, maxRequestTokens: 4096,
     maxBatchSize: 8, batchTimeoutMs: 50, queueCapacity: 100, queueTimeoutMs: 10_000, iterationOverheadMs: 5, prefillMsPerToken: 0.05, decodeMsPerToken: 0.5,
     warmUpMs: 5000, horizonMs: 120_000 },

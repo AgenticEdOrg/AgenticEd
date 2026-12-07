@@ -8,6 +8,7 @@
     "./batching-engine": "./src/batching-engine.ts"
   },
   "dependencies": {
+    "js-tiktoken": "1.0.21",
     "zod": "4.6.7"
   }
 }

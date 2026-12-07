@@ -52,3 +52,19 @@ export function runBatching(input: unknown): BatchPolicyResult[] {
   const p: BatchParams = BatchingInputSchema.parse(input);
   return BATCH_POLICIES.map(policy => { const sim = createBatchSimulation(p, policy); sim.advance(Infinity); return sim.result(); });
 }
+
+const n = z.number().int().min(0);
+const ms = z.number().min(0);
+const StatsSchema = z.object({ count: n, mean: ms, p50: ms, p95: ms, max: ms }).nullable();
+/** Result contract: three policies, each conserving every arrived request. */
+export const BatchingResultSchema = z.array(z.object({
+  policy: z.enum(['static', 'dynamic', 'continuous']), stopReason: z.enum(['complete', 'horizon', 'event limit']), endMs: ms, events: n,
+  submitted: n, completed: n, queued: n, running: n, dropped: n, notReached: n,
+  droppedBy: z.object({ oversized: n, 'queue full': n, timeout: n }),
+  windowMs: ms, completedInWindow: n, requestsPerSecond: z.number().min(0).nullable(), tokensPerSecond: z.number().min(0).nullable(), utilization: z.number().min(0).max(1).nullable(),
+  latency: StatsSchema, timeToFirstToken: StatsSchema, queueWait: StatsSchema,
+  latencyHistogram: z.array(z.object({ fromMs: ms, toMs: ms, count: n })),
+  timeline: z.array(z.tuple([ms, n, n])),
+  requests: z.array(z.object({ id: n }).loose())
+}).refine(r => r.submitted === r.completed + r.dropped + r.queued + r.running, 'Arrived requests must equal completed + dropped + queued + running.')
+  .refine(r => r.dropped === r.droppedBy.oversized + r.droppedBy['queue full'] + r.droppedBy.timeout, 'Drops must add up by reason.')).length(3);

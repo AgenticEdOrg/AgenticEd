@@ -134,3 +134,14 @@ export function parseValueList(text: string): number[] | null {
   const numbers = pieces.map(Number);
   return pieces.length && numbers.every(Number.isFinite) ? numbers : null;
 }
+
+const maybe = z.number().nullable();
+/** Result contract: one entry per format, with bytes that add up. */
+export const QuantizationResultSchema = z.array(z.object({
+  id: z.enum(['fp32', 'fp16', 'bf16', 'int8', 'int4']), name: z.string(), bitsPerValue: z.number().int().positive(),
+  payloadBytes: z.number().min(0), metadataBytes: z.number().min(0), totalBytes: z.number().min(0),
+  stored: z.array(maybe), detail: z.array(z.string()), errors: z.array(maybe),
+  maxAbsError: maybe, meanAbsError: maybe, rmse: maybe,
+  overflowCount: z.number().int().min(0), underflowCount: z.number().int().min(0), clippedCount: z.number().int().min(0),
+  scale: maybe, note: z.string()
+}).refine(format => format.totalBytes === format.payloadBytes + format.metadataBytes, 'Total bytes must equal value bytes plus scale bytes.')).length(5);

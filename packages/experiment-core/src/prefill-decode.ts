@@ -85,3 +85,14 @@ export function modelPrefillDecode(input: unknown): PrefillResult {
     outputTokensPerSecond: p.batchSize * p.outputTokens / totalSeconds
   };
 }
+
+const seconds = z.number().min(0);
+const StageWorkSchema = z.object({ flops: z.number().min(0), bytes: z.number().min(0), computeSeconds: seconds, memorySeconds: seconds, boundSeconds: seconds,
+  intensity: z.number().min(0), bottleneck: z.enum(['compute', 'memory bandwidth', 'balanced']) });
+/** Result contract for the prefill/decode model. All values are modeled, not measured. */
+export const PrefillResultSchema = z.object({
+  machineBalance: z.number().positive(), weightBytes: z.number().min(0),
+  prefill: StageWorkSchema, firstDecodeStep: StageWorkSchema.nullable(), lastDecodeStep: StageWorkSchema.nullable(),
+  decode: z.object({ steps: z.number().int().min(0), flops: z.number().min(0), bytes: z.number().min(0), computeSeconds: seconds, memorySeconds: seconds, boundSeconds: seconds, overheadSeconds: seconds }),
+  ttftSeconds: seconds, decodeSeconds: seconds, meanInterTokenSeconds: seconds.nullable(), totalSeconds: seconds, outputTokensPerSecond: z.number().min(0)
+}).refine(result => Math.abs(result.totalSeconds - (result.ttftSeconds + result.decodeSeconds)) <= 1e-9 * Math.max(1, result.totalSeconds), 'Total time must equal time to first token plus decode time.');

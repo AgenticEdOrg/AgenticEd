@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { softmax, SoftmaxInputSchema, SoftmaxResultSchema, ExperimentDefinitionSchema, MemoryInputSchema, MemoryResultSchema, estimateMemory, advancePaging, createPagingState, quantize, modelPrefillDecode, runBatching } from '@agenticed/experiment-core';
-import { experiments, softmaxExperiment } from '@agenticed/experiment-registry';
+import { softmax, SoftmaxInputSchema, SoftmaxResultSchema, ExperimentDefinitionSchema } from '@agenticed/experiment-core';
+import { experiments, experimentContracts, softmaxExperiment } from '@agenticed/experiment-registry';
 
 const close = (actual: number, expected: number) => assert.ok(Math.abs(actual - expected) < 1e-12, `${actual} != ${expected}`);
 
@@ -49,20 +49,13 @@ test('result schema rejects invalid probabilities and normalization', () => {
 test('registry validates metadata, unique IDs/routes, defaults and input/result contracts', () => {
   assert.equal(new Set(experiments.map(item => item.id)).size, experiments.length);
   assert.equal(new Set(experiments.map(item => item.route)).size, experiments.length);
-  // Every registered experiment must have its own input/result contract here.
-  const contracts: Record<string, (input: unknown) => unknown> = {
-    'scores-to-probabilities': input => SoftmaxResultSchema.parse(softmax(SoftmaxInputSchema.parse(input))),
-    'kv-cache-paging': input => advancePaging(createPagingState(input)),
-    'quantization': input => quantize(input),
-    'prefill-decode': input => modelPrefillDecode(input),
-    'batching': input => runBatching(input),
-    'gpu-memory': input => MemoryResultSchema.parse(estimateMemory(MemoryInputSchema.parse(input)))
-  };
   experiments.forEach(item => {
     ExperimentDefinitionSchema.parse(item);
-    assert.ok(contracts[item.id], `missing contract for ${item.id}`);
-    contracts[item.id](item.defaultParameters);
-    // Results may be objects (properties) or lists (items); either way the shape must be described.
+    const contract = experimentContracts[item.id as keyof typeof experimentContracts];
+    assert.ok(contract, `${item.id} has no runtime contract`);
+    contract.input.parse(item.defaultParameters);
+    contract.result.parse(contract.run(item.defaultParameters));
+    // Results may be objects (properties) or lists (items, used by quantization and batching); either way the shape must be described.
     assert.ok(item.parameterSchema.properties && (item.resultSchema.properties || item.resultSchema.items));
   });
   for (const invalid of [{ ...softmaxExperiment, version: 'latest' }, { ...softmaxExperiment, evidenceType: 'real-ish' },
