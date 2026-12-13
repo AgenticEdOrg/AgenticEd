@@ -91,7 +91,7 @@ After the final block, the model produces a score, called a **logit**, for every
 
 ### Stage 5: The generation loop
 
-One token is selected from the distribution (in this example, `Happy`) and appended to the input. The entire process is then repeated on the extended sequence to select the next token, `' birthday'`, then `','`, then `' Grandma'`. The reply is produced one token at a time until the model selects a special **end-of-sequence token**, or until a length limit is reached.
+One token is selected from the distribution (in this example, `Happy`) and appended to the input. The entire process is then repeated on the extended sequence to select the next token, `' birthday'`, then `','`, then `' Grand'` and `'ma'`; the GPT-2 tokenizer divides " Grandma" into two tokens. The reply is produced one token at a time until the model selects a special **end-of-sequence token**, or until a length limit is reached.
 
 This loop is the reason chat applications display replies incrementally: each token is shown as soon as it has been generated.
 
@@ -105,7 +105,7 @@ This loop is the reason chat applications display replies incrementally: each to
 | 2. Embedding | Each token ID is replaced by a vector. | `' birthday'` → ID 10955 → 768 numbers |
 | 3. Transformer layers | Each token's vector is updated using the preceding tokens. | The final position takes the whole request into account. |
 | 4. Prediction | Every vocabulary token receives a probability. | `Happy` is the most probable first token. |
-| 5. Generation loop | A token is selected and appended, and the process repeats. | `Happy` → `' birthday'` → `','` → … |
+| 5. Generation loop | A token is selected and appended, and the process repeats. | `Happy` → `' birthday'` → `','` → `' Grand'` → `'ma'` → … |
 
 None of the stages consults an external source. The model does not search the internet or verify facts; every token it produces is derived from patterns learned during training. This property is central to the limitations described in the next section.
 
