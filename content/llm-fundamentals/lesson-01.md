@@ -1,48 +1,83 @@
-# Lesson 1: Introduction to LLMs and how they work
+# Lesson 1: Introduction to Large Language Models
 
-## A message for grandma
+## Learning objectives
 
-It's your grandma's birthday tomorrow, and you're not great with words. So you open a chatbot and type:
+By the end of this lesson, you will be able to:
+
+1. Define a large language model in one sentence.
+2. List, in order, the stages by which a prompt becomes a reply: tokenization, embedding, processing by transformer layers, next-token prediction and the generation loop.
+3. Identify tasks to which large language models are well suited, and describe their main limitations.
+
+**Prerequisites.** None.
+**Companion notebook.** `lesson-01.ipynb`
+
+---
+
+## 1.1 What is a large language model?
+
+A **large language model (LLM)** is a neural network, trained on a large body of text, that estimates the probability of each possible next token given the tokens that precede it.
+
+Each part of the name describes one property of the system:
+
+- **Language.** The model takes text as input and produces text as output.
+- **Model.** Its behaviour is learned from examples rather than written as explicit rules. No programmer specifies what a birthday message should contain; the model acquires such patterns from the text on which it is trained.
+- **Large.** The model is trained on a very large collection of text, including books, websites, articles and source code, and it stores what it has learned in a very large number of adjustable values called **parameters**. GPT-2 Small, the model used in this lesson's notebook, has approximately 124 million parameters; current models have billions.
+
+A distinction should be drawn between models and the applications built on them. ChatGPT, Claude and Gemini are assistant applications, each built on one or more LLMs. GPT-2 and Llama are models: their weights have been published, so they can be downloaded and run directly.
+
+## 1.2 Next-token prediction
+
+An LLM performs a single core task: **given a sequence of text, it estimates which token is likely to come next.** A **token** is a unit of text, typically a word, part of a word or a punctuation mark. Tokens are examined in detail in Lesson 2.
+
+The model does not produce one answer. It produces a **probability distribution**: a probability for every token in its vocabulary, with all the probabilities summing to 1. The predictive text feature of a phone keyboard performs a much simpler version of the same task; after "See you", it may suggest "soon" or "tomorrow". An LLM differs in the scale of its training and the length of the context it takes into account. Applied repeatedly, next-token prediction is sufficient to produce an email, a summary or an explanation of a scientific concept.
+
+## 1.3 Worked example: from prompt to reply
+
+This section follows a single prompt through the five stages of the generation process:
 
 > Write a short birthday message for my grandma
 
-A second later, this appears:
+Suppose an assistant returns the following reply:
 
 > Happy birthday, Grandma! Thank you for all the love, the stories and the cookies. I'm so lucky to have you. Have a wonderful day!
 
-It feels like the AI understood you. It seems to know what grandmas are like, what a birthday message should sound like, and how long "short" is. But there's no little person inside the computer thinking about your grandma. What's really going on is a lot of maths, done very quickly, to answer one simple question over and over: *what word comes next?*
+The reply appears to reflect an understanding of grandmothers, birthdays and the meaning of "short". The following stages show how it is in fact produced by repeated next-token prediction.
 
-In this lesson, we'll open the box and see how that works.
+<!-- ANIMATION: <agenticed-llm-how-it-works></agenticed-llm-how-it-works> -->
 
-## What is an LLM?
+**Figure 1.1.** The generation process.
 
-**LLM** stands for **large language model**. Let's take the name one word at a time.
+```
+prompt → tokens → token IDs → embeddings → transformer layers → next-token probabilities → selected token
+                                                                                                 │
+               ▲─────────────────────── the selected token is appended to the input ─────────────┘
+```
 
-- **Language:** it works with text. It reads text in and writes text out.
-- **Model:** it's a program that has learned patterns, rather than one that follows hand-written rules. Nobody typed in "birthday messages should mention cake."
-- **Large:** it has learned from an enormous amount of text (books, websites, articles, code) and is made of billions of adjustable numbers that store what it learned.
+### Stage 1: Tokenization
 
-ChatGPT, Claude, Gemini and Llama are all built on LLMs.
-
-Here's the surprising part. Under the hood, an LLM has one main skill: **given some text, guess what comes next.** You've seen a tiny version of this on your phone. Type "See you" and your keyboard suggests "soon" or "tomorrow". An LLM does the same thing, but it has learned from so much text that its guesses can add up to a whole email, a poem or an explanation of photosynthesis.
-
-## Following one message through the model
-
-Let's go back to our birthday request and watch what happens, step by step.
-
-**1. Cut the text into tokens.** The model can't read letters the way you do. First, your message is cut into small pieces called **tokens**. A token is often a whole word, sometimes part of a word, and sometimes a single character like "!".
-
-Our message becomes 8 tokens:
+A model cannot operate on characters directly. The **tokenizer** first divides the text into tokens. Using the GPT-2 tokenizer, the prompt is divided into 8 tokens:
 
 `Write` · ` a` · ` short` · ` birthday` · ` message` · ` for` · ` my` · ` grandma`
 
-Notice that most tokens include the space in front of the word. And words aren't always kept whole: on its own, without a space in front, "grandma" is split into `grand` + `ma`, and "unbelievably" becomes `un` + `bel` + `ievably`. (These are real splits from the tokenizer used by GPT-4o. Other models cut text slightly differently.)
+Two properties of this division are worth noting. First, most tokens include the space that precedes the word, so `' birthday'` and `'birthday'` are different tokens. Second, words are not always kept whole: without a leading space, "grandma" is divided into `grand` + `ma`. The tokenizer used by GPT-4o divides this prompt in the same way, although different tokenizers do not always agree.
 
-**2. Turn tokens into numbers.** Each token has an ID number, like a page number in a giant dictionary. " birthday" is number 17715 in that tokenizer. Then each ID is swapped for a long list of numbers called an **embedding**, which captures something about the token's meaning. Tokens that mean similar things, like "grandma" and "grandmother", get similar lists. We'll explore this properly in Lesson 2.
+### Stage 2: Token IDs and embeddings
 
-**3. Let the tokens look at each other.** Now the numbers flow through the model's layers, dozens of them, stacked on top of each other. In each layer, every token looks at the other tokens to work out what matters. "Short" pays attention to "message", which tells the model to keep it brief. "Grandma" changes the whole tone: warm, grateful, a little sentimental. This looking-around step is called **attention**, and it's the heart of the design that modern LLMs use, called the **transformer**.
+Each token in the vocabulary has a fixed integer **token ID**. In the GPT-2 tokenizer, `' birthday'` has the ID 10955. The ID only identifies the token; it carries no information about the token's meaning.
 
-**4. Score every possible next token.** At the end, the model gives a score to every token in its vocabulary (tens of thousands of options, or even hundreds of thousands) and turns those scores into probabilities. For the very first word of the reply, it might look something like this:
+Each ID is therefore replaced by an **embedding**: a vector of numbers, learned during training, that represents the token. In GPT-2 Small, each embedding contains 768 numbers. Tokens with related meanings, such as "grandma" and "grandmother", have embeddings that lie close together. Lesson 2 examines both steps in detail.
+
+### Stage 3: Processing by the transformer layers
+
+The embeddings then pass through a stack of **transformer blocks**. GPT-2 Small has 12; larger models have several dozen or more. Each block updates every token's vector using information from other tokens in the sequence.
+
+The mechanism that allows this exchange of information is called **attention**. In models of this kind, each token can attend only to itself and to the tokens that precede it. In the example prompt, the vector for `' message'` takes into account the preceding token `' short'`, and the vector for `' grandma'`, at the final position, takes into account the entire request. The design built around this mechanism is called the **transformer**. Lessons 3 and 4 describe it in detail.
+
+### Stage 4: Predicting the next token
+
+After the final block, the model produces a score, called a **logit**, for every token in its vocabulary: 50,257 tokens in the case of GPT-2, and approximately 200,000 for the tokenizer used by GPT-4o. The **softmax** function converts these scores into probabilities. For the first token of the reply, the distribution might resemble Table 1.1.
+
+**Table 1.1.** Probabilities for the first token of the reply (illustrative values).
 
 | Next token | Probability |
 |---|---|
@@ -50,65 +85,88 @@ Notice that most tokens include the space in front of the word. And words aren't
 | Dear | 27% |
 | To | 9% |
 | Wishing | 6% |
-| everything else | 10% |
+| All other tokens | 10% |
 
-*(These numbers are made up to show the idea. Real values depend on the model.)*
+*The values in Table 1.1 are illustrative. Real values depend on the model; the companion notebook computes real probabilities with GPT-2 Small.*
 
-**5. Pick one, add it, and repeat.** The model picks a token, here "Happy", and adds it to the end of the text. Then it runs the whole process again, now with "Happy" included, to choose the next token: " birthday". Then ",". Then " Grandma". Token by token, the reply grows, until the model picks a special "stop" token that means "I'm done."
+### Stage 5: The generation loop
 
-That's why chatbot replies appear on screen a few words at a time. The model really is writing them one piece after another.
+One token is selected from the distribution (in this example, `Happy`) and appended to the input. The entire process is then repeated on the extended sequence to select the next token, `' birthday'`, then `','`, then `' Grandma'`. The reply is produced one token at a time until the model selects a special **end-of-sequence token**, or until a length limit is reached.
 
-<!-- ANIMATION: <agenticed-llm-how-it-works></agenticed-llm-how-it-works> -->
+This loop is the reason chat applications display replies incrementally: each token is shown as soon as it has been generated.
 
-## The whole loop in one picture
+## 1.4 Summary of the stages
 
-| Step | What happens | In our example |
+**Table 1.2.** The five stages applied to the worked example.
+
+| Stage | Operation | In the worked example |
 |---|---|---|
-| Tokenize | Text is cut into tokens | 8 tokens, from "Write" to " grandma" |
-| Embed | Each token becomes a list of numbers | " birthday" → ID 17715 → a long list of numbers |
-| Attend | Tokens look at each other, layer after layer | "short" and "grandma" shape the reply |
-| Predict | Every possible next token gets a probability | "Happy" is the most likely start |
-| Pick and repeat | One token is chosen and added, then the loop runs again | "Happy" → " birthday" → "," → … |
+| 1. Tokenization | The text is divided into tokens. | 8 tokens, from `Write` to `' grandma'` |
+| 2. Embedding | Each token ID is replaced by a vector. | `' birthday'` → ID 10955 → 768 numbers |
+| 3. Transformer layers | Each token's vector is updated using the preceding tokens. | The final position takes the whole request into account. |
+| 4. Prediction | Every vocabulary token receives a probability. | `Happy` is the most probable first token. |
+| 5. Generation loop | A token is selected and appended, and the process repeats. | `Happy` → `' birthday'` → `','` → … |
 
-Notice what's *not* in this table: there's no step where the model looks anything up on the internet or checks a fact. Everything comes from patterns it learned during training. Keep that in mind for the next section.
+None of the stages consults an external source. The model does not search the internet or verify facts; every token it produces is derived from patterns learned during training. This property is central to the limitations described in the next section.
 
-## What LLMs are good at, and where they slip
+## 1.5 Capabilities and limitations
 
-Because an LLM has learned patterns from so much text, it's very good at:
+Because an LLM has learned patterns from a very large body of text, it performs well at:
 
-- **Writing and rewriting:** messages, summaries, emails, stories
-- **Explaining:** turning a hard idea into simple words, or into a different language
-- **Following a format:** "make it short", "use bullet points", "sound friendly"
+- **Writing and rewriting:** messages, summaries, emails and stories.
+- **Explanation:** restating a difficult idea in simpler terms, or in another language.
+- **Following instructions on form:** length, tone, structure and format.
 
-But "guess what comes next" has some built-in weak spots:
+The same mechanism imposes four principal limitations:
 
-- **It can make things up.** If the model doesn't know something, it still produces the most likely-sounding text. Ask about a book that doesn't exist and you may get a confident summary of it. This is often called **hallucination**.
-- **Its knowledge stops at a date.** A model only knows what was in its training text. Anything that happened afterwards is invisible to it, unless an app gives it extra information.
-- **It doesn't really count or calculate.** It writes what a correct answer usually *looks like*. Long sums or counting letters in a word can trip it up.
-- **It has no memory of its own between chats.** Within one conversation, it can see the earlier messages. Start a new chat, and the model itself doesn't remember you. (Some apps add a memory feature, but that's stored outside the model.)
+- **Hallucination.** The model produces probable text, not verified text. When it lacks the relevant information, it still produces a fluent answer, which may be false. Asked to summarise a book that does not exist, it may produce a confident and detailed summary.
+- **A fixed training cut-off.** The model's knowledge is limited to its training data. Events after that point are unknown to it unless an application supplies the information.
+- **Unreliable calculation and counting.** The model produces what a correct answer typically looks like rather than performing the calculation. Long arithmetic and counting letters within words are common sources of error.
+- **No memory between conversations.** Within a conversation, the model receives all earlier messages as part of its input. A new conversation starts without them. Some applications provide a memory feature, but that information is stored and supplied by the application, not by the model.
 
-None of this makes LLMs useless. It just means you should check important facts, especially names, numbers and dates.
+These limitations do not prevent LLMs from being useful, but they mean that important facts, especially names, numbers and dates, should be verified against reliable sources.
 
-## Quick check
+## Summary
 
-**1. What is the one main skill an LLM has?**
-Guessing what comes next, given some text.
+- A large language model is a neural network that estimates the probability of each possible next token, given the preceding tokens.
+- A reply is produced in five stages: tokenization, embedding, processing by transformer layers, next-token prediction and the generation loop.
+- Text is generated one token at a time, which is why chat applications display replies incrementally.
+- LLMs perform well at writing, explanation and following instructions on form, but they can hallucinate, have a fixed training cut-off, calculate unreliably and retain no memory between conversations.
 
-**2. Why do chatbot replies appear a few words at a time?**
-The model writes its reply one token at a time, adding each token to the text before choosing the next.
+## Key terms
 
-**3. An LLM gives you a confident answer with a specific date and name. Should you trust it?**
-Not without checking. LLMs produce what sounds likely, and they can make up details that look real.
+- **Large language model (LLM):** a neural network, trained on a large body of text, that estimates the probability of the next token given the preceding tokens.
+- **Parameter:** an adjustable value within a model, learned during training.
+- **Token:** a unit of text processed by a model, such as a word, part of a word or a punctuation mark.
+- **Tokenizer:** the component that divides text into tokens and assigns each token its ID.
+- **Token ID:** the integer that identifies a token in the vocabulary.
+- **Embedding:** a vector of numbers that represents a token.
+- **Attention:** the mechanism by which each token's representation incorporates information from other tokens.
+- **Transformer:** the neural network architecture used by modern LLMs, composed of stacked blocks that each contain an attention layer and a feed-forward network.
+- **Logit:** the score a model assigns to a candidate next token before conversion into a probability.
+- **Softmax:** the function that converts a list of scores into probabilities that sum to 1.
+- **Hallucination:** output that is fluent and plausible but factually incorrect.
 
-## Key words
+## Review questions
 
-- **LLM (large language model):** a program trained on huge amounts of text to predict what comes next
-- **Token:** a small piece of text, such as a word, part of a word or a punctuation mark
-- **Embedding:** a list of numbers that represents a token's meaning
-- **Attention:** the step where tokens look at each other to work out what matters
-- **Transformer:** the model design used by modern LLMs, built from layers of attention
-- **Hallucination:** when a model produces something that sounds right but isn't true
+1. State the single core task that a large language model performs.
+2. Name, in order, the five stages by which a prompt becomes a reply.
+3. Why do chat applications display a reply a few words at a time?
+4. In the prompt "Write a short birthday message for my grandma", can the token `' short'` attend to the token `' message'`? Explain your answer.
+5. An LLM gives a confident answer that includes a specific name and date. Should the answer be accepted without checking? Explain your answer with reference to how the model produces text.
 
-## What's next
+### Answers
 
-In Lesson 2, we'll zoom in on the first two steps: tokens and embeddings. Why does "grandma" sometimes become two tokens? Why do emoji and some languages need so many more tokens than English? And how can a list of numbers capture what a word means?
+1. Given a sequence of text, it estimates the probability of each possible next token.
+2. Tokenization, embedding, processing by transformer layers, next-token prediction, and the generation loop.
+3. The model generates the reply one token at a time, and each token is displayed as soon as it is produced.
+4. No. In models of this kind, each token can attend only to itself and to the tokens that precede it. `' message'` comes after `' short'`, so `' message'` can attend to `' short'`, but not the reverse.
+5. No. The model produces the most probable text, not verified text, so it can produce specific details that appear correct but are false. Names, numbers and dates should be verified against a reliable source.
+
+## Companion notebook
+
+The notebook `lesson-01.ipynb` applies each stage of this lesson to GPT-2 Small. It tokenizes the prompt, retrieves the embedding of `' birthday'`, follows the vectors through the 12 transformer blocks, computes the real next-token probabilities for a birthday message, and implements the generation loop. It concludes with an exercise.
+
+## Next lesson
+
+Lesson 2 examines the first two stages in detail: how a tokenizer constructs its vocabulary, why some languages require more tokens than others, and how an embedding represents meaning.
