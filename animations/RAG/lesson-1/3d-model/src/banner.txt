@@ -1,0 +1,12 @@
+/*!
+ * <agenticed-rag-3d-model>  AgenticEd, RAG course, Lesson 1
+ * The Lesson 1 worked example as an interactive 3D model: turn it, zoom in, and select a part
+ * to see what it receives and produces. Dots move along every connection to show the data flow.
+ *
+ * Embed:
+ *   <script src="rag-lesson1-3d-model.js" defer></script>
+ *   <agenticed-rag-3d-model></agenticed-rag-3d-model>
+ *
+ * One self-contained file: a web component (Shadow DOM) with three.js r160 bundled in (MIT licence,
+ * https://github.com/mrdoob/three.js). Readable source: src/ in this folder. Rebuild with: node build.mjs (see README.md).
+ */
