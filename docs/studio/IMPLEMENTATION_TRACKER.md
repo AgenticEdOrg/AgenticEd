@@ -706,3 +706,13 @@ The broader Studio implementation remains pending architecture approval.
 ## Browsing-country tracking update
 
 Supersedes feedback-country notes above. Production pages use Country.is and submit only an ISO country code to Supabase. Countries are deduplicated globally and successful submissions skipped for the rest of the tab session. Preview hosts are excluded. Homepage waits for recording before reading totals. Privacy updated. SQL prepared, not applied; not deployed. No historical backfill. Public client analytics can be spoofed and service outages affect coverage.
+
+## 2026-12-13: Publish InferenceLab build and rebuild RAG Lesson 1 page
+
+After PRs #25, #26 and #27 were merged, the site (GitHub Pages from `main`) was checked against them.
+
+- PR #25 changed only `apps/studio` source; `studio/` still held the 2026-12-03 build. Rebuilt with `npm run prepare:studio` and committed the new `studio/` output.
+- PR #26 deleted `animations/RAG/Lecture 1/`, but `rag-lesson-01.html` still loaded `rag-pipeline.js` from it, so the live animation returned 404. Rebuilt `rag-lesson-01.html` from `content/rag/lesson1/rag-lesson-01.md` (recipe-guide example) with the new `<agenticed-rag-pipeline>` animation in 1.3, the `<agenticed-rag-3d-model>` model after 1.4, and a companion notebook card for `content/rag/lesson1/lesson-01.ipynb`.
+- `tests/studio/fixtures/legacy-inventory.json` listed the deleted Lecture 1 files; replaced them with the lesson-1 animation and 3D model files.
+- Checks run: `npm run check:studio` (typecheck, unit, build, routes), `test:studio-routes` with `STUDIO_PREVIEW_SOURCE=published`, `test:baseline`, and Playwright e2e (80 passed). RAG page checked in Chromium at 320, 390 and 1280px: both components render, no horizontal overflow.
+- Open: `rag-course.html` still describes the course as a school-rules helper, while the rewritten `content/rag/outline.md` and Lesson 1 do not. Course-level copy needs a decision from the course owner. Not tested on Safari, Firefox or a real phone.
