@@ -6,7 +6,7 @@ By the end of this lesson, you will be able to:
 
 1. Define a large language model in one sentence.
 2. List, in order, the stages by which a prompt becomes a reply: tokenization, embedding, processing by transformer layers, next-token prediction and the generation loop.
-3. Identify tasks to which large language models are well suited, and describe their main limitations.
+3. Identify tasks to which LLMs are well suited and describe their main limitations: hallucination, a fixed training cut-off, unreliable arithmetic and the absence of memory between separate conversations.
 
 **Prerequisites.** None.
 **Companion notebook.** `lesson-01.ipynb`
@@ -49,8 +49,8 @@ The reply appears to reflect an understanding of grandmothers, birthdays and the
 
 ```
 prompt → tokens → token IDs → embeddings → transformer layers → next-token probabilities → selected token
-                                                                                                 │
-               ▲─────────────────────── the selected token is appended to the input ─────────────┘
+  ▲                                                                                              │
+  └──────────────────────── the selected token is appended to the input ─────────────────────────┘
 ```
 
 ### Stage 1: Tokenization
