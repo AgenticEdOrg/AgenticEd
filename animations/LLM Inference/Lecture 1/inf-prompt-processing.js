@@ -3,8 +3,9 @@
  * AgenticEd Academy - LLM Inference, Lesson 1: Introduction to LLM Inference
  *
  * <agenticed-inf-prompt-processing>
- * A 6-step, step-through animation showing how a user's prompt is processed:
- * User Prompt -> Tokenizer -> LLM Model -> Token-by-Token Generation Loop -> Final Output
+ * A 6-step, step-through animation of one inference run of GPT-2:
+ * Prompt -> Tokenizer (byte-level BPE) -> LLM (prefill forward pass, logits, softmax)
+ * -> Autoregressive decoding loop -> Output text (stopping criteria)
  *
  * Stack: Vanilla JS + inline SVG inside Shadow DOM. No frameworks, no external
  * libraries, no font imports, no build step.
@@ -20,7 +21,8 @@
  *
  * Optional CSS custom properties (set on the element from the host page):
  *   --agx-font-heading, --agx-font-body   Override the font stacks.
- *   --agx-controls-position               "sticky" (default on narrow layouts) or "static".
+ *   --agx-controls-position               "sticky" (default) or "static". Sticky keeps the caption and
+ *                                         controls at the bottom of the screen while the player is in view.
  *
  * Events:
  *   stepchange  CustomEvent, detail: { step, total }  (bubbles, composed)
@@ -37,7 +39,13 @@
  *   - prefers-reduced-motion: transitions, the moving arrow dashes, staggered
  *     reveals and the autoplay attribute are all switched off.
  *
- * The sample prompt, token splits, ID numbers and percentages are illustrative.
+ * Layout: the wide diagram is shown when the player is at least 720px wide (the
+ * site's lesson column is 780px), the tall diagram below that.
+ *
+ * The token IDs, probabilities and generated tokens are real output of
+ * openai-community/gpt2 on the prompt "Write a birthday wish for my friend"
+ * (greedy decoding, max_new_tokens=15), as listed in content/llm-inference/lesson-01.md.
+ * U+2423 (open box) marks a leading space inside a token.
  */
 (() => {
   'use strict';
@@ -46,64 +54,70 @@
   if (typeof window === 'undefined' || !window.customElements || window.customElements.get(TAG)) return;
 
   /* ------------------------------------------------------------------ */
-  /* Content (illustrative example)                                      */
+  /* Content (real openai-community/gpt2 output)                         */
   /* ------------------------------------------------------------------ */
 
+  const SP = '\u2423'; // visible marker for a leading space inside a token
+
   const PROMPT_TOKENS = [
-    { t: 'Write', id: '8144' },
-    { t: 'a', id: '264' },
-    { t: 'birthday', id: '15553' },
-    { t: 'wish', id: '6562' },
-    { t: 'for', id: '369' },
-    { t: 'my', id: '856' },
-    { t: 'friend', id: '4333' },
+    { t: 'Write', id: '16594' },
+    { t: SP + 'a', id: '257' },
+    { t: SP + 'birthday', id: '10955' },
+    { t: SP + 'wish', id: '4601' },
+    { t: SP + 'for', id: '329' },
+    { t: SP + 'my', id: '616' },
+    { t: SP + 'friend', id: '1545' },
   ];
 
-  const GEN_ITEMS = ['Happy', 'birthday', 'to', 'my', 'amazing', 'friend', '!', 'Have', 'the', 'best', 'day', 'ever', '.']
+  // The 15 tokens chosen by greedy decoding; "\\n" is a newline token.
+  const GEN_ITEMS = ['.', '\\n', '\\n', 'I', "'m", SP + 'not', SP + 'sure', SP + 'if', SP + 'I', "'m", SP + 'going',
+    SP + 'to', SP + 'be', SP + 'able', SP + 'to']
     .map((t) => ({ t }))
-    .concat([{ t: 'STOP', stop: true }]);
+    .concat([{ t: 'max_new_tokens', stop: true }]);
 
-  const FINAL_TEXT = 'Happy birthday to my amazing friend! Have the best day ever.';
+  // Generated text after 15 steps (the prompt ends "...for my friend"), one array entry per line.
+  const FINAL_LINES_WIDE = ['\u2026my friend.', '', "I'm not sure", "if I'm going", 'to be able to'];
+  const FINAL_LINES_TALL = ['\u2026for my friend.', '', "I'm not sure if I'm going to", 'be able to'];
 
-  // [token, percent, picked]
-  const GUESSES = [['Happy', 62, true], ['Dear', 14, false], ['Wishing', 9, false]];
+  // Top-5 softmax probabilities for the first generated token: [token, percent, picked by greedy decoding]
+  const GUESSES = [['.', 11.46, true], [',', 10.46, false], [SP + 'and', 5.95, false], [SP + 'who', 3.11, false], ['!', 2.36, false]];
 
   const STEPS = [
     {
-      title: 'You send a prompt',
-      caption: 'You type \u201CWrite a birthday wish for my friend\u201D and press send, and your words travel to the AI model.',
+      title: 'The prompt',
+      caption: 'The application submits the prompt \u201CWrite a birthday wish for my friend\u201D to the model as plain text.',
       focus: 'prompt', nodes: ['prompt'], arrows: [], vars: {},
       prompt: 'hidden', gen: 0, guesses: false, phase: 'prompt', dur: 4200,
     },
     {
-      title: 'The tokenizer splits it',
-      caption: 'The tokenizer chops your sentence into small pieces called tokens and gives each one an ID number the model understands.',
+      title: 'Tokenization',
+      caption: 'Byte-level BPE tokenization splits the prompt into 7 tokens and maps each one to its token ID in GPT-2\u2019s 50,257-token vocabulary.',
       focus: 'tokenizer', nodes: ['tokenizer'], arrows: ['a1'], vars: {},
-      prompt: 'shown', gen: 0, guesses: false, phase: 'prompt', dur: 5000,
+      prompt: 'shown', gen: 0, guesses: false, phase: 'prompt', dur: 5400,
     },
     {
-      title: 'The model reads every token',
-      caption: 'The LLM reads all seven tokens together, in one pass, to work out what you are asking for.',
+      title: 'The prefill forward pass',
+      caption: 'The model processes all 7 token IDs in one prefill forward pass, reading its frozen weights without changing them.',
       focus: 'model', nodes: ['model'], arrows: ['a2'], vars: { model: 'reading' },
-      prompt: 'read', gen: 0, guesses: false, phase: 'prompt', dur: 4600,
+      prompt: 'read', gen: 0, guesses: false, phase: 'prompt', dur: 5000,
     },
     {
-      title: 'It predicts the first new token',
-      caption: 'The model scores the most likely next tokens, picks one (\u201CHappy\u201D), and adds it to the answer.',
+      title: 'Logits to probabilities',
+      caption: 'Softmax turns the logits at the last position into a probability distribution, and greedy decoding selects the most likely token, \u201C.\u201D at 11.46%.',
       focus: 'loop', nodes: ['model', 'loop'], arrows: ['a3'], vars: { model: 'predicting' },
-      prompt: 'shown', gen: 1, guesses: true, phase: 'gen', dur: 5000,
+      prompt: 'shown', gen: 1, guesses: true, phase: 'gen', dur: 5600,
     },
     {
-      title: 'The loop repeats, token by token',
-      caption: 'Each new token is fed back in and the model predicts again, building the reply one token at a time.',
+      title: 'Autoregressive decoding',
+      caption: 'Each selected token is appended to the input and the model runs again, adding one token per decoding step.',
       focus: 'loop', nodes: ['model', 'loop'], arrows: ['a3', 'back'], vars: { model: 'predicting' },
-      prompt: 'shown', gen: GEN_ITEMS.length - 1, guesses: false, phase: 'gen', dur: 5600,
+      prompt: 'shown', gen: GEN_ITEMS.length - 1, guesses: false, phase: 'gen', dur: 6000,
     },
     {
-      title: 'A stop token ends the answer',
-      caption: 'When the model produces a special stop token, the tokens are turned back into words and you see the finished birthday wish.',
+      title: 'Stopping',
+      caption: 'Generation stops at the EOS token (ID 50256) or at max_new_tokens, whichever comes first; here the limit of 15 is reached, and the token IDs are decoded back to text.',
       focus: 'output', nodes: ['output'], arrows: ['a4'], vars: { output: 'done' },
-      prompt: 'shown', gen: GEN_ITEMS.length, guesses: false, phase: 'gen', dur: 5000,
+      prompt: 'shown', gen: GEN_ITEMS.length, guesses: false, phase: 'gen', dur: 5600,
     },
   ];
 
@@ -115,18 +129,6 @@
   const r1 = (n) => Math.round(n * 10) / 10;
   // Conservative text-width estimate (SVG text does not wrap, so layouts are sized from this).
   const tw = (s, size) => String(s).length * size * 0.6;
-
-  function wrap(text, maxW, size) {
-    const lines = [];
-    let cur = '';
-    text.split(' ').forEach((word) => {
-      const next = cur ? cur + ' ' + word : word;
-      if (!cur || tw(next, size) <= maxW) cur = next;
-      else { lines.push(cur); cur = word; }
-    });
-    if (cur) lines.push(cur);
-    return lines;
-  }
 
   function txt(x, y, size, cls, s, anchor) {
     return `<text x="${r1(x)}" y="${r1(y)}" font-size="${size}" class="${cls}"${anchor ? ` text-anchor="${anchor}"` : ''}>${esc(s)}</text>`;
@@ -147,7 +149,7 @@
   }
 
   function badge(x, y, size) {
-    const label = 'Illustrative example';
+    const label = 'Measured with GPT-2';
     const w = tw(label, size) + 28;
     const h = Math.round(size * 1.9);
     return `<g class="badge"><rect class="badge-box" x="${x}" y="${y}" width="${r1(w)}" height="${h}" rx="${h / 2}"/>` +
@@ -225,42 +227,47 @@
   }
 
   function guessesSVG(x, y, w, size) {
-    const lh = Math.round(size * 1.9);
-    const labelW = Math.max(...GUESSES.map((g) => tw(g[0], size))) + 12;
-    const pctW = tw('62% (picked)', size) + 10;
+    const lh = Math.round(size * 1.7);
+    const label = (g) => `'${g[0]}'`;
+    const pct = (g) => (g[2] ? `${g[1].toFixed(2)}% (picked)` : `${g[1].toFixed(2)}%`);
+    const labelW = Math.max(...GUESSES.map((g) => tw(label(g), size))) + 12;
+    const pctW = Math.max(...GUESSES.map((g) => tw(pct(g), size))) + 10;
     const barMax = w - labelW - pctW;
-    let out = txt(x, y + size, size, 't-strong ink', 'Top guesses for the next token', 'start');
+    const maxP = Math.max(...GUESSES.map((g) => g[1])); // bars are scaled to the largest probability
+    let out = txt(x, y + size, size, 't-strong ink', 'Top-5 softmax probabilities', 'start');
     GUESSES.forEach((g, i) => {
       const ry = y + size * 1.6 + i * lh;
       const mid = ry + lh / 2;
-      const bw = Math.max(4, (barMax * g[1]) / 100);
-      out += txt(x, mid + size * 0.35, size, g[2] ? 't-strong ink' : 't-body ink', g[0], 'start');
+      const bw = Math.max(4, (barMax * g[1]) / maxP);
+      out += txt(x, mid + size * 0.35, size, g[2] ? 't-strong ink' : 't-body ink', label(g), 'start');
       out += `<rect class="${g[2] ? 'bar-pick' : 'bar-idle'}" x="${r1(x + labelW)}" y="${r1(mid - size * 0.45)}" width="${r1(bw)}" height="${r1(size * 0.9)}" rx="${r1(size * 0.2)}"/>`;
-      out += txt(x + labelW + bw + 8, mid + size * 0.35, size, g[2] ? 't-strong ink' : 't-body ink', g[2] ? `${g[1]}% (picked)` : `${g[1]}%`, 'start');
+      out += txt(x + labelW + bw + 8, mid + size * 0.35, size, g[2] ? 't-strong ink' : 't-body ink', pct(g), 'start');
     });
     return { svg: `<g data-role="guesses">${out}</g>`, h: size * 1.6 + GUESSES.length * lh };
   }
 
   function svgRoot(kind, W, H, body) {
-    const title = 'Diagram, illustrative example: User Prompt, then Tokenizer, then LLM Model, then a token-by-token generation loop, then Final Output.';
+    const title = 'Diagram of one GPT-2 inference run: prompt, then tokenizer, then the LLM with frozen weights, then the autoregressive decoding loop, then the output text.';
     return `<svg class="diagram diagram--${kind}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${r1(H)}" role="img" ` +
       `aria-labelledby="agx-svg-title-${kind}" aria-describedby="agx-caption" data-phase="prompt">` +
       `<title id="agx-svg-title-${kind}">${esc(title)}</title>${body}</svg>`;
   }
 
   /* ------------------------------------------------------------------ */
-  /* Wide layout: horizontal flow (container >= 860px)                   */
+  /* Wide layout: horizontal flow (container >= 720px)                   */
   /* ------------------------------------------------------------------ */
 
   function buildWide() {
-    const W = 1048;
+    const W = 900;
     const HS = 18; // headings
-    const BS = 16; // body / chips. 16 user units render >= 12px at the 860px breakpoint
-    const y0 = 104;
-    const bh = 170;
+    // body / chips. At the 720px breakpoint the diagram is 678px wide (scale 0.753),
+    // so 16 user units render at 12.05px.
+    const BS = 16;
+    const y0 = 88;
+    const bh = 150;
     const cy = y0 + bh / 2;
-    const gap = 44;
-    const widths = { prompt: 166, tokenizer: 146, model: 156, loop: 192, output: 186 };
+    const gap = 37;
+    const widths = { prompt: 128, tokenizer: 132, model: 144, loop: 172, output: 150 };
     const X = {};
     let x = 12;
     ['prompt', 'tokenizer', 'model', 'loop', 'output'].forEach((k) => { X[k] = x; x += widths[k] + gap; });
@@ -283,41 +290,41 @@
       txt((sx + ex) / 2, y0 - 64, BS, 't-strong ink a-label', 'new token fed back in', 'middle'));
 
     s += nodeSVG({ id: 'prompt', kind: 'input', x: X.prompt, y: y0, w: widths.prompt, h: bh, hs: HS, bs: BS,
-      head: ['User Prompt'], variants: { default: ['\u201CWrite a', 'birthday wish', 'for my friend\u201D'] }, pill: pill('prompt') });
+      head: ['Prompt'], variants: { default: ['\u201CWrite a', 'birthday', 'wish for my', 'friend\u201D'] }, pill: pill('prompt') });
     s += nodeSVG({ id: 'tokenizer', kind: 'tool', x: X.tokenizer, y: y0, w: widths.tokenizer, h: bh, hs: HS, bs: BS,
-      head: ['Tokenizer'], variants: { default: ['Splits text', 'into tokens'] }, pill: pill('tokenizer') });
+      head: ['Tokenizer'], variants: { default: ['Byte-level', 'BPE splits', 'text into', 'token IDs'] }, pill: pill('tokenizer') });
     s += nodeSVG({ id: 'model', kind: 'model', x: X.model, y: y0, w: widths.model, h: bh, hs: HS, bs: BS,
-      head: ['LLM Model'],
-      variants: { default: ['Predicts the', 'next token'], reading: ['Reading all', '7 tokens'], predicting: ['Picking the', 'next token'] },
+      head: ['LLM'],
+      variants: { default: ['Frozen', 'weights'], reading: ['Prefill', 'forward pass'], predicting: ['Logits, then', 'softmax'] },
       pill: pill('model') });
     s += nodeSVG({ id: 'loop', kind: 'tool', x: X.loop, y: y0, w: widths.loop, h: bh, hs: HS, bs: BS,
-      head: ['Token-by-Token', 'Generation Loop'], variants: { default: ['Adds one token', 'at a time'] }, pill: pill('loop') });
+      head: ['Autoregressive', 'decoding'], variants: { default: ['One token', 'per step'] }, pill: pill('loop') });
     s += nodeSVG({ id: 'output', kind: 'text', x: X.output, y: y0, w: widths.output, h: bh, hs: HS, bs: BS,
-      head: ['Final Output'],
-      variants: { default: ['Turns tokens', 'back into words'], done: wrap(FINAL_TEXT, widths.output - 24, BS) },
+      head: ['Output text'],
+      variants: { default: ['Token IDs', 'decoded', 'to text'], done: FINAL_LINES_WIDE },
       pill: pill('output') });
     s += arrows;
 
     // Token panel: prompt tokens (left) | generated tokens (right)
-    const py = y0 + bh + 28;
+    const py = y0 + bh + 20;
     const px = 12;
     const pw = right('output') - px;
     const inL = px + 18;
-    const wL = 520;
+    const wL = 380;
     const divX = inL + wL + 16;
     const inR = divX + 18;
     const wR = px + pw - 18 - inR;
-    const chipY = py + 50;
+    const chipY = py + 42;
 
-    let left = txt(inL, py + 34, BS, 't-head ink', 'Your prompt as tokens (with ID numbers)', 'start');
+    let left = txt(inL, py + 28, BS, 't-head ink', `Token IDs (${SP} = leading space)`, 'start');
     const pH = Math.round(BS * 3.2);
     const pc = chipsSVG(chipRows(PROMPT_TOKENS, wL, BS, 10, 8, 36), 'p', inL, chipY, pH, 8, BS, true);
     left += pc.svg;
-    left += `<g data-role="ph-prompt">${txt(inL, chipY + pH / 2 + BS * 0.35, BS, 't-body muted', 'Not split into tokens yet', 'start')}</g>`;
-    left += `<g data-role="note-read">${txt(inL, pc.bottom + 30, BS, 't-strong ink', 'All 7 tokens are read together, in one pass', 'start')}</g>`;
+    left += `<g data-role="ph-prompt">${txt(inL, chipY + pH / 2 + BS * 0.35, BS, 't-body muted', 'Not tokenized yet', 'start')}</g>`;
+    left += `<g data-role="note-read">${txt(inL, pc.bottom + 30, BS, 't-strong ink', 'Prefill: one forward pass over 7 tokens', 'start')}</g>`;
     const leftBottom = pc.bottom + 40;
 
-    let rightS = txt(inR, py + 34, BS, 't-head ink', 'New tokens, one at a time', 'start');
+    let rightS = txt(inR, py + 28, BS, 't-head ink', 'Generated tokens (greedy decoding)', 'start');
     const gH = Math.round(BS * 2.2);
     const gc = chipsSVG(chipRows(GEN_ITEMS, wR, BS, 10, 8, 36), 'g', inR, chipY, gH, 8, BS, false);
     rightS += gc.svg;
@@ -336,7 +343,7 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /* Tall layout: vertical flow (container < 860px, down to 320px)       */
+  /* Tall layout: vertical flow (container < 720px, down to 320px)       */
   /* ------------------------------------------------------------------ */
 
   function buildTall() {
@@ -349,7 +356,7 @@
     const pill = (y) => ({ x: bx + bw - 10 - 58, y: y + 8, w: 58, h: 26, size: 15 });
 
     const Y = {};
-    const H = { prompt: 96, tokenizer: 72, model: 72, loop: 96, output: 100 };
+    const H = { prompt: 96, tokenizer: 72, model: 72, loop: 96, output: 130 };
     let y = 54;
     Y.prompt = y; y += H.prompt + 40;
     Y.tokenizer = y; y += H.tokenizer + 40;
@@ -370,18 +377,18 @@
     arrows += straightArrow('a4', cx, bottom('loop') + 5, cx, Y.output - 5);
 
     s += nodeSVG({ id: 'prompt', kind: 'input', x: bx, y: Y.prompt, w: bw, h: H.prompt, hs: HS, bs: BS,
-      head: ['User Prompt'], variants: { default: ['\u201CWrite a birthday wish', 'for my friend\u201D'] }, pill: pill(Y.prompt) });
+      head: ['Prompt'], variants: { default: ['\u201CWrite a birthday wish', 'for my friend\u201D'] }, pill: pill(Y.prompt) });
     s += nodeSVG({ id: 'tokenizer', kind: 'tool', x: bx, y: Y.tokenizer, w: bw, h: H.tokenizer, hs: HS, bs: BS,
-      head: ['Tokenizer'], variants: { default: ['Splits text into tokens'] }, pill: pill(Y.tokenizer) });
+      head: ['Tokenizer'], variants: { default: ['Byte-level BPE: text to token IDs'] }, pill: pill(Y.tokenizer) });
     s += nodeSVG({ id: 'model', kind: 'model', x: bx, y: Y.model, w: bw, h: H.model, hs: HS, bs: BS,
-      head: ['LLM Model'],
-      variants: { default: ['Predicts the next token'], reading: ['Reading all 7 tokens at once'], predicting: ['Picking the next token'] },
+      head: ['LLM'],
+      variants: { default: ['Frozen weights; predicts logits'], reading: ['Prefill: one forward pass'], predicting: ['Logits, then softmax'] },
       pill: pill(Y.model) });
     s += nodeSVG({ id: 'loop', kind: 'tool', x: bx, y: Y.loop, w: bw, h: H.loop, hs: HS, bs: BS,
-      head: ['Token-by-Token', 'Generation Loop'], variants: { default: ['Adds one token at a time'] }, pill: pill(Y.loop) });
+      head: ['Autoregressive', 'decoding'], variants: { default: ['Appends one token per step'] }, pill: pill(Y.loop) });
     s += nodeSVG({ id: 'output', kind: 'text', x: bx, y: Y.output, w: bw, h: H.output, hs: HS, bs: BS,
-      head: ['Final Output'],
-      variants: { default: ['Turns tokens back into words'], done: wrap(FINAL_TEXT, bw - 24, BS) },
+      head: ['Output text'],
+      variants: { default: ['Token IDs decoded back to text'], done: FINAL_LINES_TALL },
       pill: pill(Y.output) });
     s += arrows;
 
@@ -393,15 +400,15 @@
     const inW = pw - 32;
     const chipY = py + 44;
 
-    let secP = txt(inX, py + 30, BS, 't-head ink', 'Your prompt as tokens + IDs', 'start');
+    let secP = txt(inX, py + 30, BS, 't-head ink', `Token IDs (${SP} = leading space)`, 'start');
     const pH = Math.round(BS * 3.2);
     const pc = chipsSVG(chipRows(PROMPT_TOKENS, inW, BS, 9, 7, 34), 'p', inX, chipY, pH, 8, BS, true);
     secP += pc.svg;
-    secP += `<g data-role="ph-prompt">${txt(inX, chipY + pH / 2 + BS * 0.35, BS, 't-body muted', 'Not split into tokens yet', 'start')}</g>`;
-    secP += `<g data-role="note-read">${txt(inX, pc.bottom + 28, BS, 't-strong ink', 'All 7 tokens are read together', 'start')}</g>`;
+    secP += `<g data-role="ph-prompt">${txt(inX, chipY + pH / 2 + BS * 0.35, BS, 't-body muted', 'Not tokenized yet', 'start')}</g>`;
+    secP += `<g data-role="note-read">${txt(inX, pc.bottom + 28, BS, 't-strong ink', 'Prefill: one pass over 7 tokens', 'start')}</g>`;
     const pBottom = pc.bottom + 38;
 
-    let secG = txt(inX, py + 30, BS, 't-head ink', 'New tokens, one at a time', 'start');
+    let secG = txt(inX, py + 30, BS, 't-head ink', 'Generated tokens (greedy)', 'start');
     const gH = Math.round(BS * 2.2);
     const gc = chipsSVG(chipRows(GEN_ITEMS, inW, BS, 9, 7, 34), 'g', inX, chipY, gH, 8, BS, false);
     secG += gc.svg;
@@ -443,7 +450,7 @@
 .sub{margin:2px 0 0;font-size:14px;line-height:1.45;color:#3D4459}
 
 .diagram{display:block;width:100%;height:auto;margin:0 auto}
-.diagram--wide{display:none;max-width:1048px}
+.diagram--wide{display:none;max-width:900px}
 .diagram--tall{max-width:400px}
 
 /* Caption + controls. Sticky on narrow layouts so they stay in view next to the tall diagram. */
@@ -529,17 +536,23 @@
   .btn{min-width:112px;padding:8px 16px}
   .btn--restart{grid-column:auto}
 }
-@container agx-ipp (min-width:860px){
+/* Wide diagram from 720px, so it shows inside the site's 780px lesson column.
+   The caption keeps the full width and the controls sit below it. */
+@container agx-ipp (min-width:720px){
   .player{padding:22px 20px 18px}
   .title{font-size:20px}
   .sub{font-size:15px}
   .diagram--wide{display:block}
   .diagram--tall{display:none}
-  .bar{position:static;margin:16px 0 0;padding:14px 0 0;display:grid;grid-template-columns:minmax(0,1fr) auto;
-    column-gap:24px;align-items:center}
-  .progress{grid-column:1/-1}
+  .bar{margin:16px -20px 0;padding:14px 20px 14px}
   .caption-box{min-height:4.9em}
   .caption{font-size:16px}
+}
+/* Enough room for the controls beside the caption. */
+@container agx-ipp (min-width:1000px){
+  .bar{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:24px;align-items:center}
+  .progress{grid-column:1/-1}
+  .caption-box{min-height:4.9em}
   .controls{margin-top:0}
 }
 
@@ -569,8 +582,8 @@
   <section class="player" tabindex="0" aria-labelledby="agx-title" aria-describedby="agx-hint"
     aria-roledescription="step-through animation" aria-keyshortcuts="ArrowLeft ArrowRight Home End">
     <div class="head">
-      <p class="title" id="agx-title">How your prompt becomes an answer</p>
-      <p class="sub">Step through what happens inside an AI model after you press send.</p>
+      <p class="title" id="agx-title">How a prompt becomes generated text</p>
+      <p class="sub">Step through one GPT-2 inference run on a short prompt.</p>
     </div>
     <div class="stage">${buildWide()}${buildTall()}</div>
     <div class="bar">
