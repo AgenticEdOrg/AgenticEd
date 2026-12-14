@@ -9,6 +9,7 @@ not authorize product implementation, infrastructure spending or deployment.
 - [ConceptLab](CONCEPTLAB_PLAN.md): understand model behavior through experiments.
 - [InferenceLab](INFERENCELAB_PLAN.md): investigate inference engineering trade-offs.
 - [Paper2Lab](PAPER2LAB_PLAN.md): read research with evidence and connect it to experiments.
+- [InferenceLab assessment and proposed decisions](INFERENCELAB_ASSESSMENT.md) (IL-00, PROPOSED)
 - [Implementation tracker](IMPLEMENTATION_TRACKER.md)
 - [Architecture decisions](ARCHITECTURE_DECISIONS.md)
 - [Protected route inventory](ROUTE_INVENTORY.md)

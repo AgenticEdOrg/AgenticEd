@@ -31,7 +31,7 @@ test('Studio and all lab routes load directly and survive refresh without API ca
     const url = new URL(request.url());
     if (['fetch', 'xhr'].includes(request.resourceType()) && !(url.origin === new URL(baseURL).origin && staticData.test(url.pathname))) apiCalls.push(request.url());
   });
-  for (const [route, heading] of [['', 'Turn curiosity'], ['conceptlab/', 'ConceptLab'], ['inferencelab/', 'InferenceLab'], ['paper2lab/', 'Paper2Lab'], ['conceptlab/softmax/', 'Scores to probabilities'], ['conceptlab/attention/', 'Attention, step by step'], ['conceptlab/tokenizers/', 'Text to tokens'], ['conceptlab/sampling/', 'Choosing the next token'], ['conceptlab/embeddings/', 'Meaning as vectors']]) {
+  for (const [route, heading] of [['', 'Turn curiosity'], ['conceptlab/', 'ConceptLab'], ['inferencelab/', 'InferenceLab'], ['paper2lab/', 'Paper2Lab'], ['conceptlab/softmax/', 'Scores to probabilities'], ['conceptlab/attention/', 'Attention, step by step'], ['conceptlab/tokenizers/', 'Text to tokens'], ['conceptlab/sampling/', 'Choosing the next token'], ['conceptlab/embeddings/', 'Meaning as vectors'], ['inferencelab/gpu-memory/', 'GPU memory'], ['inferencelab/kv-cache/', 'KV cache'], ['inferencelab/quantization/', 'Quantization'], ['inferencelab/prefill-decode/', 'Prefill'], ['inferencelab/batching/', 'Batching']]) {
     await page.goto('/studio/' + route);
     await expect(page.locator('h1')).toContainText(heading);
     await page.reload();
@@ -48,13 +48,15 @@ test('catalog search finds only implemented experiments and clears empty state',
   await search.fill('softmax');
   await expect(page.getByRole('link', { name: 'Open experiment' })).toBeVisible();
   await search.fill('attention');
-  await expect(page.getByRole('link', { name: 'Open experiment' })).toHaveCount(1);
+  // Attention, plus KV cache paging, which is tagged grouped-query-attention (GQA).
+  await expect(page.getByRole('link', { name: 'Open experiment' })).toHaveCount(2);
   await expect(page.getByRole('link', { name: 'Open experiment: Attention, step by step' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open experiment: KV cache growth and paging' })).toBeVisible();
   await search.fill('not yet built');
   await expect(page.getByText('No matching experiment yet')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Open experiment' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Clear search' }).click();
-  await expect(page.getByRole('link', { name: 'Open experiment' })).toHaveCount(5);
+  await expect(page.getByRole('link', { name: 'Open experiment' })).toHaveCount(10); // 5 ConceptLab + 5 InferenceLab
   await page.getByRole('link', { name: 'Open experiment: Scores to probabilities' }).click();
   await expect(page).toHaveURL(/\/studio\/conceptlab\/softmax\/$/);
 });
@@ -116,9 +118,13 @@ test('planned labs are truthful and keep navigation back to Academy', async ({ p
   await page.goto('/studio/paper2lab/');
   await expect(page.getByText('Uploads are not enabled yet', { exact: false })).toBeVisible();
   await expect(page.locator('input[type=file]')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'What’s planned' })).toBeVisible();
   await page.getByRole('navigation', { name: 'Studio navigation' }).getByRole('link', { name: 'InferenceLab' }).click();
   await expect(page.locator('h1')).toContainText('InferenceLab');
-  await expect(page.getByText('They are not available yet.', { exact: false })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open experiment: GPU memory estimator' })).toBeVisible();
+  // Every InferenceLab topic is available now, so no empty "What's planned" list is shown.
+  await expect(page.getByRole('heading', { name: 'What’s planned' })).toHaveCount(0);
+  await expect(page.getByText('5 experiments available')).toBeVisible();
   await page.getByRole('link', { name: 'Back to Academy' }).click();
   await expect(page).toHaveURL(/\/index.html$/);
 });
