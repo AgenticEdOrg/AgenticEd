@@ -4,7 +4,7 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Lesson 1: Introduction to RAG · AgenticEd</title>
-  <meta name="description" content="RAG Course, Lesson 1: why AI models guess, the open-book-exam idea behind Retrieval-Augmented Generation, and one question followed through every step."/>
+  <meta name="description" content="RAG Course, Lesson 1: why an LLM cannot answer reliably about a document it has not seen, the indexing and query workflows of a RAG system, and one question followed from submission to a grounded answer."/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
   <link rel="stylesheet" href="site.css?v=20261204"/>
@@ -18,14 +18,20 @@
     .phase{font-size:12.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:22px 0 4px;}
     .answer{margin:18px 0;padding:18px 20px;border-radius:14px;background:#F1FBF6;border:1px solid #BFE8D3;color:#064E3B;font-size:16px;line-height:1.7;}
     .answer small{display:block;margin-top:8px;color:#047857;font-weight:600;}
+    .ask{margin:18px 0;padding:16px 20px;border-radius:14px;background:#F5F0FF;border:1px solid #DDD0FB;font-size:16px;line-height:1.7;}
+    .figcap{font-size:13.5px;color:var(--muted);margin:10px 0 22px;text-align:center;}
     .tbl-wrap{overflow-x:auto;margin:18px 0;}
     .tbl{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:15px;}
     .tbl th,.tbl td{padding:12px 16px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;}
     .tbl th{font-family:'Outfit',sans-serif;background:#F5F0FF;}
+    .tbl-cap{font-size:13.5px;color:var(--muted);margin:22px 0 -8px;}
     .qc{background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:10px;}
     .qc summary{cursor:pointer;padding:14px 18px;font-weight:600;}
     .qc p{padding:0 18px 14px;margin:0;}
-    agenticed-rag-pipeline{display:block;}
+    .lesson main.content{min-width:0;}
+    pre.code{white-space:pre;}
+    .content .nb p code{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#E9E3FF;}
+    agenticed-rag-pipeline,agenticed-rag-3d-model{display:block;}
   </style>
   <link rel="stylesheet" href="chatbot/widget/chatbot.css" />
   <meta name="agenticed-chat-api" content="https://agenticed-api-944092189238.us-central1.run.app" />
@@ -54,12 +60,12 @@
   <div class="wrap">
     <div class="crumbs"><a href="index.html">Home</a><span>/</span><a href="learn.html">Learning Paths</a><span>/</span><a href="rag-course.html">RAG Course</a><span>/</span><span>Lesson 1</span></div>
     <span class="eye">Module 1 of 10 · RAG Course</span>
-    <h1>Introduction to RAG and <span class="grad-text">how it works</span></h1>
-    <p class="lead">A smart model that hasn't read your documents will guess. RAG turns its test into an open-book exam: look up the right page first, then answer from it.</p>
+    <h1>Introduction to <span class="grad-text">Retrieval-Augmented Generation</span></h1>
+    <p class="lead">An LLM on its own cannot reliably answer questions about a document it has not seen. RAG retrieves the relevant passages first and has the model answer from them.</p>
     <div class="chips">
-      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>About 20 min</span>
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>About 30 min</span>
       <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M5 20v-5M12 20V10M19 20V4"/></svg>Beginner</span>
-      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Interactive animation</span>
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Animation and 3D model</span>
     </div>
   </div>
 </header>
@@ -72,116 +78,233 @@
       <div class="objectives">
         <h3>By the end of this lesson you can</h3>
         <ul>
-          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Explain why a model guesses when it hasn't seen the information</li>
-          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Describe the three steps: retrieve, augment, generate</li>
-          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Tell when RAG is the right tool, and when a normal chatbot is enough</li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Explain why a large language model cannot reliably answer questions about a specific document on its own</li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Define Retrieval-Augmented Generation (RAG) and describe its three stages: retrieval, augmentation and generation</li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Describe the indexing workflow and the query workflow of a RAG system, and the role of each step</li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Explain the roles of chunking, embeddings, vector databases and similarity search</li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Trace a single question through a RAG system from submission to final answer</li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Identify situations in which RAG is appropriate, and describe its main limitations</li>
         </ul>
       </div>
+      <p><strong>Prerequisites.</strong> A general understanding of what a large language model is. Embeddings are introduced in this lesson.</p>
     </section>
 
     <section id="problem" data-toc="The problem">
-      <p class="sec-n">Part 1</p>
-      <h2>A smart model that hasn't read your documents</h2>
-      <p>Imagine you're 12 years old and you ask your school's AI helper: "Can I use the AI assistant at home for my homework?"</p>
-      <p>A regular chatbot will answer straight away. It might say something like "Many schools allow AI for homework with a parent's permission." That sounds reasonable. But it's a guess. The chatbot has never read <em>your</em> school's rules.</p>
-      <p>Here's why. A language model learns from a huge amount of public text, and then the learning stops. After that, it only knows what it saw during training. It hasn't seen your school's policies, your company's handbook, or anything that happened after its training ended. When it doesn't know something, it often doesn't say "I don't know." It fills the gap with something that sounds right.</p>
-      <p>For a question about school rules, a confident wrong answer is worse than no answer at all.</p>
+      <p class="sec-n">1.1</p>
+      <h2>The problem: questions about specific documents</h2>
+      <p>A large language model (LLM) generates text using patterns learned from its training data. This training gives it broad general knowledge, but it does not give it knowledge of every document an organisation holds.</p>
+      <p>Consider a food company that publishes a PDF recipe guide containing ingredients, preparation steps and baking instructions. A customer asks the company's chatbot:</p>
+      <div class="ask">How long should I bake a chocolate cake, according to the recipe guide?</div>
+      <p>An LLM used on its own can only answer from its training data. It may give a reasonable general recommendation, but it cannot know what this particular guide specifies. The result may be an answer that sounds plausible but is not supported by the document.</p>
+      <p>This limitation has two causes:</p>
+      <ul>
+        <li><strong>No access to the document.</strong> An LLM can use the contents of a document only if those contents are included in its input.</li>
+        <li><strong>Fixed knowledge.</strong> An LLM's built-in knowledge is fixed when training ends. It is not updated when a document is created or changed.</li>
+      </ul>
+      <p>Retrieval-Augmented Generation addresses both causes.</p>
     </section>
 
-    <section id="idea" data-toc="Open-book exam">
-      <p class="sec-n">Part 2</p>
-      <h2>The idea: an open-book exam</h2>
-      <p>Think about two kinds of exams.</p>
-      <p>In a closed-book exam, you answer from memory. If you don't remember, you guess. In an open-book exam, you're allowed to look things up. You find the right page, read it, and write your answer based on what it says.</p>
-      <p><strong>Retrieval-Augmented Generation (RAG)</strong> turns the AI's test into an open-book exam. Before answering, it looks up the right part of your documents and uses that to answer.</p>
-      <div class="grid3">
-        <div class="mini"><span class="tagline">Step 1</span><b>Retrieve</b><p>Find the pieces of your documents that match the question.</p></div>
-        <div class="mini"><span class="tagline">Step 2</span><b>Augment</b><p>Add those pieces to the question you send to the model.</p></div>
-        <div class="mini"><span class="tagline">Step 3</span><b>Generate</b><p>The model writes an answer based on those pieces.</p></div>
-      </div>
-    </section>
-
-    <section id="walkthrough" data-toc="One question, step by step">
-      <p class="sec-n">Part 3</p>
-      <h2>Following one question through RAG</h2>
-      <p>Let's go back to our question and watch what happens. Our school, Lakeview, has seven policy documents: AI use, student privacy, devices, exams, clubs and so on.</p>
-
-      <p class="phase">Getting ready · happens once, before anyone asks anything</p>
-      <ol class="rsteps">
-        <li><b>1. Chunk.</b> The documents are cut into small pieces called chunks. Lakeview's seven documents become 41 chunks, one for each section. Small pieces make it easier to find exactly the part we need, instead of a whole 10-page document.</li>
-        <li><b>2. Embed.</b> Each chunk goes through an embedding model, which turns the text into a long list of numbers. Think of it as giving every chunk a pin on a map, where chunks about similar things are pinned close together. A chunk about age rules and a chunk about approved tools land near each other. A chunk about the chess club lands far away.</li>
-        <li><b>3. Store.</b> All these pins are saved in a vector database, along with the original text and which document it came from.</li>
-      </ol>
-
-      <p class="phase">Answering · happens every single time someone asks</p>
-      <ol class="rsteps">
-        <li><b>4. Embed the question.</b> The question goes through the <em>same</em> embedding model, so it gets a pin on the same map.</li>
-        <li><b>5. Search.</b> The system looks for the pins closest to the question's pin. The closest one is the "Age requirements" section of the AI Use Policy. Notice something interesting: the question says "12-year-old" and the policy says "students under 13". Different words, same meaning, and the search still finds it. That's the power of searching by meaning instead of by exact words.</li>
-        <li><b>6. Augment.</b> The best-matching chunks are added to the prompt, together with the question and an instruction like "Answer only using these sources."</li>
-        <li><b>7. Generate.</b> Now the model answers from the policy itself:</li>
-      </ol>
-      <div class="answer">No. Students under 13 can use approved AI tools only during supervised lessons on school devices. From age 13, they may use them at home for schoolwork.<small>Source: AI Use Policy, section 3</small></div>
-      <p>Compare that with the guess we got at the start. This answer is specific, correct, and you can check where it came from.</p>
-    </section>
-
-    <section id="animation" data-toc="Watch it work">
-      <p class="sec-n">Interactive</p>
-      <h2>Watch RAG answer a question</h2>
-      <p>Step through the whole pipeline with <strong>Back</strong> and <strong>Next</strong>, or press <strong>Play</strong>. The arrow keys work too.</p>
-      <agenticed-rag-pipeline></agenticed-rag-pipeline>
-    </section>
-
-    <section id="two-parts" data-toc="Two parts">
-      <p class="sec-n">Part 4</p>
-      <h2>Two parts: getting ready, and answering</h2>
-      <p>It helps to think of RAG as two separate jobs.</p>
+    <section id="what-is-rag" data-toc="What is RAG?">
+      <p class="sec-n">1.2</p>
+      <h2>What is Retrieval-Augmented Generation?</h2>
+      <p><strong>Retrieval-Augmented Generation (RAG)</strong> is a technique that retrieves relevant information from an external knowledge source and supplies it to an LLM, so that the model generates its answer from that information rather than from its training data alone.</p>
+      <p>The name describes the three stages of the process, summarised in Table 1.1.</p>
+      <p class="tbl-cap"><strong>Table 1.1.</strong> The three stages of RAG.</p>
       <div class="tbl-wrap">
         <table class="tbl">
-          <thead><tr><th>Getting ready (done once)</th><th>Answering (done for every question)</th></tr></thead>
+          <thead><tr><th>Stage</th><th>Operation</th><th>In the worked example</th></tr></thead>
           <tbody>
-            <tr><td>Cut documents into chunks</td><td>Turn the question into numbers</td></tr>
-            <tr><td>Turn each chunk into numbers</td><td>Find the closest chunks</td></tr>
-            <tr><td>Store them in a vector database</td><td>Add them to the prompt</td></tr>
-            <tr><td></td><td>Let the model write the answer</td></tr>
+            <tr><td>Retrieval</td><td>The system searches the knowledge source for information relevant to the question.</td><td>The chocolate cake section of the recipe guide is found.</td></tr>
+            <tr><td>Augmentation</td><td>The retrieved information is combined with the question and instructions to form an <strong>augmented prompt</strong>.</td><td>The prompt contains the question, the cake section and an instruction to answer from it.</td></tr>
+            <tr><td>Generation</td><td>The LLM generates an answer from the augmented prompt.</td><td>The model states the baking time given in the guide.</td></tr>
           </tbody>
         </table>
       </div>
-      <div class="key"><div class="key__lbl">Why people use RAG</div><p>If the school updates a policy, you only redo the "getting ready" part for that document. The model itself never needs retraining. Keeping the AI up to date is as easy as updating the documents.</p></div>
+      <p>An answer produced in this way is <strong>grounded</strong>: it is based on the retrieved source material rather than on the model's general knowledge.</p>
     </section>
 
-    <section id="limits" data-toc="What RAG doesn't fix">
-      <p class="sec-n">Part 5</p>
-      <h2>What RAG doesn't fix</h2>
-      <p>RAG is powerful, but it isn't magic.</p>
+    <section id="architecture" data-toc="Architecture">
+      <p class="sec-n">1.3</p>
+      <h2>The architecture of a RAG system</h2>
+      <p>A RAG system consists of two workflows that share a common store of data:</p>
+      <ol>
+        <li><strong>The indexing workflow</strong> prepares documents so that they can be searched. It runs before any questions are asked, and again whenever a document changes.</li>
+        <li><strong>The query workflow</strong> answers questions. It runs each time a user submits a question.</li>
+      </ol>
+      <p>The <strong>vector database</strong> connects the two workflows: the indexing workflow writes to it, and the query workflow searches it.</p>
+      <p>Step through both workflows with <strong>Back</strong> and <strong>Next</strong>, or press <strong>Play</strong>. The arrow keys work too.</p>
+      <agenticed-rag-pipeline></agenticed-rag-pipeline>
+      <pre class="code" aria-label="Diagram of the indexing and query workflows">INDEXING WORKFLOW (before questions are asked)
+
+  Document → Text extraction → Cleaning → Chunking → Embedding → Vector database
+                                                                        │
+QUERY WORKFLOW (for every question)                                     │
+                                                                        ▼
+  Question → Query embedding → Similarity search → Retrieved chunks → Augmented prompt → LLM → Answer</pre>
+      <p class="figcap"><strong>Figure 1.1.</strong> The two workflows of a RAG system.</p>
+
+      <h3 id="indexing">1.3.1 The indexing workflow</h3>
+      <p>The indexing workflow converts a document into a form that can be searched by meaning. It consists of five steps.</p>
+      <ol class="rsteps">
+        <li><b>1. Text extraction.</b> The system extracts the text from the source file, for example a PDF.</li>
+        <li><b>2. Cleaning.</b> Extraction errors, redundant whitespace and formatting artefacts are removed, so that later steps operate on clean text.</li>
+        <li><b>3. Chunking.</b> The text is divided into smaller sections called <strong>chunks</strong>. Searching chunks rather than whole documents allows the system to retrieve only the passages relevant to a question, and keeps the augmented prompt within the model's context window. The number and size of chunks depend on the chunking strategy, which is examined in a later lesson.</li>
+        <li><b>4. Embedding.</b> Each chunk is passed through an <strong>embedding model</strong>, which converts it into an <strong>embedding</strong>: a vector of numbers that represents the meaning of the text. Texts with similar meanings have embeddings that lie close together, even when they use different words.</li>
+        <li><b>5. Storage.</b> Each embedding is stored in a <strong>vector database</strong> together with the original chunk text and <strong>metadata</strong>, such as the document name and the position of the chunk within it.</li>
+      </ol>
+
+      <h3 id="query">1.3.2 The query workflow</h3>
+      <p>The query workflow uses the stored data to answer a question. It also consists of five steps.</p>
+      <ol class="rsteps">
+        <li><b>1. Query embedding.</b> The question is converted into an embedding using the <strong>same embedding model</strong> that was used during indexing. Embeddings produced by different models are not comparable, so the same model must be used in both workflows.</li>
+        <li><b>2. Similarity search.</b> The vector database compares the query embedding with the stored chunk embeddings, typically using <strong>cosine similarity</strong>, and identifies the closest matches. Because the comparison is based on meaning, a chunk can be found even if it shares few words with the question.</li>
+        <li><b>3. Retrieval.</b> The text of the most similar chunks, usually a small fixed number of them, is retrieved from the database.</li>
+        <li><b>4. Augmentation.</b> The retrieved chunks are combined with the question and an instruction to form the augmented prompt.</li>
+        <li><b>5. Generation.</b> The LLM generates an answer from the augmented prompt, and the answer is returned to the user.</li>
+      </ol>
+      <p>Only the retrieved chunks are sent to the LLM, not the entire document. This keeps the prompt short and focuses the model on the relevant information.</p>
+    </section>
+
+    <section id="worked-example" data-toc="Worked example">
+      <p class="sec-n">1.4</p>
+      <h2>Worked example</h2>
+      <p>This section follows one question through a RAG system built on a single document, <code>Food_Recipe_Guide.pdf</code>, which contains recipes for pizza, burgers, pasta and chocolate cake. The guide and its contents are fictional and are used for illustration only.</p>
+      <p><strong>Indexing.</strong> An administrator uploads the guide. The system extracts and cleans its text and divides it into chunks. One chunk contains the chocolate cake recipe, including its baking instructions. Each chunk is embedded and stored in the vector database with its text and metadata.</p>
+      <p><strong>Query embedding.</strong> A user asks:</p>
+      <div class="ask">How long should I bake a chocolate cake?</div>
+      <p>The question is converted into an embedding with the same embedding model.</p>
+      <p><strong>Similarity search and retrieval.</strong> The query embedding is closest to the embedding of the chocolate cake chunk, because both concern baking a chocolate cake. That chunk is retrieved.</p>
+      <p><strong>Augmentation.</strong> The system constructs the augmented prompt shown in Figure 1.2.</p>
+      <pre class="code">Answer the question using only the context below. If the context does not
+contain the answer, say that the information is not available.
+
+Context:
+[Food_Recipe_Guide.pdf, chocolate cake section]
+... Bake at 180°C for 30–35 minutes, until a skewer inserted into the
+centre comes out clean ...
+
+Question:
+How long should I bake a chocolate cake?</pre>
+      <p class="figcap"><strong>Figure 1.2.</strong> An augmented prompt.</p>
+      <p>The instruction to answer only from the context, and to say when the context is insufficient, reduces the likelihood that the model will fall back on its general knowledge.</p>
+      <p><strong>Generation.</strong> The LLM generates the answer:</p>
+      <div class="answer">According to the Food Recipe Guide, the chocolate cake should be baked at 180°C for 30–35 minutes.<small>Source: Food_Recipe_Guide.pdf, chocolate cake section</small></div>
+      <p>The answer is grounded in the retrieved chunk and can be traced to its source through the stored metadata.</p>
+    </section>
+
+    <section id="model-3d" data-toc="Explore in 3D">
+      <p class="sec-n">Interactive</p>
+      <h2>Explore the whole system in 3D</h2>
+      <p>Figure 1.3 brings the whole worked example together in one model. Turn it, zoom in on any component, and select a component to see what it receives and what it produces. The moving dots follow the data through both workflows.</p>
+      <agenticed-rag-3d-model></agenticed-rag-3d-model>
+      <p class="figcap"><strong>Figure 1.3.</strong> The worked example as an interactive 3D model.</p>
+    </section>
+
+    <section id="comparison" data-toc="The two workflows compared">
+      <p class="sec-n">1.5</p>
+      <h2>Comparison of the two workflows</h2>
+      <p class="tbl-cap"><strong>Table 1.2.</strong> The indexing and query workflows compared.</p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th></th><th>Indexing workflow</th><th>Query workflow</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">When it runs</th><td>Before questions are asked, and whenever a document changes</td><td>Each time a question is submitted</td></tr>
+            <tr><th scope="row">Input</th><td>Documents</td><td>A question</td></tr>
+            <tr><th scope="row">Main steps</th><td>Extract, clean, chunk, embed, store</td><td>Embed, search, retrieve, augment, generate</td></tr>
+            <tr><th scope="row">Output</th><td>Embeddings, chunk text and metadata in the vector database</td><td>A grounded answer</td></tr>
+            <tr><th scope="row">Uses the LLM</th><td>No</td><td>Yes, in the generation step</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="key"><div class="key__lbl">Why the separation matters</div><p>Because the two workflows are separate, the knowledge available to a RAG system can be updated without changing the LLM. When a document changes, only its chunks are re-processed and their embeddings replaced in the vector database; the model does not need to be retrained.</p></div>
+    </section>
+
+    <section id="when" data-toc="When to use RAG">
+      <p class="sec-n">1.6</p>
+      <h2>When to use RAG</h2>
+      <p>RAG is appropriate when answers must be based on a specific body of information that the model has not seen or that changes over time, for example:</p>
       <ul>
-        <li><strong>If the right chunk isn't found, the answer will still be wrong.</strong> The model can only use what it's given. Most RAG problems are actually search problems.</li>
-        <li><strong>If the documents are wrong or out of date, so is the answer.</strong> RAG trusts its sources.</li>
-        <li><strong>The model still needs clear instructions.</strong> Without "answer only from these sources", it may mix in its own guesses.</li>
+        <li>internal documents such as policies, manuals and product guides;</li>
+        <li>information that is updated frequently, such as prices, schedules or stock levels;</li>
+        <li>answers that must cite their source.</li>
       </ul>
-      <p>We'll tackle each of these later in the course.</p>
+      <p>RAG is unnecessary when a question can be answered from general knowledge, such as a request to explain a widely known concept, or when the task does not depend on particular facts, such as rewriting a paragraph in a different tone.</p>
     </section>
 
-    <section id="check" data-toc="Quick check">
-      <h2>Quick check</h2>
-      <details class="qc"><summary>1. Why did the regular chatbot give a wrong answer at the start?</summary><p>It had never seen Lakeview's policy, so it guessed from general knowledge.</p></details>
-      <details class="qc"><summary>2. Which steps happen only once, before any questions are asked?</summary><p>Chunking, embedding the chunks, and storing them in the vector database.</p></details>
-      <details class="qc"><summary>3. The question said "12-year-old" but the policy said "under 13". How did the search still find the right section?</summary><p>Embeddings capture meaning, not exact words, so texts that mean similar things end up close together.</p></details>
+    <section id="limits" data-toc="Limitations">
+      <p class="sec-n">1.7</p>
+      <h2>Limitations of RAG</h2>
+      <p>RAG improves the reliability of answers about specific documents, but it does not guarantee correctness. Four sources of error remain:</p>
+      <ul>
+        <li><strong>Retrieval errors.</strong> If the search returns irrelevant chunks, or misses the chunk that contains the answer, the model may produce an incomplete or incorrect answer.</li>
+        <li><strong>Source errors.</strong> A RAG system is only as reliable as its documents. Incorrect or outdated content will be reproduced in its answers.</li>
+        <li><strong>Generation errors.</strong> Even with the correct context, the model may misinterpret it or add information that the context does not support.</li>
+        <li><strong>Preparation errors.</strong> Poor extraction, cleaning or chunking can split, corrupt or omit information, making it difficult or impossible to retrieve.</li>
+      </ul>
+      <p>Later lessons examine techniques for reducing each of these errors.</p>
     </section>
 
-    <section id="terms" data-toc="Key words">
-      <h2>Key words</h2>
+    <section id="summary" data-toc="Summary">
+      <h2>Summary</h2>
+      <ul>
+        <li>An LLM used on its own cannot reliably answer questions about documents it has not seen, and its knowledge is fixed at the end of training.</li>
+        <li>RAG retrieves relevant information from an external source, adds it to the prompt and has the LLM generate an answer grounded in that information.</li>
+        <li>A RAG system has two workflows. The indexing workflow extracts, cleans, chunks, embeds and stores document content. The query workflow embeds the question, searches for similar chunks, retrieves them, augments the prompt and generates the answer.</li>
+        <li>The same embedding model must be used in both workflows so that query and chunk embeddings can be compared.</li>
+        <li>The knowledge of a RAG system can be updated by re-indexing documents, without retraining the model.</li>
+        <li>RAG does not eliminate errors: retrieval, source content, generation and document preparation can each cause incorrect answers.</li>
+      </ul>
+    </section>
+
+    <section id="terms" data-toc="Key terms">
+      <h2>Key terms</h2>
       <div class="terms">
-        <div class="term"><b>Chunk</b><span>A small piece of a document, often one section or paragraph.</span></div>
-        <div class="term"><b>Embedding</b><span>A list of numbers that represents what a piece of text means.</span></div>
-        <div class="term"><b>Vector database</b><span>A database that stores embeddings and finds the closest ones quickly.</span></div>
-        <div class="term"><b>Retrieval</b><span>Finding the chunks that best match a question.</span></div>
-        <div class="term"><b>Grounded answer</b><span>An answer based on real sources, which you can check.</span></div>
+        <div class="term"><b>Augmented prompt</b><span>A prompt that combines the user's question, retrieved context and instructions.</span></div>
+        <div class="term"><b>Chunk</b><span>A section of a document, created so that relevant passages can be retrieved individually.</span></div>
+        <div class="term"><b>Cosine similarity</b><span>A measure of how closely two embeddings point in the same direction, commonly used to compare a query with stored chunks.</span></div>
+        <div class="term"><b>Embedding</b><span>A vector of numbers that represents the meaning of a piece of text.</span></div>
+        <div class="term"><b>Embedding model</b><span>A model that converts text into embeddings.</span></div>
+        <div class="term"><b>Grounded answer</b><span>An answer based on information supplied to the model from a source, rather than on its general knowledge.</span></div>
+        <div class="term"><b>Indexing workflow</b><span>The process that extracts, cleans, chunks, embeds and stores documents before questions are asked.</span></div>
+        <div class="term"><b>Metadata</b><span>Information stored alongside each chunk, such as the document name and the chunk's position.</span></div>
+        <div class="term"><b>Query workflow</b><span>The process that answers a question by retrieving relevant chunks and generating a grounded answer.</span></div>
+        <div class="term"><b>Retrieval-Augmented Generation (RAG)</b><span>A technique that retrieves relevant information from an external source and supplies it to an LLM to generate an answer.</span></div>
+        <div class="term"><b>Similarity search</b><span>The identification of stored embeddings that are closest to a query embedding.</span></div>
+        <div class="term"><b>Vector database</b><span>A database designed to store embeddings and to search them by similarity.</span></div>
+      </div>
+    </section>
+
+    <section id="check" data-toc="Review questions">
+      <h2>Review questions</h2>
+      <details class="qc"><summary>1. Give two reasons why an LLM used on its own may answer incorrectly when asked about a company's internal document.</summary><p>The model has no access to the document unless its contents are included in the input, and its built-in knowledge is fixed at the end of training.</p></details>
+      <details class="qc"><summary>2. Name the three stages of RAG and state what happens in each.</summary><p>Retrieval: relevant chunks are found in the knowledge source. Augmentation: the chunks are combined with the question and instructions to form an augmented prompt. Generation: the LLM produces an answer from the augmented prompt.</p></details>
+      <details class="qc"><summary>3. Which workflow runs before any questions are asked, and what does it store?</summary><p>The indexing workflow. It stores each chunk's embedding, its original text and its metadata in the vector database.</p></details>
+      <details class="qc"><summary>4. Why must the same embedding model be used during indexing and during querying?</summary><p>Embeddings from different models are not comparable. Using the same model places the question and the chunks in the same embedding space, so their similarity can be measured.</p></details>
+      <details class="qc"><summary>5. A recipe guide is updated with a new baking time. What must be done so that the RAG system gives the new time, and does the LLM need to be retrained?</summary><p>The changed content must be re-indexed: its chunks are re-processed and their embeddings replaced in the vector database. The LLM does not need to be retrained.</p></details>
+      <details class="qc"><summary>6. A RAG system retrieves the correct chunk, but its answer contains a detail that does not appear in the document. Which limitation does this illustrate?</summary><p>A generation error: the model added information that the retrieved context does not support.</p></details>
+    </section>
+
+    <section id="notebook" data-toc="Companion notebook">
+      <p class="sec-n">Lab · For developers</p>
+      <h2>Build the worked example in Python</h2>
+      <div class="nb">
+        <div class="nb__main">
+          <span class="nb__tag">Jupyter notebook</span>
+          <h3>A minimal RAG system for the recipe guide</h3>
+          <p>Divide a short recipe guide into chunks, embed them with <code>all-MiniLM-L6-v2</code>, retrieve the chunk most similar to "How long should I bake a chocolate cake?", and construct the augmented prompt. It ends with an exercise: change the question and see which chunk is retrieved.</p>
+          <ol><li>Extraction, cleaning and chunking</li><li>Embedding and a minimal vector database</li><li>Query embedding and cosine similarity search</li><li>Retrieval and the augmented prompt</li></ol>
+        </div>
+        <div class="nb__side">
+          <a class="btn btn--light" href="https://colab.research.google.com/github/AgenticEdOrg/AgenticEd/blob/main/content/rag/lesson1/lesson-01.ipynb" target="_blank" rel="noopener">Open in Colab <span class="arrow">→</span></a>
+          <a class="btn btn--outline-light" href="https://github.com/AgenticEdOrg/AgenticEd/blob/main/content/rag/lesson1/lesson-01.ipynb" target="_blank" rel="noopener">View on GitHub</a>
+          <p class="nb__fine">Python on CPU, in Colab or locally. No API key needed: the notebook stops before the LLM call. The first run downloads the embedding model (about 90 MB).</p>
+        </div>
       </div>
     </section>
 
     <section id="next" data-toc="What's next">
       <div class="next-week">
-        <div><small>Up next · Module 2 (coming soon)</small><h3>RAG architecture</h3><p>The parts of a RAG system and how they fit together: loader, chunker, embedding model, vector database, retriever and the language model.</p></div>
+        <div><small>Up next · Lesson 2 (coming soon)</small><h3>Document chunking strategies</h3><p>How chunk size, overlap and splitting method affect what is retrieved, and how they influence the quality of the answers a RAG system generates.</p></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;"><a class="btn btn--outline-light" href="week3.html#rag">Try the Week 3 RAG demo</a><a class="btn btn--light" href="rag-course.html">Course outline <span class="arrow">→</span></a></div>
       </div>
     </section>
@@ -197,7 +320,8 @@
     </div>
     <div class="footer__copy"><span>© 2026 AgenticEd · CC BY 4.0</span><span><a href="glossary.html">Glossary</a> · <a href="portfolio.html">Portfolio</a> · <a href="mailto:hello@agenticed.org">Contact</a></span></div></div></footer>
 
-<script src="animations/RAG/Lecture%201/rag-pipeline.js" defer></script>
+<script src="animations/RAG/lesson-1/animation-lesson-1/rag-lesson1-animation.js" defer></script>
+<script src="animations/RAG/lesson-1/3d-model/rag-lesson1-3d-model.js" defer></script>
 <script src="site.js?v=20261025"></script>
 <script src="lesson.js?v=20261110"></script>
 <script src="chatbot/widget/chatbot.js" defer></script>
