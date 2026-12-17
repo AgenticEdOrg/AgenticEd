@@ -5,7 +5,7 @@
 window.AGENTICED_QUIZ = {
   weeks: {
     1: {
-      title: "Week 1 — What Is an AI Agent?",
+      title: "Week 1 — AI Foundations: From Automation to Agents",
       questions: [
         {q:"What most distinguishes an AI agent from a simple AI tool?",
          opts:["It runs on a bigger model","It pursues a goal through a sequence of actions, adapting as it goes","It answers questions faster","It never makes mistakes"],
@@ -28,7 +28,7 @@ window.AGENTICED_QUIZ = {
       ]
     },
     2: {
-      title: "Week 2 — The Brain Behind the Agent",
+      title: "Week 2 — Generative AI & LLMs",
       questions: [
         {q:"At its core, how does a large language model generate text?",
          opts:["It searches the internet for each answer","It predicts what words come next, based on patterns learned from training data","It copies from a database of approved answers","It asks a human behind the scenes"],
@@ -51,7 +51,7 @@ window.AGENTICED_QUIZ = {
       ]
     },
     3: {
-      title: "Week 3 — Tools & Memory",
+      title: "Week 3 — Tools, Retrieval & Memory",
       questions: [
         {q:"What can't a bare LLM (no tools) do?",
          opts:["Write a poem","Answer from its training data","Know what happened in the news yesterday","Explain a concept"],
@@ -74,7 +74,7 @@ window.AGENTICED_QUIZ = {
       ]
     },
     4: {
-      title: "Week 4 — Multi-Agent Systems",
+      title: "Week 4 — Agent Workflows & Handoffs",
       questions: [
         {q:"In a multi-agent system, what does the orchestrator do?",
          opts:["Performs every task itself","Breaks down the task and assigns subtasks to worker agents","Only checks spelling","Replaces all the other agents"],
@@ -120,7 +120,7 @@ window.AGENTICED_QUIZ = {
       ]
     },
     6: {
-      title: "Week 6 — AI Safety, Ethics & Your Future",
+      title: "Week 6 — Responsible AI & Your Future",
       questions: [
         {q:"What is bias in an AI system?",
          opts:["The AI having favorite users","Systematic errors in output that reflect unfairness in the training data","A hardware defect","The AI preferring long answers"],

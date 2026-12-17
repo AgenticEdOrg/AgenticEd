@@ -5,7 +5,9 @@ export default defineConfig({
   testDir: './tests/studio/e2e',
   testMatch: '**/*.spec.mjs',
   timeout: 30000,
-  globalTimeout: 180000,
+  // PROPOSED IL-D12: the merged ConceptLab + InferenceLab suite needs about 4-5 minutes with one worker.
+  // Each test keeps its own 30 s limit; this only caps the whole run.
+  globalTimeout: 600000,
   workers: 1,
   forbidOnly: true,
   retries: 0,

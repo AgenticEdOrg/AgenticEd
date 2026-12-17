@@ -152,6 +152,15 @@ a{color:inherit;}
 @keyframes spin{to{transform:rotate(360deg);}}
 
 /* ── RESPONSIVE ── */
+/* Nav: the logo never shrinks, and on desktop the gap after it is fixed (not leftover space),
+   so "AgenticEd" sits the same distance from the first link on every page whatever the CTA
+   label is. The CTA stays pushed to the right. Menu button at 1360px and below. */
+.nav__logo{flex-shrink:0;}
+@media(min-width:1361px){
+  .nav__inner{justify-content:flex-start;gap:28px;}
+  .nav__links{flex:1;}
+  .nav__links li:last-child{margin-left:auto;}
+}
 @media(max-width:1360px){
   .nav__toggle{display:inline-flex;}
   .nav__links{position:absolute;top:100%;left:0;right:0;flex-direction:column;align-items:stretch;gap:2px;padding:12px 16px 18px;background:rgba(255,255,255,.98);border-bottom:1px solid var(--line);box-shadow:0 24px 40px -24px rgba(11,16,32,.3);transform:translateY(-8px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;}

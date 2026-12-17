@@ -49,6 +49,66 @@ Independent fixtures include equal scores -> thirds, [ln(2),0,0] -> [1/2,1/4,1/4
 and numerical constants for [2,1,0]. Tests also check shift/permutation invariance.
 Displayed values are rounded; this is neither live model output nor a benchmark.
 
+## InferenceLab: gpu-memory 1.0.0
+
+| Field | Value |
+|---|---|
+| Route | /studio/inferencelab/gpu-memory/ |
+| Input | Strict object; integer bounds in memoryLimits; weight bits 32/16/8/4; cache bytes 4/2/1; attention heads divisible by KV heads; total must stay below 2^53 bytes |
+| Math | weight bytes = parameters x bits / 8; KV bytes = 2 x layers x KV heads x head dim x total cached tokens x bytes per element |
+| Output | Weight, KV, metadata, overhead and total bytes; KV bytes per token/request; MHA/GQA/MQA; optional budget ratio |
+| Evidence | Illustrative inputs, exact browser calculation; registry limits use the per-parameter form |
+
+Fixtures: 512 MiB reference, GB/GiB, INT4 half bytes, zero workload, linear
+scaling, head-type labels, invalid inputs and the Qwen2.5-7B per-token hand check.
+
+## InferenceLab: kv-cache-paging 1.0.0
+
+Route /studio/inferencelab/kv-cache/. Strict input in pagingLimits plus an
+optional fixed `requests` list; GQA KV heads must divide attention heads.
+Engine: createPagingState / advancePaging (pure, immutable steps, 8,000-step cap);
+pagingTotals reports logical, allocated, unused tokens and used/free blocks.
+Evidence: simulated. Fixtures: hand-worked trace, paging contract, invariants.
+
+## InferenceLab: quantization 1.0.0
+
+Route /studio/inferencelab/quantization/. Input: `values` (1 to 32 numbers,
+|x| <= 1e39) and `clipThreshold` (positive number or null for absmax). Output: a
+list of five format results. Float formats round once from the 64-bit input,
+ties to even; INT formats are symmetric per-tensor with an FP32 scale (4 bytes).
+Evidence: illustrative inputs, exact calculation; not model quality.
+
+## InferenceLab: prefill-decode 1.0.0
+
+Route /studio/inferencelab/prefill-decode/. Input bounds in prefillLimits.
+Prefill FLOPs = 2 x P x B x S; decode step FLOPs = 2 x P x B. Bytes: weights once
+per pass plus KV reads/writes. Stage time = max(compute, memory) with
+efficiencies; overheads added once. Evidence: illustrative, analytic model.
+
+## InferenceLab: batching 1.0.0
+
+Route /studio/inferencelab/batching/. Input bounds in batchingLimits (caps
+IL-D09). One seeded workload (Poisson arrivals, uniform lengths) or a fixed
+request list goes through static, dynamic and continuous batching. Iteration
+time = overhead + prefill cost x new prompt tokens + decode cost x generating
+requests. Every policy keeps arrived = completed + dropped + queued + running.
+Engine without Zod in batching-engine.ts runs in a Web Worker; runBatching()
+validates and runs all three for tests. Evidence: simulated.
+
+## Glossary (shared)
+
+`glossary` in packages/experiment-registry/src/glossary.ts holds short plain-English
+definitions (definitions only, no figures needing citations). Pages show them with
+the `Term` toggletip; inside a `TermArea` the definition opens below the block.
+
+## Scenario files (shared, InferenceLab)
+
+`createScenario` / `parseScenario` in packages/experiment-core/src/scenario.ts.
+Format `agenticed-studio-scenario`, formatVersion 1. Files hold inputs and
+metadata only; results are recomputed on import. A new major experiment version
+refuses older files; a minor bump still loads them. Pages opt in through the
+`scenario` prop of ExperimentFrame.
+
 ## Implemented: attention (CL-01)
 
 | Field | Value |

@@ -26,7 +26,7 @@ Student question ──► hybrid search: dense (ChromaDB) + keyword (BM25), mer
         │
         ├─ Guard: best similarity < 0.30?  ──► "I couldn't find this…" (LLM not called)
         ▼
-LLM (Gemini via OpenAI-compatible API): "answer ONLY from these sources, cite [n]"
+LLM (Gemini first; Groq, Mistral, OpenRouter, Anthropic as backups): "answer ONLY from these sources, cite [n]"
         │
         ├─ LLM says not found, or cites no source? ──► "I couldn't find this…"
         ▼
@@ -96,7 +96,7 @@ matching AgenticEd passage and its source instead of a generated answer.
 
 ```bat
 python run_eval.py          :: 7 questions -> eval/results.md
-python -m pytest -v         :: 6 tests (3 offline with a fake LLM, 3 with the real LLM)
+python -m pytest -v         :: 8 tests (5 offline: 3 with a fake LLM + 2 exam-integrity checks; 3 with the real LLM)
 ```
 
 ### Results (7 Nov 2026, `gemini-3.6-flash`)
@@ -113,7 +113,7 @@ python -m pytest -v         :: 6 tests (3 offline with a fake LLM, 3 with the re
 | m1 | When will the Level 2 AI Application & Agent Builder path launch? | refuse | ✅ "I couldn't find this information…" | 0.616 |
 | m2 | What is the phone number of the AgenticEd office? | refuse | ✅ "I couldn't find this information…" | 0.467 |
 
-**`pytest`: 6 passed**
+**`pytest`: 6 passed** (recorded before the 2 exam-integrity tests were added; the suite now has 8)
 
 | Test | Proves |
 |---|---|
@@ -122,6 +122,8 @@ python -m pytest -v         :: 6 tests (3 offline with a fake LLM, 3 with the re
 | `test_llm_refusal_is_passed_through_without_sources` | Refusals reach the student with no fake sources |
 | `test_real_llm_refuses_missing_information` ×2 | Real Gemini refuses m1 and m2, with no dates or phone numbers |
 | `test_real_llm_answers_supported_question_with_sources` | Real Gemini answers a supported question with `[n]` citations |
+| `test_cert_data_has_the_expected_number_of_questions` | The leak check below covers all 60 exam questions |
+| `test_no_exam_question_is_in_the_knowledge_file` | No certification exam question text is in the knowledge file |
 
 The **similarity cut-off of 0.30** was chosen from measured scores: on-topic questions scored
 0.45–0.76 and the off-topic weather question 0.184.
@@ -136,17 +138,19 @@ The **similarity cut-off of 0.30** was chosen from measured scores: on-topic que
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `GEMINI_API_KEY` / `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` | none | One LLM key (all called through the `openai` package) |
+| `GEMINI_API_KEY` / `GROQ_API_KEY` / `MISTRAL_API_KEY` / `OPENROUTER_API_KEY` / `ANTHROPIC_API_KEY` | none | At least one LLM key. Every provider with a key joins a backup chain in this order; all are called through the `openai` package |
 | `AGENTICED_MODEL` | `gemini:gemini-3.8-flash` | Main model, as `provider:model` |
-| `AGENTICED_FALLBACK_MODEL` | `gemini-3.6-flash` | Used when the main model is overloaded |
+| `AGENTICED_FALLBACK_MODEL` | `gemini-3.6-flash` | Backup model for the first provider, tried when the main model fails |
 | `AGENTICED_MIN_SIMILARITY` | `0.30` | Guard threshold |
 | `AGENTICED_RATE_LIMIT` | `10` | Questions per minute per visitor |
-| `AGENTICED_ALLOWED_ORIGINS` | `https://agenticed.org,https://www.agenticed.org` | Sites allowed to call the API |
+| `AGENTICED_ALLOWED_ORIGINS` | `https://agenticedacademy.com,https://www.agenticedacademy.com,https://agenticed.org,https://www.agenticed.org` | Sites allowed to call the API |
+| `AGENTICED_PROXY_HOPS` | `0` | Number of reverse proxies in front of the server (set to `1` on Cloud Run), so rate limits apply per visitor |
 
 ## Known limitations
 
-- **Free-tier Gemini is often busy** (HTTP 503/429). `rag.py` waits and retries (3s, 8s, 15s),
-  then switches to the fallback model; during testing `gemini-3.8-flash` was busy for most
+- **Free-tier Gemini is often busy** (HTTP 503/429). `rag.py` does not wait: a busy or failing
+  model is skipped at once, first for the provider's backup model, then for the next provider
+  that has a key (20 s timeout each). During testing `gemini-3.8-flash` was busy for most
   requests, so `gemini-3.6-flash` is the recommended main model. Answers take 5–30 s.
 - On the free tier Google may use prompts to improve its models; see the integration plan
   for production.

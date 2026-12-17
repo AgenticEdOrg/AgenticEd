@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>RAG Course · AgenticEd</title>
+  <meta name="description" content="A 10-module course on Retrieval-Augmented Generation (RAG): build a school-rules helper that answers from real policy documents, step by step."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="site.css?v=20261204"/>
+  <link rel="stylesheet" href="lesson.css?v=20261025"/>
+  <link rel="icon" type="image/png" href="images/favicon.png"/>
+  <script src="metrics-config.js"></script><script src="analytics.js"></script>
+  <style>
+    .course{max-width:860px;margin:0 auto;padding:48px 0 72px;}
+    .course>p{font-size:16.5px;line-height:1.8;color:#262A40;margin-bottom:14px;}
+    .mods{list-style:none;padding:0;margin:28px 0 0;display:grid;gap:14px;}
+    .mod{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:20px;align-items:start;background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px 24px;}
+    .mod__n{font-family:'Outfit',sans-serif;font-size:30px;font-weight:800;color:var(--violet);line-height:1;}
+    .mod__n small{display:block;font-family:'Inter',sans-serif;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:4px;}
+    .mod h3{font-family:'Outfit',sans-serif;font-size:20px;font-weight:700;margin:0 0 4px;}
+    .mod__tag{font-weight:600;color:var(--ink);font-size:15px;margin:0 0 6px;}
+    .mod__body{font-size:15px;color:var(--muted);line-height:1.7;margin:0;}
+    .mod details{margin-top:10px;font-size:14.5px;color:#262A40;}
+    .mod summary{cursor:pointer;color:var(--violet);font-weight:600;}
+    .mod details ul{margin:8px 0 0;padding-left:20px;}
+    .mod__act{text-align:right;white-space:nowrap;}
+    .mod__soon{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:6px 10px;border:1px dashed var(--line);border-radius:999px;}
+    .mod--soon .mod__n{color:var(--muted);}
+    @media(max-width:700px){.course{padding:32px 0 56px;}.mod{grid-template-columns:1fr;gap:10px;}.mod__act{text-align:left;}}
+  </style>
+  <link rel="stylesheet" href="chatbot/widget/chatbot.css" />
+  <meta name="agenticed-chat-api" content="https://agenticed-api-944092189238.us-central1.run.app" />
+</head>
+<body>
+<nav class="nav" aria-label="Main">
+  <div class="nav__inner">
+    <a href="index.html" class="nav__logo"><img class="brand-mark" src="images/agenticed-mark.png" alt="" aria-hidden="true"/>Agentic<em>Ed</em></a>
+    <button class="nav__toggle" aria-label="Open menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <ul class="nav__links">
+      <li><a href="learn.html" aria-current="page">Courses</a></li>
+      <li><a href="studio/" class="nav__studio">AI Studio</a></li>
+      <li><a href="certifications/index.html">Certifications</a></li>
+      <li><a href="sessions.html">Live Sessions</a></li>
+      <li><a href="blog/index.html">Blog</a></li>
+      <li><a href="international-advisory-board/index.html">International Advisory Committee</a></li>
+      <li><a href="research.html">Research</a></li>
+      <li><a href="dashboard.html">Dashboard</a></li>
+      <li><a href="rag-lesson-01.html" class="nav__cta">Start Lesson 1</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="lhero">
+  <div class="wash wash--fade" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="crumbs"><a href="index.html">Home</a><span>/</span><a href="learn.html">Learning Paths</a><span>/</span><span>RAG Course</span></div>
+    <span class="eye">Course · 10 modules</span>
+    <h1>Retrieval-Augmented <span class="grad-text">Generation</span></h1>
+    <p class="lead">Teach an AI to look things up before it answers. Build a helper that answers questions about a school's rules from the school's real policy documents, one piece per module.</p>
+    <div class="chips">
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>10 modules</span>
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Module 1 available now</span>
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Animations &amp; quizzes</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <main class="course">
+    <p>Ask a chatbot "What time does the library close today?" and it will happily give you an answer. It just won't be <em>your</em> library's answer. It has never seen your library's opening hours, so it guesses.</p>
+    <p><strong>Retrieval-Augmented Generation (RAG)</strong> fixes that. Before answering, the AI looks up the right page in your own documents, reads it, and answers from it. Think of an open-book exam instead of answering from memory.</p>
+    <p>Throughout this course we build one thing step by step: a helper that answers questions about a school's rules, using the school's real policy documents. Every module adds one piece. Along the way you'll find animations, interactive diagrams, short quizzes and small coding exercises.</p>
+
+    <ol class="mods">
+      <li class="mod" id="module-1">
+        <div class="mod__n"><small>Module</small>01</div>
+        <div>
+          <h3>Introduction to RAG</h3>
+          <p class="mod__tag">Why AI models need to look things up.</p>
+          <p class="mod__body">A language model learned from a huge pile of public text, then stopped learning. It doesn't know your company's handbook, your school's rules, or yesterday's news. When it doesn't know, it often makes something up that sounds right. RAG gives it the right page to read first.</p>
+          <details><summary>What you'll learn in Module 1</summary><ul><li>Explain why a model guesses when it hasn't seen the information</li><li>Describe the three steps: retrieve, augment, generate</li><li>Tell when RAG is the right tool, and when a normal chatbot is enough</li></ul></details>
+        </div>
+        <div class="mod__act"><a class="btn btn--primary" href="rag-lesson-01.html">Start <span class="arrow">→</span></a></div>
+      </li>
+      <li class="mod mod--soon" id="module-2">
+        <div class="mod__n"><small>Module</small>02</div>
+        <div>
+          <h3>RAG architecture</h3>
+          <p class="mod__tag">The parts of a RAG system, and how they fit together.</p>
+          <p class="mod__body">A RAG system works a bit like a library. Someone has to collect the books, sort them and label the shelves, once, ahead of time. Then every time a visitor asks a question, a librarian finds the right shelf and hands over the right pages. In RAG, the "sorting" is called indexing and the "finding" is called retrieval.</p>
+          <details><summary>What you'll learn in Module 2</summary><ul><li>Name each part: loader, chunker, embedding model, vector database, retriever and the language model</li><li>Separate the work done once (indexing) from the work done for every question (answering)</li><li>Follow one question all the way through the system</li></ul></details>
+        </div>
+        <div class="mod__act"><span class="mod__soon">Coming soon</span></div>
+      </li>
+      <li class="mod mod--soon" id="module-3">
+        <div class="mod__n"><small>Module</small>03</div>
+        <div>
+          <h3>Document loading and preprocessing</h3>
+          <p class="mod__tag">Getting clean text out of messy files.</p>
+          <p class="mod__body">Real documents are messy. PDFs have page numbers in the middle of sentences, and web pages come with menus and cookie banners. If you feed that mess in, you get mess out. This module is about cleaning up before anything else happens.</p>
+          <details><summary>What you'll learn in Module 3</summary><ul><li>Pull text out of PDFs, web pages and Markdown files</li><li>Remove noise like headers, footers and broken lines</li><li>Keep useful details with each piece, such as the source, title and date</li></ul></details>
+        </div>
+        <div class="mod__act"><span class="mod__soon">Coming soon</span></div>
+      </li>
+      <li class="mod mod--soon" id="module-4">
+        <div class="mod__n"><small>Module</small>04</div>
+        <div>
+          <h3>Chunking strategies</h3>
+          <p class="mod__tag">Cutting documents into pieces that are easy to find.</p>
+          <p class="mod__body">You wouldn't hand someone a 300-page manual to answer one question; you'd point to the right paragraph. Chunking cuts documents into small pieces so the system can find just the part it needs. Cut too small and you lose the meaning; cut too big and the answer gets buried.</p>
+          <details><summary>What you'll learn in Module 4</summary><ul><li>Compare different ways to cut text: by size, by sentence, by paragraph, by heading and by meaning</li><li>Pick a chunk size and overlap, and explain why</li><li>Test how your choice changes the answers you get</li></ul></details>
+        </div>
+        <div class="mod__act"><span class="mod__soon">Coming soon</span></div>
+      </li>
+      <li class="mod mod--soon" id="module-5">
+        <div class="mod__n"><small>Module</small>05</div>
+        <div>
+          <h3>Embeddings and vector databases</h3>
+          <p class="mod__tag">Turning words into numbers that capture meaning.</p>
+          <p class="mod__body">"12-year-old" and "students under 13" share almost no words, yet they mean nearly the same thing. An embedding turns text into a long list of numbers so that texts with similar meaning end up close together, like pins on a map. A vector database stores those pins so we can search them quickly.</p>
+          <details><summary>What you'll learn in Module 5</summary><ul><li>Explain what an embedding is, using the map idea</li><li>Choose an embedding model for your task</li><li>Store and search embeddings in a vector database such as Chroma or FAISS</li></ul></details>
+        </div>
+        <div class="mod__act"><span class="mod__soon">Coming soon</span></div>
+      </li>
+      <li class="mod mod--soon" id="module-6">
+        <div class="mod__n"><small>Module</small>06</div>
+        <div>
+          <h3>Similarity search and retrieval</h3>
+          <p class="mod__tag">Finding the pieces that best match a question.</p>
+          <p class="mod__body">Once the question is a pin on the map too, retrieval is simple: find the nearest pins. This module looks at how "nearest" is measured, how many results to keep, and what to do when the search brings back the wrong thing.</p>
+          <details><summary>What you'll learn in Module 6</summary><ul><li>Measure how close two pieces of text are (cosine similarity)</li><li>Decide how many results to keep, and filter them by source or date</li><li>Work out why a search returned the wrong pieces, and fix it</li></ul></details>
+        </div>
+        <div class="mod__act"><span class="mod__soon">Coming soon</span></div>
+      </li>
+      <li class="mod mod--soon" id="module-7">
+        <div class="mod__n"><small>Module</small>07</div>
+        <div>
+          <h3>Hybrid search and reranking</h3>
+          <p class="mod__tag">Combining two kinds of search for better results.</p>
+          <p class="mod__body">Searching by meaning is great, but it can miss exact words, like a form number or someone's name. Keyword search catches those. Hybrid search uses both. A reranker then takes a second, closer look at the top results and puts the best one first.</p>
+          <details><summary>What you'll learn in Module 7</summary><ul><li>Combine keyword search with meaning-based search</li><li>Use a reranker to improve the order of results</li><li>Decide when the extra effort is worth it</li></ul></details>
+        </div>
+        <div class="mod__act"><span class="mod__soon">Coming soon</span></div>
+      </li>
+      <li class="mod mod--soon" id="module-8">
+        <div class="mod__n"><small>Module</small>08</div>
+        <div>
+          <h3>Advanced RAG techniques</h3>
+          <p class="mod__tag">Handling harder questions.</p>
+          <p class="mod__body">Some questions are vague, like "Am I allowed to do that?" Others need information from three different documents at once. This module covers tricks for these cases: rewriting the question before searching, searching several times, and letting the AI decide what to look up next.</p>
+          <details><summary>What you'll learn in Module 8</summary><ul><li>Rewrite a question so the search finds better results</li><li>Retrieve a small piece but give the model the bigger section around it</li><li>Explain how multi-step and agent-style RAG work</li></ul></details>
+        </div>
+        <div class="mod__act"><span class="mod__soon">Coming soon</span></div>
+      </li>
+      <li class="mod mod--soon" id="module-9">
+        <div class="mod__n"><small>Module</small>09</div>
+        <div>
+          <h3>RAG evaluation</h3>
+          <p class="mod__tag">Checking whether it actually works.</p>
+          <p class="mod__body">"It looks right" is not a test. We'll write a small set of questions with known answers, then check two things. Did the search find the right pages? Did the answer stick to what those pages say?</p>
+          <details><summary>What you'll learn in Module 9</summary><ul><li>Check if the right pieces were found (recall@k and MRR)</li><li>Check if the answer stays faithful to the sources</li><li>Build your own small test set of questions and expected sources</li></ul></details>
+        </div>
+        <div class="mod__act"><span class="mod__soon">Coming soon</span></div>
+      </li>
+      <li class="mod mod--soon" id="module-10">
+        <div class="mod__n"><small>Module</small>10</div>
+        <div>
+          <h3>Building RAG applications</h3>
+          <p class="mod__tag">Putting it all together.</p>
+          <p class="mod__body">Time to finish the school rules helper and make it ready for real users. It should show its sources, say "I don't know" when the documents don't cover something, and ignore any sneaky instructions hidden inside a document.</p>
+          <details><summary>What you'll learn in Module 10</summary><ul><li>Build a complete RAG app that cites its sources</li><li>Handle missing answers and instructions hidden in documents (prompt injection)</li><li>Put the app online and keep an eye on its quality</li></ul></details>
+        </div>
+        <div class="mod__act"><span class="mod__soon">Coming soon</span></div>
+      </li>
+    </ol>
+  </main>
+</div>
+
+<footer class="footer"><div class="wrap">
+    <div class="footer__grid">
+      <div><a class="footer__logo" href="index.html">Agentic<em>Ed</em></a><p class="footer__about">Free, practical AI-agent education for students, educators, and everyone else.</p></div>
+      <div><h4>Learn</h4><ul><li><a href="learn.html">Learning Paths</a></li><li><a href="week1.html">Start Week 1</a></li><li><a href="certifications/index.html">Certifications</a></li><li><a href="glossary.html">Glossary</a></li></ul></div>
+      <div><h4>Community</h4><ul><li><a href="sessions.html">Live Sessions</a></li><li><a href="blog/index.html">Blog</a></li><li><a href="international-advisory-board/index.html">Advisory Board</a></li><li><a href="feedback.html">Feedback</a></li></ul></div>
+      <div><h4>About</h4><ul><li><a href="approach.html">Our Approach</a></li><li><a href="faq.html">FAQ</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="mailto:hello@agenticed.org">Contact</a></li></ul></div>
+    </div>
+    <div class="footer__copy"><span>© 2026 AgenticEd · CC BY 4.0</span><span><a href="glossary.html">Glossary</a> · <a href="portfolio.html">Portfolio</a> · <a href="mailto:hello@agenticed.org">Contact</a></span></div></div></footer>
+
+<script src="site.js?v=20261025"></script>
+<script src="chatbot/widget/chatbot.js" defer></script>
+</body>
+</html>

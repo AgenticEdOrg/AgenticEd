@@ -31,7 +31,7 @@ See the **Equity & Access** section for no-login, offline, and 45-minute version
 
 ---
 
-## Week 1 — What Is an AI Agent?
+## Week 1 — AI Foundations: From Automation to Agents
 
 ### Learning Objectives
 By the end of this lesson, students will be able to:
@@ -89,7 +89,7 @@ One way it could fail or make a mistake: _______________
 
 ---
 
-## Week 2 — The Brain Behind the Agent
+## Week 2 — Generative AI & LLMs
 
 ### Learning Objectives
 By the end of this lesson, students will be able to:
@@ -146,7 +146,7 @@ Students compare outputs and vote on the best prompt for each round. Debrief: wh
 
 ---
 
-## Week 3 — Tools & Memory
+## Week 3 — Tools, Retrieval & Memory
 
 ### Learning Objectives
 By the end of this lesson, students will be able to:
@@ -206,7 +206,7 @@ Then students document: What did it remember? What did it forget? What would mak
 
 ---
 
-## Week 4 — Multi-Agent Systems
+## Week 4 — Agent Workflows & Handoffs
 
 ### Learning Objectives
 By the end of this lesson, students will be able to:
@@ -350,7 +350,7 @@ This closes the loop opened in Week 1 ("Who owns this agent's decisions?"). Stud
 
 ---
 
-## Week 6 — AI Safety, Ethics & Your Future
+## Week 6 — Responsible AI & Your Future
 
 ### Learning Objectives
 By the end of this lesson, students will be able to:
@@ -518,7 +518,7 @@ A web version of this tracker ships as **`portfolio.html`** in this repo — stu
 ## License
 
 This curriculum is free to use, adapt, and share under Creative Commons Attribution 4.0 (CC BY 4.0).
-Please credit: *AgenticEd · agenticed.org*
+Please credit: *AgenticEd · agenticedacademy.com*
 
 If you use this curriculum in your classroom, we'd love to hear from you.
 hello@agenticed.org

@@ -7,7 +7,7 @@
   <meta name="description" content="Three-tier AI agent certification program — Foundational, Associate, and Advanced/Specialty — with shareable, verifiable certificates."/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
-  <link rel="stylesheet" href="certifications.css?v=20261025"/>
+  <link rel="stylesheet" href="certifications.css?v=20261110"/>
   <style>
     :root{--tier-foundational:#10B981;--tier-foundational-bg:#E4F7EF;--tier-associate:#7C3AED;--tier-associate-bg:#F1E9FF;--tier-advanced:#D97706;--tier-advanced-bg:#FCEFD8;}
     .levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:22px;margin:28px 0 40px;}
@@ -48,26 +48,40 @@
     @media(max-width:700px){.metrics{grid-template-columns:1fr;}}
   </style>
   <script src="config.js?v=20261025"></script>
-  <script src="cert-data.js?v=20261024"></script>
+  <script src="cert-data.js?v=20261110"></script>
   <script src="course-foundational.js?v=20261024"></script>
   <script src="course-associate.js?v=20261024"></script>
-  <script src="course-advanced.js?v=20261024"></script>
+  <script src="course-advanced.js?v=20261110"></script>
   <link rel="icon" type="image/png" href="images/favicon.png"/>
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png"/>
   <style>.brand-mark{display:inline-block;height:1.6em;width:auto;vertical-align:middle;margin:-.2em .45em 0 0;}</style>
   <link rel="stylesheet" href="../chatbot/widget/chatbot.css" />
   <meta name="agenticed-chat-api" content="https://agenticed-api-944092189238.us-central1.run.app" />
+  <link rel="stylesheet" href="../chrome.css?v=20261204"/>
 </head>
 <body>
-<div class="topbar">
-  <a href="index.html" class="topbar__logo"><img class="brand-mark" src="images/agenticed-mark.png" alt="" aria-hidden="true"/>AgenticEd <em>Certifications</em></a>
-  <a href="/" class="back">← AgenticEd.com</a>
-</div>
+<nav class="nav" aria-label="Main">
+  <div class="nav__inner">
+    <a href="../index.html" class="nav__logo"><img class="brand-mark" src="../images/agenticed-mark.png" alt="" aria-hidden="true"/>Agentic<em>Ed</em></a>
+    <button class="nav__toggle" aria-label="Open menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <ul class="nav__links">
+      <li><a href="../learn.html">Courses</a></li>
+      <li><a href="../studio/" class="nav__studio">AI Studio</a></li>
+      <li><a href="../certifications/index.html" aria-current="page">Certifications</a></li>
+      <li><a href="../sessions.html">Live Sessions</a></li>
+      <li><a href="../blog/index.html">Blog</a></li>
+      <li><a href="../international-advisory-board/index.html">International Advisory Committee</a></li>
+      <li><a href="../research.html">Research</a></li>
+      <li><a href="../dashboard.html">Dashboard</a></li>
+      <li><a href="../week1.html" class="nav__cta">Start learning</a></li>
+    </ul>
+  </div>
+</nav>
 <div class="lhdr">
   <div class="lhdr__inner">
     <p class="lhdr__eye">AI Agent Certification Program</p>
     <h1 class="lhdr__h1">Get certified in AI agents.</h1>
-    <p class="lhdr__sub">Three tiers, each with a free prep course and one exam: 20 questions, 70% to pass. Every certification you earn comes with a shareable, independently verifiable certificate link.</p>
+    <p class="lhdr__sub">Three tiers, each with a free prep course and one timed exam: 20 questions, 70% to pass. Every certification you earn comes with a shareable, independently verifiable certificate link. (Finishing the free six-week course earns a separate <a href="../certificate.html" style="color:inherit;text-decoration:underline;">course completion certificate</a>.)</p>
     <div class="lhdr__stats">
       <span class="lhdr__stat">3 certification tiers</span>
       <span class="lhdr__stat">3 in-depth prep courses</span>
@@ -96,13 +110,17 @@
     <p class="verify__hint" id="verify-hint"></p>
   </div>
 </div>
-<div class="lesson-footer">
-  <a href="index.html" class="lesson-footer__logo"><img class="brand-mark" src="images/agenticed-mark.png" alt="" aria-hidden="true"/>AgenticEd <em>Certifications</em></a>
-  <div style="display:flex;gap:20px;">
-    <a href="/">AgenticEd Course</a>
-    <a href="mailto:hello@agenticed.org">hello@agenticed.org</a>
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer__grid">
+      <div><a class="footer__logo" href="../index.html">Agentic<em>Ed</em></a><p class="footer__about">Free, practical AI-agent education for students, educators, and everyone else.</p></div>
+      <div><h4>Learn</h4><ul><li><a href="../learn.html">Learning Paths</a></li><li><a href="../week1.html">Start Week 1</a></li><li><a href="../certifications/index.html">Certifications</a></li><li><a href="../glossary.html">Glossary</a></li></ul></div>
+      <div><h4>Community</h4><ul><li><a href="../sessions.html">Live Sessions</a></li><li><a href="../blog/index.html">Blog</a></li><li><a href="../international-advisory-board/index.html">Advisory Board</a></li><li><a href="../feedback.html">Feedback</a></li></ul></div>
+      <div><h4>About</h4><ul><li><a href="../approach.html">Our Approach</a></li><li><a href="../faq.html">FAQ</a></li><li><a href="../privacy.html">Privacy</a></li><li><a href="mailto:hello@agenticed.org">Contact</a></li></ul></div>
+    </div>
+    <div class="footer__copy"><span>© 2026 AgenticEd · Free for any learner, anywhere · CC BY 4.0</span><a href="https://github.com/AgenticEdOrg/AgenticEd" target="_blank" rel="noopener">GitHub</a></div>
   </div>
-</div>
+</footer>
 <script>
 (function(){
   var $=function(id){return document.getElementById(id);};
@@ -128,10 +146,11 @@
     var cp=courseProgress(id);
     var courseLabel=!cp?"":cp.done===cp.total?"Review prep course ✓":cp.done>0?"Continue prep course ("+cp.done+"/"+cp.total+")":"Start prep course";
     var statusHtml;
+    var bestText=rec?String(Math.floor(Number(rec.best)*10)/10):"";   // partial credit can give e.g. 13.6
     if(rec&&rec.best>=lvl.passScore){
-      statusHtml='<span class="pill pill--good">✓ Passed · best '+rec.best+'/'+lvl.total+'</span>';
+      statusHtml='<span class="pill pill--good">✓ Passed · best '+bestText+'/'+lvl.total+'</span>';
     } else if(rec){
-      statusHtml='<span class="pill pill--bad">Not yet passed · best '+rec.best+'/'+lvl.total+'</span>';
+      statusHtml='<span class="pill pill--bad">Not yet passed · best '+bestText+'/'+lvl.total+'</span>';
     } else {
       statusHtml='<span class="pill pill--neutral">Not attempted</span>';
     }
@@ -140,7 +159,7 @@
         '<div class="lvl__tier">'+lvl.tier+'</div><div class="lvl__name">'+lvl.name+'</div></div></div>'+
       '<p class="lvl__tagline">'+lvl.tagline+'</p>'+
       '<p class="lvl__summary">'+lvl.summary+'</p>'+
-      '<div class="lvl__meta"><span>'+lvl.total+' questions</span><span>70% to pass</span><span>~'+lvl.minutes+' min</span>'+(cp?'<span>'+cp.total+'-module prep course</span>':'')+'</div>'+
+      '<div class="lvl__meta"><span>'+lvl.total+' questions</span><span>'+Math.round(lvl.passScore/lvl.total*100)+'% to pass</span><span>'+lvl.minutes+' min, timed</span>'+(cp?'<span>'+cp.total+'-module prep course</span>':'')+'</div>'+
       '<div class="lvl__status">'+statusHtml+'</div>'+
       '<div class="lvl__community" id="community-'+id+'"></div>'+
       '<div class="lvl__actions">'+
@@ -193,6 +212,7 @@
   $("verify-input").addEventListener("keydown",function(e){if(e.key==="Enter")$("verify-btn").click();});
 })();
 </script>
+<script src="../site.js?v=20261110"></script>
 <script src="../chatbot/widget/chatbot.js" defer></script>
 </body>
 </html>

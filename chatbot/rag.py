@@ -52,7 +52,7 @@ PROVIDERS = {
 # Seconds before a provider counts as hung. A failed provider is skipped at once, with no retry wait.
 PROVIDER_TIMEOUT = 20
 
-SYSTEM_PROMPT = f"""You are the AgenticEd Learning Assistant for agenticed.org, a free AI-agents curriculum.
+SYSTEM_PROMPT = f"""You are the AgenticEd Learning Assistant for agenticedacademy.com, a free AI-agents curriculum.
 
 Rules:
 1. Answer ONLY with facts stated in the numbered SOURCES. Do not use outside knowledge.

@@ -14,7 +14,7 @@ to `python chatbot/server.py` automatically.
 ## 2. Architecture
 
 ```
-agenticed.org (static HTML/CSS/JS)                     Chatbot API (Python, new)
+agenticedacademy.com (static HTML/CSS/JS)              Chatbot API (Python, new)
 ┌─────────────────────────────┐   POST /api/chat     ┌──────────────────────────────────┐
 │ chatbot/widget/chatbot.js   │ ───────────────────► │ server.py (Flask, via gunicorn)  │
 │  "✦ Ask AgenticEd" button   │ ◄─────────────────── │  rag.py: MiniLM + ChromaDB + BM25 │
@@ -31,7 +31,7 @@ separate backend**. The API key lives only in the backend's environment variable
 |---|---|---|---|
 | 0. This PR | RAG engine, knowledge file, tests, widget on `index.html`, hidden in production | Intern | Mentor review + merge |
 | 1. Staging backend | Deploy `chatbot/` as a Python web service (any host that runs a Docker/Python app with ~1 GB RAM, e.g. Google Cloud Run, Render, Railway, Hugging Face Spaces). Start command (Linux host, with `gunicorn` added to the image): `gunicorn -w 1 -b 0.0.0.0:$PORT server:app` | Mentor/infra | `GET https://<api>/api/health` returns `ok: true` |
-| 2. Connect the site | Add `<meta name="agenticed-chat-api" content="https://<api>">` to `index.html` (or set `window.AGENTICED_CHAT_API`). Set `AGENTICED_ALLOWED_ORIGINS` to the site's domains | Intern | Button appears on agenticed.org and answers questions |
+| 2. Connect the site | Add `<meta name="agenticed-chat-api" content="https://<api>">` to `index.html` (or set `window.AGENTICED_CHAT_API`). Set `AGENTICED_ALLOWED_ORIGINS` to the site's domains | Intern | Button appears on agenticedacademy.com and answers questions |
 | 3. Pilot | Homepage only for 2 weeks. Review server logs (`mode`, similarity, refusals) weekly | Intern + mentor | ≥ 90% of sampled answers correct and cited; no invented facts |
 | 4. All pages | Add the same 2 lines to the week pages, FAQ, glossary, tools and certification pages (a shared include or a small script) | Intern | Widget on every learning page |
 
@@ -54,8 +54,8 @@ separate backend**. The API key lives only in the backend's environment variable
 |---|---|
 | **Student privacy** | The site promises no sign-up and on-device progress (`privacy.html`). Questions typed into the chatbot **are sent to the server and the LLM provider**. Before launch: update `privacy.html`, keep the in-widget notice ("don't share personal information"), log only the first 80 characters of each question plus mode and similarity (as `server.py` does now), and turn off access logs so IP addresses are kept only in memory for the 60 s rate-limit window |
 | **Data use by provider** | Gemini's free tier may use prompts to improve Google's models. For the public launch use a **paid tier** (prompts not used for training) or another provider; switching is a `.env` change (`OPENAI_API_KEY` / `ANTHROPIC_API_KEY` / `AGENTICED_MODEL`) |
-| **Abuse / cost control** | 10 questions per minute per visitor, 500-character limit, CORS limited to agenticed.org. Add a daily spend cap at the provider. Flash-class models cost a fraction of a cent per question |
-| **Prompt injection** | Retrieved text is labelled as reference material, never instructions; answers are rendered with `textContent` (no HTML injection); source links are restricted to agenticed.org pages |
+| **Abuse / cost control** | 10 questions per minute per visitor, 500-character limit, CORS limited to agenticedacademy.com (and agenticed.org). Add a daily spend cap at the provider. Flash-class models cost a fraction of a cent per question |
+| **Prompt injection** | Retrieved text is labelled as reference material, never instructions; answers are rendered with `textContent` (no HTML injection); source links are restricted to AgenticEd site pages |
 | **Availability** | Retries with backoff plus a fallback model; the widget shows a friendly "busy" message instead of failing silently |
 | **Accessibility** | Keyboard operable (Enter to send, Esc to close), `role="dialog"`, `aria-live` answers, visible focus, respects reduced motion, full-screen on phones |
 

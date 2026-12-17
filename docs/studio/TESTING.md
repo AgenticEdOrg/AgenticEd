@@ -48,7 +48,8 @@ certificate verification returns no record; issuance is not performed.
 schema/workload tests (8 softmax, 11 attention, 11 tokenizer, 13 sampling, 10 embeddings, 9 progress,
 4 bounded-workload timings), the isolated Vite build and three built-route/bundle checks.
 `npm.cmd run test:e2e` rebuilds Studio before the browser suite so it never
-silently tests stale assets. `npm.cmd run preview:studio` serves the composed
+silently tests stale assets. It runs one test at a time; each test has a 30 s
+limit and the whole run a 10-minute limit (PROPOSED IL-D12). `npm.cmd run preview:studio` serves the composed
 artifact at http://127.0.0.1:4173/studio/. Build first and restart preview after
 rebuilding because its public asset allowlist is captured at startup.
 

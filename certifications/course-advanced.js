@@ -1,9 +1,9 @@
-/* AgenticEd Certifications — Specialty prep course: AI Safety & Governance.
+/* AgenticEd Certifications — Specialty prep course: Production Agentic Systems — Safety & Governance.
    Module shape: {id, title, minutes, domain, objectives[], sections[{h, html}], pitfalls[], takeaways[], lab{title, steps[]}, check[{q, opts, a, why}]}
    Knowledge-check questions are practice only — they are deliberately different from the exam bank. */
 window.AGENTICED_COURSES = window.AGENTICED_COURSES || {};
 window.AGENTICED_COURSES.advanced = {
-  title: "AI Safety & Governance — Specialty",
+  title: "Production Agentic Systems — Safety & Governance Specialty",
   intro: "An advanced course on making agentic AI systems safe, secure, fair, and accountable. It covers alignment and specification failures, threat modeling with the OWASP Top 10 for LLM Applications, prompt injection and agent security, guardrail engineering, bias and privacy, oversight by design, red-teaming, incident response, and governance frameworks including the NIST AI RMF, ISO/IEC 42001, and the EU AI Act.",
   alignedWith: "Draws on the OWASP Top 10 for LLM Applications, MITRE ATLAS, the NIST AI Risk Management Framework, ISO/IEC 42001, and the EU AI Act. AgenticEd is not affiliated with any of these organizations. This course is educational and is not legal advice.",
   modules: [
