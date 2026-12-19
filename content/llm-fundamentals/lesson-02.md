@@ -1,152 +1,211 @@
-# Lesson 2: Tokenization and embeddings
+# Lesson 2: Tokenization and Embeddings
 
-## Back to grandma's message
+## Learning objectives
 
-In Lesson 1, we followed a birthday message through an LLM in five steps. The first two happened before the model did any real "thinking":
+By the end of this lesson, you will be able to:
 
-1. The text was cut into **tokens**.
-2. Each token was turned into a list of numbers called an **embedding**.
+1. Tokenize a sentence with a given tokenizer and explain why the same text yields different token counts in different tokenizers and languages.
+2. Describe how byte-pair encoding constructs a vocabulary.
+3. Distinguish a token ID, which identifies a token, from an embedding, which represents its meaning.
+4. Compute the cosine similarity of two embeddings and interpret the result.
+5. Explain how token counts affect cost and context-window usage.
 
-These two steps decide what the model actually "sees". They also explain some of the strangest things chatbots do, like miscounting the letters in "strawberry" or charging more for a message in Spanish than the same message in English. Let's look at both steps properly.
+**Prerequisites.** Lesson 1.
+**Companion notebook.** `lesson-02.ipynb`
 
-## Part 1: Tokens
+---
 
-### Why not letters, or whole words?
+## 2.1 From text to numbers
 
-A model needs a fixed list of pieces it knows, a bit like a dictionary. So what should the pieces be?
+Lesson 1 described five stages by which a prompt becomes a reply. This lesson examines the first two in detail:
 
-- **Single letters** would make the list tiny, but every message would become very long. "Happy birthday" would be 14 pieces, and the model would have to work much harder to see whole words.
-- **Whole words** would keep messages short, but the list would never be complete. New names, slang, typos and words from other languages would all be missing.
+1. **Tokenization:** the text is divided into tokens, and each token is replaced by its integer token ID.
+2. **Embedding:** each token ID is replaced by a vector of numbers that represents the token.
 
-**Tokens** are the middle ground. Common words get their own token. Rarer words are built from smaller pieces. And because everything can fall back to raw bytes (the 1s and 0s computers store text as), *any* text can be tokenized, even an emoji the model has never seen.
-
-### Real examples
-
-Here's how two real tokenizers split some text. **GPT-2** is an older model's tokenizer with about 50,000 pieces. **o200k_base** is the tokenizer used by GPT-4o, with about 200,000 pieces.
-
-| Text | GPT-2 | o200k_base |
-|---|---|---|
-| Happy birthday, Grandma! | 6 tokens | 5 tokens |
-| unbelievably | 4 tokens: `un` `bel` `iev` `ably` | 3 tokens: `un` `bel` `ievably` |
-| HAPPY BIRTHDAY | 7 tokens | 5 tokens |
-| 🎂 | 3 tokens | 2 tokens |
-| ¡Feliz cumpleaños, abuela! (Spanish: "Happy birthday, Grandma!") | 15 tokens | 8 tokens |
-
-*(These are real counts from the two tokenizers. Other models, like Llama or Gemini, use their own tokenizers and would give different numbers.)*
-
-A few things jump out.
-
-**Spaces and capitals matter.** " grandma" with a space in front is a single token. "Grandma" at the start of a sentence becomes two: `Grand` + `ma`. And "HAPPY BIRTHDAY" in capitals takes 5 tokens instead of 2, because capital letters are much rarer in the text the tokenizer learned from.
-
-**Emoji can be split in half.** The cake emoji 🎂 is stored as 4 bytes. Neither tokenizer has a single token for it, so it's split into pieces that don't mean anything on their own. The model only "sees" the cake once it puts the pieces back together.
-
-**Some languages cost more.** The Spanish birthday wish takes 15 tokens in GPT-2, almost twice as many as in o200k_base, and more than twice the English version. GPT-2's pieces came mostly from English web text, so it breaks "cumpleaños" into six pieces: ` c` `ump` `le` `a` `ñ` `os`. o200k_base keeps it as a single token. Newer tokenizers include far more pieces from other languages, which is one reason o200k_base has such a big list. For languages written in other scripts the gap can be even bigger: the same wish in Hindi takes 36 tokens in GPT-2 and 9 in o200k_base.
-
-### Why tokens matter to you
-
-- **Cost.** AI companies charge per token, not per word. The same message can cost more in one language than another.
-- **Length limits.** Every model can only look at a certain number of tokens at once (its context window, which we'll cover in Module 7). Long chats and big documents fill it up.
-- **Strange mistakes.** Ask a chatbot how many r's are in "strawberry" and it might get it wrong. That's because it doesn't see letters. In a question like that, " strawberry" (with its space) is one single token. Even on its own, it's just `st` + `raw` + `berry`. Either way, the r's are hidden inside the pieces. Numbers get split oddly too: in o200k_base, "2026" becomes `202` + `6`, which is one reason LLMs can stumble on arithmetic.
-
-### How does a tokenizer choose its pieces?
-
-Nobody writes the token list by hand. It's learned from a huge pile of text using a method called **byte-pair encoding (BPE)**. The idea is simple:
-
-1. Start with every single byte as its own piece.
-2. Find the two pieces that appear next to each other most often, like `t` and `h`, and glue them into a new piece, `th`.
-3. Repeat, thousands of times. `th` + `e` becomes `the`, and so on.
-
-Pieces that appear a lot, like " birthday", end up as one token. Pieces that rarely appear stay split.
-
-### Try it in code (optional)
-
-If you have Python, you can see real tokens yourself with OpenAI's `tiktoken` library (`pip install tiktoken`):
-
-```python
-import tiktoken
-
-enc = tiktoken.get_encoding("o200k_base")
-ids = enc.encode("Happy birthday, Grandma!")
-
-print(ids)                              # [37408, 17715, 11, 130976, 0]
-print(len(ids))                         # 5
-print([enc.decode([i]) for i in ids])   # ['Happy', ' birthday', ',', ' Grandma', '!']
-```
-
-## Part 2: Token IDs are just labels
-
-Each token has an ID number. " birthday" is number 17715 in o200k_base, but number 10955 in GPT-2. These numbers are like seat numbers in a cinema: they tell you *which* token it is, not what it *means*. Token 17715 and token 17716 aren't any more similar than two strangers sitting next to each other.
-
-So the model needs another way to capture meaning. That's where embeddings come in.
-
-## Part 3: Embeddings
-
-### A list of numbers that captures meaning
-
-An **embedding** is a long list of numbers given to each token. You can picture it as a pin on a map. On a normal map you need two numbers to place a pin: left-right and up-down. An embedding uses hundreds or thousands of numbers, so the "map" has hundreds or thousands of directions. GPT-2's smallest version uses 768 numbers per token; larger models use several thousand.
-
-What makes embeddings useful is *where* the pins end up. Things with similar meanings land close together. "Grandma" lands near "grandmother" and "granny". "Cake" lands near "dessert". "Stock market" is far away from all of them.
-
-Nobody places these pins by hand. They start out random, and during training (Module 5) the model nudges them, little by little, until useful patterns appear.
-
-### Measuring "closeness"
-
-To compare two embeddings, we usually use **cosine similarity**. It checks whether two lists of numbers point in the same direction:
-
-- close to **1**: very similar meaning
-- close to **0**: unrelated
-
-Here are real scores from a small embedding model called all-MiniLM-L6-v2, which gives each *sentence* a list of 384 numbers:
-
-| Sentence A | Sentence B | Similarity |
-|---|---|---|
-| A kitten is sleeping on the warm windowsill. | The cat is napping in the sun. | 0.558 |
-| Students must hand in homework by Friday. | Assignments are due at the end of the week. | 0.552 |
-| Students must hand in homework by Friday. | The stock market fell sharply today. | 0.068 |
-| A kitten is sleeping on the warm windowsill. | The stock market fell sharply today. | 0.001 |
-
-Look at the first two rows. The sentences share almost no words ("kitten" vs "cat", "homework" vs "assignments"), yet they score high because they *mean* nearly the same thing. That's the whole point of embeddings: they capture meaning, not spelling.
-
-One detail worth knowing: inside an LLM, every *token* gets its own embedding, as in Lesson 1. A separate **embedding model**, like the one above, gives a whole sentence one embedding. That second kind powers search and the RAG course, where we find documents by meaning.
+These two stages determine what the model receives as input. Every later stage operates only on the resulting vectors; the original text is not used again. The two stages also explain several behaviours that can otherwise appear puzzling, such as why the same request costs more in some languages than in others, and why models make errors when counting the letters in a word.
 
 <!-- ANIMATION: <agenticed-llm-tokens-embeddings></agenticed-llm-tokens-embeddings> -->
 
-## The two steps together
+## 2.2 Choosing the unit of text
 
-| Step | What goes in | What comes out | In our example |
+A model works with a fixed **vocabulary**: a finite list of units, each of which it can recognise and produce. The choice of unit involves a trade-off.
+
+- **Characters.** A vocabulary of individual characters is small, but every text becomes a long sequence. "Happy birthday" becomes 14 units, including the space, and the model must combine many units to recover each word.
+- **Whole words.** A vocabulary of whole words keeps sequences short, but it can never be complete. New names, misspellings, technical terms and words from other languages would all be missing.
+- **Subword tokens.** Modern tokenizers use units between these two extremes. Frequent words receive their own token, and less frequent words are represented as a sequence of smaller pieces.
+
+Many current tokenizers, including both tokenizers examined in this lesson, operate on **bytes** rather than characters. Every text is stored as a sequence of bytes, and every possible byte value is included in the vocabulary. Any text can therefore be tokenized, including emoji and scripts that were rare in the tokenizer's training data, because the tokenizer can always fall back to individual bytes.
+
+## 2.3 Byte-pair encoding
+
+Many current tokenizers, including those of the GPT models, construct their vocabulary with **byte-pair encoding (BPE)**. The vocabulary is learned from a large sample of text, called the training corpus, by the following procedure:
+
+1. Begin with a vocabulary of individual bytes, and represent every word in the corpus as a sequence of these units.
+2. Count how often each pair of adjacent units occurs in the corpus.
+3. Merge the most frequent pair into a single new unit and add it to the vocabulary.
+4. Repeat steps 2 and 3 until the vocabulary reaches the desired size.
+
+Each merge is recorded in order. To tokenize new text, the tokenizer applies the recorded merges in the same order.
+
+**Worked example.** Consider a small corpus of eleven words: *birthday* (4 occurrences), *bird* (3), *third* (2) and *day* (2). For simplicity, the example starts from letters rather than bytes and breaks ties between equally frequent pairs in alphabetical order. Table 2.1 shows the first eight merges.
+
+**Table 2.1.** The first eight BPE merges on the example corpus.
+
+| Merge | Pair merged | Occurrences | Representation of *birthday* | Representation of *third* |
+|---|---|---|---|---|
+| — | (start) | — | `b` `i` `r` `t` `h` `d` `a` `y` | `t` `h` `i` `r` `d` |
+| 1 | `i` + `r` | 9 | `b` `ir` `t` `h` `d` `a` `y` | `t` `h` `ir` `d` |
+| 2 | `b` + `ir` | 7 | `bir` `t` `h` `d` `a` `y` | `t` `h` `ir` `d` |
+| 3 | `a` + `y` | 6 | `bir` `t` `h` `d` `ay` | `t` `h` `ir` `d` |
+| 4 | `d` + `ay` | 6 | `bir` `t` `h` `day` | `t` `h` `ir` `d` |
+| 5 | `t` + `h` | 6 | `bir` `th` `day` | `th` `ir` `d` |
+| 6 | `bir` + `th` | 4 | `birth` `day` | `th` `ir` `d` |
+| 7 | `birth` + `day` | 4 | `birthday` | `th` `ir` `d` |
+| 8 | `bir` + `d` | 3 | `birthday` | `th` `ir` `d` |
+
+After seven merges, the most frequent word, *birthday*, is a single token. The least frequent word, *third*, is still represented by three pieces, because no merge has yet been frequent enough to join them. A real tokenizer performs the same procedure on a corpus of billions of words and stops after tens or hundreds of thousands of merges. The companion notebook implements this procedure and reproduces Table 2.1.
+
+## 2.4 Worked example: tokenizing the birthday greeting
+
+Different tokenizers learn different vocabularies from different corpora. Table 2.2 compares two tokenizers released by OpenAI: the **GPT-2** tokenizer, which has a vocabulary of 50,257 tokens, and **o200k_base**, the tokenizer used by GPT-4o, which has a vocabulary of approximately 200,000 tokens.
+
+**Table 2.2.** Token counts in two tokenizers. In the token lists, a leading space belongs to the token that follows it.
+
+| Text | GPT-2 | o200k_base |
+|---|---|---|
+| Happy birthday, Grandma! | 6: `Happy` ` birthday` `,` ` Grand` `ma` `!` | 5: `Happy` ` birthday` `,` ` Grandma` `!` |
+| unbelievably | 4: `un` `bel` `iev` `ably` | 3: `un` `bel` `ievably` |
+| HAPPY BIRTHDAY | 7 | 5 |
+| 🎂 | 3 | 2 |
+| 2026 | 2: `20` `26` | 2: `202` `6` |
+
+The table illustrates four properties of tokenization.
+
+- **Spaces and capitalisation produce different tokens.** In o200k_base, ` Grandma` with a leading space is a single token, whereas `Grandma` without a space is divided into `Grand` + `ma`. The GPT-2 tokenizer divides both forms. Text in capital letters requires more tokens than the same text in lower case, because capitalised forms occur less often in the training corpus.
+- **Larger vocabularies produce fewer tokens.** With four times as many tokens, o200k_base contains longer units, so the same text generally requires fewer tokens.
+- **Emoji are divided into byte-level pieces.** The cake emoji is stored as 4 bytes. Neither tokenizer has a single token for it, so it is represented by byte-level pieces that have no meaning individually.
+- **Numbers are divided irregularly.** The year 2026 is divided into `20` + `26` by one tokenizer and into `202` + `6` by the other. Because digits are grouped inconsistently, the model does not process numbers digit by digit, which is one reason arithmetic is unreliable.
+
+The same mechanism explains a well-known error. In the question "How many r's are in strawberry?", the word ` strawberry` is a single token in both tokenizers. The model receives one token ID, not ten letters, so it has no direct access to the individual letters it is asked to count.
+
+## 2.5 Token counts across languages
+
+The proportion of each language in the training corpus affects how efficiently a tokenizer represents that language. Table 2.3 shows the same greeting in three languages.
+
+**Table 2.3.** "Happy birthday, Grandma!" in three languages.
+
+| Language | Text | GPT-2 | o200k_base |
 |---|---|---|---|
-| Tokenize | Text | A list of token IDs | "Happy birthday, Grandma!" → 5 IDs |
-| Embed | Token IDs | One list of numbers per token | Each ID → its own long list of numbers |
+| English | Happy birthday, Grandma! | 6 | 5 |
+| Spanish | ¡Feliz cumpleaños, abuela! | 15 | 8 |
+| Hindi | जन्मदिन मुबारक हो, दादी! | 38 | 11 |
 
-From here on, the model never sees your text again. It only works with these numbers.
+The GPT-2 tokenizer was trained mainly on English web text. It divides the Spanish word ` cumpleaños` into six pieces (` c` `ump` `le` `a` `ñ` `os`), whereas o200k_base represents it as a single token. The difference is larger for Hindi. Each Devanagari character occupies 3 bytes, and the GPT-2 vocabulary contains few multi-byte units for the script, so the 24-character Hindi greeting requires 38 tokens. o200k_base includes many more units from languages other than English, which is one reason its vocabulary is four times larger.
 
-## Try it yourself
+## 2.6 Why token counts matter
 
-AgenticEd AI Studio has two hands-on labs for this lesson:
+Token counts have three practical consequences.
 
-- **[Text to tokens](https://agenticedacademy.com/studio/conceptlab/tokenizers/):** type anything and compare GPT-2 and o200k_base side by side. Try your own name, a message in your language, or a row of emoji.
-- **[Meaning as vectors](https://agenticedacademy.com/studio/conceptlab/embeddings/):** pick two sentences and see their real similarity score, nearest neighbours and a map.
+- **Cost.** Commercial model providers charge per token, not per word. Because the same content requires different numbers of tokens in different languages, the same request can cost different amounts.
+- **Context-window usage.** Every model has a **context window**: a maximum number of tokens that it can process at once, covering both the input and the generated output. GPT-2's context window is 1,024 tokens. A text that requires more tokens fills the window sooner. Lesson 7 examines context windows in detail.
+- **Sensitivity to form.** Because the model receives tokens rather than letters, tasks that depend on individual characters, such as counting letters or reversing a word, are more error-prone than tasks that depend on meaning.
 
-## Quick check
+## 2.7 Token IDs
 
-**1. Why do LLMs use tokens instead of whole words?**
-A list of whole words could never be complete. Tokens keep common words whole and build rare words from smaller pieces, so any text can be handled.
+Each token in a vocabulary has a fixed integer **token ID**. In o200k_base, the token ` birthday` has the ID 17715; in the GPT-2 tokenizer, the same token has the ID 10955. Token IDs are assigned by the tokenizer and serve only to identify tokens. They carry no information about meaning: in o200k_base, the neighbouring IDs 17716 and 17717 are ` punt` and ` prove`, which are unrelated to ` birthday`. Numerical closeness between IDs therefore implies nothing about the tokens they identify.
 
-**2. "¡Feliz cumpleaños, abuela!" took 15 tokens in GPT-2 but 8 in o200k_base. Why?**
-GPT-2's tokenizer learned its pieces mostly from English text, so Spanish words get split into many small pieces. o200k_base has many more pieces for other languages.
+## 2.8 Embeddings
 
-**3. Two sentences use completely different words but score 0.55 similarity. What does that tell you?**
-Embeddings capture meaning, not spelling. The sentences say nearly the same thing.
+To represent meaning, the model replaces each token ID with an **embedding**: a vector of numbers learned during training. The embeddings are stored in an **embedding table** with one row for every token in the vocabulary. The token ID selects a row, and that row is the token's embedding. In GPT-2 Small, the table has 50,257 rows of 768 numbers; larger models use several thousand numbers per token.
 
-## Key words
+An embedding can be understood as the coordinates of a point in a space with as many dimensions as the embedding has numbers. Training adjusts these coordinates so that tokens which occur in similar contexts, and therefore tend to have related meanings, are placed close to one another. At the start of training, the embeddings are random; their arrangement is a result of training, not of manual design. An individual number in an embedding has no fixed interpretation. Meaning is carried by the position of the vector relative to other vectors.
 
-- **Token:** a piece of text the model works with, such as a word, part of a word or a single byte
-- **Tokenizer:** the tool that cuts text into tokens, with its own fixed list of pieces
-- **Token ID:** the number that labels a token; it says which token it is, not what it means
-- **Byte-pair encoding (BPE):** a method for learning token pieces by repeatedly gluing together the most common pairs
-- **Embedding:** a list of numbers that places a token or sentence on a "meaning map"
-- **Cosine similarity:** a score from -1 to 1 showing how closely two embeddings point in the same direction
+**Figure 2.1.** The two stages applied to one token of the worked example (o200k_base).
 
-## What's next
+```
+" birthday"  ──tokenizer──▶  token ID 17715  ──embedding table, row 17715──▶  [ 0.12, −0.48, 0.07, … ]
+   text                          label                                         vector (values illustrative)
+```
 
-In Lesson 3, we'll follow the embeddings into the model itself. What is a neural network layer, and why did a design called the transformer change everything?
+## 2.9 Measuring similarity
+
+The similarity of two embeddings is usually measured by **cosine similarity**, which compares the directions in which two vectors point:
+
+$$\text{cosine similarity}(\mathbf{a}, \mathbf{b}) = \frac{\mathbf{a} \cdot \mathbf{b}}{\lVert \mathbf{a} \rVert \, \lVert \mathbf{b} \rVert}$$
+
+The numerator is the dot product: the sum of the products of corresponding elements. The denominator is the product of the two vectors' lengths. The result lies between −1 and 1: 1 when the vectors point in the same direction, 0 when they are perpendicular, and −1 when they point in opposite directions.
+
+**Worked example.** Consider three two-dimensional vectors: **a** = (2, 1), **b** = (1, 2) and **c** = (−1, 2).
+
+- For **a** and **b**, the dot product is 2 × 1 + 1 × 2 = 4, and each vector has length √5. The cosine similarity is 4 / (√5 × √5) = 4 / 5 = **0.8**.
+- For **a** and **c**, the dot product is 2 × (−1) + 1 × 2 = 0, so the cosine similarity is **0**: the vectors are perpendicular.
+
+The same calculation applies to embeddings with hundreds of dimensions. Table 2.4 shows cosine similarities between **sentence embeddings** produced by all-MiniLM-L6-v2, a small embedding model that represents each sentence as a vector of 384 numbers.
+
+**Table 2.4.** Cosine similarities of sentence embeddings (all-MiniLM-L6-v2).
+
+| Sentence A | Sentence B | Similarity |
+|---|---|---|
+| A kitten is sleeping on the warm windowsill. | The cat is napping in the sun. | 0.56 |
+| Students must hand in homework by Friday. | Assignments are due at the end of the week. | 0.55 |
+| Students must hand in homework by Friday. | The stock market fell sharply today. | 0.07 |
+| A kitten is sleeping on the warm windowsill. | The stock market fell sharply today. | 0.00 |
+
+The first two pairs share almost no words, yet their similarity is far higher than that of the unrelated pairs, because the embeddings represent meaning rather than spelling.
+
+Two cautions apply to interpreting these values. First, cosine similarity is meaningful mainly in comparison. A sentence compared with itself scores 1, but close paraphrases do not approach that value: in this lesson's examples, they score about 0.55, and unrelated sentences score near 0 or slightly below it. A threshold such as "similar above 0.5" therefore holds only for a particular model and cannot be transferred to another. Second, scores from different embedding models cannot be compared with one another.
+
+**Token embeddings and sentence embeddings.** Inside an LLM, every token has its own embedding, as described in Section 2.8. A separate **embedding model**, such as all-MiniLM-L6-v2, produces a single embedding for an entire sentence. Sentence embeddings are used for search by meaning and for retrieval-augmented generation (RAG), which the RAG course covers in detail.
+
+## Summary
+
+- A tokenizer divides text into tokens drawn from a fixed vocabulary and assigns each token an integer ID. Modern tokenizers use subword units built from bytes, so any text can be tokenized.
+- Byte-pair encoding builds the vocabulary by repeatedly merging the most frequent pair of adjacent units in a training corpus. Frequent words become single tokens; rare words remain divided.
+- Token counts depend on the tokenizer, the language, capitalisation and spacing. They determine cost and how much of the context window a text occupies.
+- A token ID only identifies a token. An embedding, selected from the embedding table by the ID, represents the token as a vector whose position reflects meaning.
+- Cosine similarity measures how closely two embeddings point in the same direction. Its values should be interpreted relative to other scores from the same model.
+
+## Key terms
+
+- **Vocabulary:** the fixed set of tokens that a tokenizer and model use.
+- **Token:** a unit of text from the vocabulary, such as a word, part of a word or a single byte.
+- **Tokenizer:** the component that divides text into tokens and assigns each token its ID.
+- **Byte-pair encoding (BPE):** a method of constructing a vocabulary by repeatedly merging the most frequent pair of adjacent units in a training corpus.
+- **Token ID:** the integer that identifies a token in the vocabulary; it carries no information about meaning.
+- **Embedding:** a vector of numbers, learned during training, that represents a token or a sentence.
+- **Embedding table:** the matrix in a model that holds one embedding for each token in the vocabulary.
+- **Cosine similarity:** a measure, between −1 and 1, of how closely two vectors point in the same direction.
+- **Context window:** the maximum number of tokens a model can process at once, covering both input and output.
+
+## Review questions
+
+1. Why do modern tokenizers use subword tokens rather than characters or whole words?
+2. In the corpus of Table 2.1, why does *birthday* become a single token before *third*?
+3. "¡Feliz cumpleaños, abuela!" requires 15 tokens in the GPT-2 tokenizer but 8 in o200k_base. Explain the difference.
+4. The token IDs 17715 and 17716 are adjacent. What does this indicate about the meanings of the two tokens?
+5. Calculate the cosine similarity of the vectors (1, 0) and (0, 1), and interpret the result.
+6. Two sentences have a cosine similarity of 0.55 under all-MiniLM-L6-v2. Can this score be compared directly with a score of 0.55 from a different embedding model? Explain your answer.
+
+### Answers
+
+1. Characters produce very long sequences, and whole words cannot cover every possible word. Subword tokens keep frequent words whole and represent rare words with smaller pieces, and the byte-level fallback ensures that any text can be tokenized.
+2. Pairs that occur in *birthday* are counted four times each, because the word occurs four times, so they reach the highest counts first. *third* occurs only twice, so its pairs are merged later or not at all.
+3. The GPT-2 tokenizer was trained mainly on English text, so its vocabulary contains few units for Spanish and divides Spanish words into many small pieces. o200k_base was trained on a broader multilingual corpus and contains units such as ` cumpleaños`.
+4. Nothing. Token IDs only identify tokens; the adjacent IDs 17715 and 17716 belong to the unrelated tokens ` birthday` and ` punt`.
+5. The dot product is 1 × 0 + 0 × 1 = 0, so the cosine similarity is 0. The vectors are perpendicular, which for embeddings indicates no similarity in the represented meaning.
+6. No. Each embedding model places its vectors differently, so scores are meaningful only relative to other scores from the same model.
+
+## Hands-on labs
+
+AgenticEd AI Studio provides two interactive labs for this lesson:
+
+- **[Text to tokens](https://agenticedacademy.com/studio/conceptlab/tokenizers/):** compare how GPT-2 and o200k_base tokenize any text, including text in your own language.
+- **[Meaning as vectors](https://agenticedacademy.com/studio/conceptlab/embeddings/):** select two sentences and examine their cosine similarity, nearest neighbours and position on a two-dimensional map.
+
+## Companion notebook
+
+The notebook `lesson-02.ipynb` compares the GPT-2 and o200k_base tokenizers on the examples in this lesson, implements byte-pair encoding and reproduces Table 2.1, computes cosine similarity by hand and with a library function, and reproduces Table 2.4 with all-MiniLM-L6-v2. It concludes with an exercise in your own language.
+
+## Next lesson
+
+Lesson 3 follows the embeddings into the model and describes the transformer: the neural network architecture that processes these vectors.
