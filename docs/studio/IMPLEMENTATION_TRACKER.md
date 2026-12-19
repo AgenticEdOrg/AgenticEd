@@ -716,3 +716,703 @@ After PRs #25, #26 and #27 were merged, the site (GitHub Pages from `main`) was 
 - `tests/studio/fixtures/legacy-inventory.json` listed the deleted Lecture 1 files; replaced them with the lesson-1 animation and 3D model files.
 - Checks run: `npm run check:studio` (typecheck, unit, build, routes), `test:studio-routes` with `STUDIO_PREVIEW_SOURCE=published`, `test:baseline`, and Playwright e2e (80 passed). RAG page checked in Chromium at 320, 390 and 1280px: both components render, no horizontal overflow.
 - Open: `rag-course.html` still describes the course as a school-rules helper, while the rewritten `content/rag/outline.md` and Lesson 1 do not. Course-level copy needs a decision from the course owner. Not tested on Safari, Firefox or a real phone.
+
+## ST-03 — in progress (2026-12-14)
+
+Branch: feature/paper2lab.
+
+Authorization: Mentor approved prerequisite work and
+gave permission to proceed with the proposed ST-03 plan.
+
+Baseline verification (2026-12-05):
+- Node.js 24.12.0
+- Python 3.13.15
+- Docker 29.9.3
+- Studio unit tests: 66 passed
+- Studio route tests: 3 passed, 1 intentional skip
+- Academy regression tests: 5 passed
+- Browser E2E tests: 64 passed
+- Total: 138 passed, 0 failed, 1 skipped
+
+Implemented so far (local development only):
+- Local Supabase configuration and migrations: `supabase/config.jsonc`,
+  `supabase/migrations/20261214124449_studio_workspace_foundation.sql`,
+  `supabase/migrations/20261214124655_studio_workspace_provisioning.sql`,
+  `supabase/migrations/20261214130016_studio_current_workspace_lookup.sql`
+  (workspace tables, RLS policies, personal workspace trigger provisioning,
+  and `SECURITY INVOKER` `public.studio_current_workspace()` RPC).
+- Studio FastAPI backend foundation in `services/studio/api/`:
+  - `app/config.py`: `STUDIO_SUPABASE_URL` and `STUDIO_SUPABASE_PUBLISHABLE_KEY`
+    only (no service-role keys or admin DB credentials).
+  - `app/auth.py`: Bearer token validation via Supabase `/auth/v1/user`,
+    confirming authenticated non-anonymous confirmed users and retaining the
+    verified original Bearer token (`repr=False`) on `AuthenticatedUser`.
+  - `app/workspace.py`: `get_current_workspace` and `CurrentWorkspace` / strict
+    `_RpcWorkspaceRow` validation calling
+    `POST /rest/v1/rpc/studio_current_workspace` with the verified user's
+    original Bearer token, publishable key, empty JSON body, disabled redirects
+    and `trust_env=False`; validates UUID workspace ID, non-empty printable
+    workspace name, and `'owner'` role; handles missing membership (`403`),
+    non-owner role (`403`), malformed payloads (`502`), timeouts (`504`), and
+    unavailable services (`503`).
+  - `app/main.py`: Preserved public `GET /v1/health` and added protected
+    `GET /v1/workspace` ignoring frontend-supplied user/workspace IDs.
+  - `tests/test_workspace.py`: 49 mocked-Supabase pytest cases covering health,
+    missing config, missing/malformed/expired/invalid tokens, unconfirmed or
+    anonymous users, two-user isolation, spoofed ID/key ignoring, missing
+    membership, non-owner roles, malformed RPC payloads, upstream errors,
+    timeouts, and token redaction in `AuthenticatedUser.__repr__`.
+
+Backend verification (2026-12-14):
+- Command: `Push-Location services\studio\api; .\.venv\Scripts\python.exe -m pytest -p no:cacheprovider -v; Pop-Location`
+- Result: 49 passed, 0 failed (using mocked Supabase HTTP transport via
+  `httpx.MockTransport`; live local Supabase Auth/RPC end-to-end HTTP call
+  from FastAPI was not executed in this test run).
+
+Remaining ST-03 work and blockers:
+- Live end-to-end verification of `GET /v1/workspace` against running local
+  Supabase Auth + PostgREST RPC.
+- Private storage boundaries, saved-run contracts, account recovery/deletion
+  integration, and migration rollback tests.
+- Pending policy decisions: authentication and account recovery policies,
+  retention and deletion contracts, final database and storage ownership review.
+
+Restrictions:
+- No production migrations or deployments.
+- No paid API calls or production credentials.
+- Preserve existing Academy functionality.
+
+Verification: in progress (ST-03 not complete).
+Next eligible task after ST-03 completion: ST-04 (not started).
+
+### ST-03 live integration update (2026-12-14)
+
+Mentor-approved policies:
+- Local Supabase Auth with email OTP or magic link; no passwords.
+- One personal workspace per user.
+- RLS on all private Studio tables.
+- Account recovery through email authentication.
+- User data retained until requested deletion.
+- Logs retained for 30 days.
+- Usage records retained for 12 months.
+- Complete deletion of associated files, embeddings and records.
+- Backup removal within 30 days; production verification pending.
+
+Live integration verification:
+- GET /v1/health: HTTP 200.
+- GET /v1/workspace without token: HTTP 401.
+- GET /v1/workspace with invalid token: HTTP 401.
+- Passwordless magic-link session exchange: successful.
+- GET /v1/workspace with valid session: successful.
+- Personal workspace and owner role verified.
+- Returned workspace matched the provisioned test account.
+- Database-level two-user RLS isolation verified.
+- Automated backend tests: 49 passed, 0 failed, 1 warning.
+
+Remaining verification and implementation:
+- Live two-user API isolation and expired session rejection.
+- Passwordless-only enforcement.
+- Private storage and saved-run contracts.
+- Complete deletion and retention enforcement.
+- Migration rollback and final regression tests.
+- Local network isolation and exposed secret rotation.
+- Final database and storage ownership review.
+
+This update supersedes the earlier pending policy decisions
+and single-user live integration blocker.
+
+Status: ST-03 in progress.
+ST-04 and PL-01 have not started.
+No production changes, paid APIs or deployments.
+
+### ST-03 live two-user verification (2026-12-14)
+
+- Two independent passwordless test accounts authenticated.
+- Each account received its own personal workspace.
+- Workspace IDs were confirmed to be different.
+- User B supplied User A's workspace ID as a query parameter.
+- Backend ignored the supplied ID and returned User B's workspace.
+- Live workspace resolution and ID manipulation checks passed.
+- Cross-user private storage and saved-run tests remain pending.
+- ST-03 remains in progress.
+
+### ST-03 strict passwordless authorization update
+
+- Added restrictive RLS policies to both workspace tables.
+- Added studio.is_passwordless_session() authorization function.
+- Corrective migration requires a non-empty AMR array
+  containing exclusively OTP authentication methods.
+- All 10 simulated database authorization tests passed.
+- Password, OAuth, mixed methods, unknown methods,
+  missing claims and malformed claims rejected.
+- Live magic-link authentication after strict migration passed.
+- Correct personal workspace and owner role returned.
+- Existing Academy and certificate tables unchanged.
+
+Remaining:
+- Live password-based session rejection.
+- Live expired token rejection.
+- Passwordless enforcement for future private resources.
+- Private storage, saved runs, deletion and retention.
+
+ST-03 remains in progress.
+No production changes or deployment.
+
+### ST-03 live password rejection and cleanup verification
+
+- Created a temporary local password-based test account.
+- Obtained a genuine password-authenticated session.
+- Studio workspace API returned HTTP 403 Forbidden.
+- Live password session rejection passed.
+- Temporary test account deleted successfully.
+- Remaining temporary accounts: 0.
+- Orphan workspaces: 0.
+- Orphan memberships: 0.
+- JWT expiry confirmed as 3600 seconds.
+- Live expired-token verification remains pending.
+- Global Academy authentication settings unchanged.
+- No production changes or deployment.
+
+Next: private storage authorization and isolation.
+
+### ST-03 private storage implementation and verification
+
+- Created dedicated studio-private storage bucket.
+- Public access disabled.
+- Implemented three permissive and three restrictive RLS policies.
+- Enforced workspace ownership and passwordless authentication.
+- Two-user live upload and download tests passed.
+- Cross-workspace read and upload requests rejected.
+- Anonymous access rejected.
+- File overwrite attempts rejected.
+- Unauthorized deletion rejected.
+- Authorized file deletion passed for both users.
+- Downloads after deletion rejected.
+- Remaining storage objects: 0.
+- Orphan storage objects: 0.
+- Confirmed STORAGE_BACKEND=file.
+- Confirmed STORAGE_FILE_BACKEND_PATH=/mnt.
+- Physical storage directory empty after deletion.
+- No production changes or deployment.
+
+Private storage verification completed locally.
+PDF-specific upload limits remain pending mentor approval.
+Complete workspace deletion and backup retention remain pending.
+
+Next: saved-run schema and authorization.
+
+### ST-03 backend and deletion lifecycle update (2026-12-16)
+
+Implemented:
+- Saved-run schema, validation and API endpoints.
+- Restricted backend database role and workspace context.
+- Workspace lifecycle states and deletion guards.
+- Durable workspace deletion jobs.
+- Job claiming, lease renewal and retry handling.
+- Storage cleanup, database cleanup and verification stages.
+- Concurrent job claiming and expired lease recovery.
+- Deletion request lock-order improvements.
+- Restricted storage cleanup role and authorization policies.
+- Lease-aware storage cleanup context.
+- Immutable context with lease token excluded from repr.
+- Storage path validation and bounded cleanup batches.
+- Retention policy metadata.
+
+Verification:
+- Database migrations applied: 31.
+- Active local test workspaces: 4.
+- Pending deletion job records: 0.
+- Remaining storage objects: 0.
+- Lease-aware storage and worker tests: 46 passed.
+- Complete backend regression: 184 passed.
+- Failed tests: 0.
+- Existing Starlette deprecation warnings: 1.
+- Database preservation after Supabase restart verified.
+- Simulated storage authorization and RLS isolation passed.
+- Concurrent job claiming and lease recovery tests passed.
+
+Network isolation:
+- Existing Windows inbound firewall restriction retained.
+- Dedicated agenticed-local-secure Docker network created.
+- Supabase successfully restarted on the dedicated network.
+- Published ports remain bound to all interfaces.
+- External network isolation remains unverified.
+- Global Docker configuration was not modified.
+- Real worker credentials remain disabled.
+
+Remaining blockers and verification:
+- Resolve local network isolation.
+- Rotate previously exposed local secrets.
+- Implement trusted lease-scoped worker authentication.
+- Implement actual Storage API cleanup adapter.
+- Verify physical file deletion and stale-lease protection.
+- Verify complete deletion using real storage artifacts.
+- Implement retention enforcement.
+- Verify live expired session rejection.
+- Complete account recovery and deletion lifecycle review.
+- Complete workspace-scoped retrieval and cache contracts.
+- Complete migration rollback and final regression checks.
+- Verify existing public labs remain unaffected.
+- Production backup retention requires separate verification.
+
+Status:
+- ST-03: In progress.
+- ST-04: Not started.
+- PL-01: Not started.
+- No production changes, paid API calls or deployments.
+- No unrestricted service-role credentials issued to workers.
+
+
+### ST-03 restricted storage adapter update (2026-12-16)
+
+Implemented:
+- Restricted credential provider interface.
+- Immutable temporary credential model.
+- Credential format and expiration validation.
+- Token redaction in object representations.
+- Supabase Storage API cleanup adapter.
+- Workspace and bucket validation.
+- HTTP timeout configuration.
+- Redirect and environment proxy restrictions.
+- Sanitized HTTP error handling.
+- Deletion response validation.
+- Fresh HTTP transport per deletion batch.
+- Multiple-batch and multiple-object handling.
+
+Verification:
+- Credential validation tests: 20 passed.
+- Storage API adapter tests: 27 passed.
+- Complete backend regression: 231 passed.
+- Failed tests: 0.
+- Existing deprecation warnings: 1.
+- Execution time: 2.86 seconds.
+
+Limitations:
+- HTTP integration tests use mocked transports.
+- Real credential issuance remains disabled.
+- Actual Supabase response compatibility unverified.
+- Physical worker file deletion unverified.
+- External network isolation remains unresolved.
+- Successful API responses alone do not prove
+  physical deletion.
+
+ST-03 remains in progress.
+No production changes, paid API calls or deployments.
+
+
+### ST-03 account recovery verification (2026-12-16)
+
+Verified using local Supabase and FastAPI:
+- Passwordless reauthentication successful.
+- Original user identity preserved.
+- Original personal workspace restored.
+- Workspace owner authorization preserved.
+- Both test accounts retain one workspace each.
+- No duplicate membership records created.
+- Other workspace excluded from current-workspace RPC.
+- Missing authentication token rejected with HTTP 401.
+- Invalid authentication token rejected with HTTP 401.
+- Tampered authentication token rejected with HTTP 401.
+
+Recovered failures:
+- Initial OTP request returned HTTP 504.
+- Retry succeeded without authentication changes.
+- Corrected PowerShell email recipient extraction.
+- Restarted local FastAPI backend successfully.
+
+Pending:
+- Genuine expired session rejection after token expiration.
+- Recovery of individual saved artifacts.
+- Recovery when registered email access is lost.
+- Retention enforcement for future log and usage stores.
+- Production backup retention verification.
+
+Retention decisions:
+- Existing four retention policies verified.
+- No dedicated Studio log or usage tables currently exist.
+- Usage retention to be coordinated with ST-04.
+- Deletion job retention requires clarification.
+- Retention enforcement remains incomplete.
+
+ST-03 remains in progress.
+No production changes, paid requests or deployments.
+
+
+### ST-03 private retrieval and cache foundation (2026-12-16)
+
+Implemented:
+- app/workspace_scope.py
+- Deterministic workspace-scoped cache keys.
+- Separate retrieval, embedding and explanation namespaces.
+- SHA-256 fingerprint hashing.
+- Workspace identity and owner-role validation.
+- Bounded fingerprint length.
+
+Integration requirements:
+- Derive workspace identity from authenticated server context.
+- Never trust client-supplied workspace identifiers.
+- Scope all private retrieval queries by workspace.
+- Enforce database authorization independently of cache keys.
+- Include document ID, document version, model version and
+  relevant configuration in cache fingerprints.
+- Never share private cached results across workspaces.
+- Reject access to deleting or deleted workspaces.
+- Remove private retrieval artifacts and cached results
+  during workspace deletion.
+- Keep public chatbot retrieval separate.
+- Verify actual two-user isolation during PL02 integration.
+
+Verification:
+- Workspace cache key tests: 22 passed.
+- Complete backend regression: 253 passed.
+- Failed tests: 0.
+- Existing deprecation warnings: 1.
+- Execution time: 2.68 seconds.
+
+Limitations:
+- Cache key separation is not authentication.
+- No actual private retrieval engine or cache store exists.
+- Integration and cache deletion tests remain pending.
+- Fingerprint limits and namespaces are provisional.
+- No external cache infrastructure introduced.
+
+ST-03 remains in progress.
+No production changes, paid requests or deployments.
+
+
+### ST-03 migration and rollback verification (2026-12-16)
+
+Migration inspection:
+- All 31 local migrations match database migration history.
+- No missing or unapplied migrations.
+- 17 migrations contain explicit transaction boundaries.
+- 14 migrations lack explicit transaction boundaries.
+- Existing applied migration files remain unchanged.
+
+Transactional rollback verification:
+- Temporary schema creation successful.
+- Temporary record insertion successful.
+- Explicit rollback successful.
+- All 7 verification checks passed.
+
+Intentional failure verification:
+- Simulated duplicate primary key failure.
+- Expected PostgreSQL error received.
+- Expected process exit code: 3.
+- Failed schema changes automatically rolled back.
+- All 6 verification checks passed.
+
+Database records preserved:
+- Workspaces: 4.
+- Workspace memberships: 4.
+- Saved runs: 0.
+- Deletion jobs: 0.
+- Storage objects: 0.
+
+Limitations:
+- PostgreSQL transactional rollback verified.
+- Supabase migration runner failure recovery not yet verified.
+- Full migration replay and rollback require an isolated stack.
+- Existing database reset deliberately avoided.
+- No applied migration files modified.
+
+ST-03 remains in progress.
+No production changes, paid requests or deployments.
+
+
+### ST-03 complete regression verification (2026-12-16)
+
+Backend:
+- 253 automated tests passed.
+- Zero failures.
+- One existing Starlette deprecation warning.
+- Execution time: 2.68 seconds.
+
+Studio frontend:
+- TypeScript validation passed.
+- 66 unit tests passed.
+- Production build successful.
+- Nine Studio routes verified.
+- Three route integration tests passed.
+- One published-preview test intentionally skipped.
+- JavaScript gzip bundle budget passed.
+
+Academy baseline:
+- Five integration tests passed.
+- Legacy routes and public assets preserved.
+- Production configuration excluded from preview.
+- Existing metrics and chatbot scripts preserved.
+
+Browser end-to-end:
+- 32 desktop tests passed.
+- 32 mobile tests passed.
+- Total: 64 passed in 2.9 minutes.
+- Public labs load without backend API calls.
+- Interactive experiments remain functional.
+- Scenario saving and restoration verified.
+- Accessibility and responsive checks passed.
+- Existing Academy functionality preserved in tested flows.
+- Chatbot verified using local fixtures.
+
+Combined automated regression results:
+- Total passed: 391.
+- Total failed: 0.
+- Total skipped: 1.
+- Existing warnings: 1.
+
+Limitations:
+- Published-preview verification remains pending.
+- Live chatbot provider behavior was not tested.
+- Full isolated migration replay remains pending.
+- Genuine expired-session verification remains pending.
+- Physical worker deletion remains blocked.
+- Retention enforcement remains incomplete.
+- Network isolation remains unresolved.
+
+ST-03 remains in progress.
+No production changes, paid requests or deployments.
+
+
+### ST03 - Strict saved-run validation and session expiry
+Date: 2026-12-16
+Status: Verified locally; ST03 remains in progress.
+
+Implemented:
+- Strict Softmax input and result schemas.
+- Finite numerical values and bounded input scores.
+- Mandatory result fields and probability normalization.
+- Mathematical consistency checks against input scores.
+- Validation of server runner output before persistence.
+- Safe handling of invalid stored records.
+- Updated existing saved-run API test fixtures.
+
+Verification:
+- Genuine Supabase-issued expired token rejected: HTTP 401.
+- Token expired naturally at 11:03:32 IST.
+- Expiration verified at 15:50:21 IST.
+- Existing saved-run API tests: 24 passed.
+- Dedicated schema tests: 42 passed.
+- Real JavaScript runner compatibility: 12 passed.
+- Malformed runner-output tests: 20 passed.
+- Saved-run integrity tests: 4 passed.
+- Total new automated tests: 78.
+- Complete backend regression: 331 passed, 0 failed.
+- Execution time: 6.74 seconds.
+- One existing Starlette deprecation warning.
+
+Limitations:
+- Stored-record integrity tests use mocked transactions.
+- Actual PostgreSQL rollback for corrupted records
+  has not been independently verified.
+- Numerical compatibility tested for 12 input cases,
+  not every possible floating-point combination.
+- Individual saved-artifact recovery remains pending.
+- Full isolated migration replay remains pending.
+- Retention enforcement remains pending.
+- External network isolation remains unresolved.
+- Physical deletion through restricted worker credentials
+  remains unverified.
+
+No production changes, paid API calls or deployments.
+
+Next:
+Continue remaining ST03 verification and mentor review.
+ST04 and PL01 remain pending.
+
+
+### ST03 - Saved-artifact recovery prerequisites
+Date: 2026-12-16
+Status: Security configuration verified; live recovery blocked.
+
+Verification:
+- Supabase URL and publishable key configured.
+- STUDIO_DATABASE_URL not configured in checked terminal.
+- Existing saved-run count: 0.
+- All 8 backend permission checks passed.
+- Backend can select, insert and delete saved runs.
+- Backend cannot update or truncate saved runs.
+- Backend cannot delete workspaces or modify deletion jobs.
+- RLS enabled on all 5 Studio tables.
+- All 4 saved-run security policies present.
+- All 5 Studio tables owned by postgres.
+- Backend owns no Studio tables.
+- Backend login and privileged role attributes disabled.
+- Backend has no parent role memberships.
+
+Limitations:
+- Forced RLS is disabled; restricted non-owner roles
+  remain essential.
+- Live saved-artifact recovery has not been verified.
+- Restricted database connectivity remains unavailable.
+- External network isolation remains unresolved.
+
+Decision:
+- Do not enable backend login or issue credentials
+  until secure connectivity is established.
+- Do not substitute administrator credentials.
+- Preserve existing database permissions and records.
+
+Next:
+Prepare isolated migration replay without resetting
+the existing Supabase environment.
+
+
+### ST03 - Isolated migration replay preparation
+Date: 2026-12-16
+Status: Prepared; execution pending.
+
+Completed:
+- Separate AgenticEdReplay project directory created.
+- All 31 migration copies verified by SHA-256 hashes.
+- Separate database and service ports configured.
+- Available resources: 18.22 GB disk, 8 CPUs,
+  3.69 GB Docker memory.
+- Separate inbound firewall rule configured.
+- All 10 proposed replay ports covered.
+- Preliminary external IPv4 host test unsuccessful
+  as expected.
+- Temporary HTTP test listener stopped.
+- CLI recognized the isolated project.
+- Database-only startup command available.
+- Original database remains preserved.
+
+Outstanding blockers:
+1. Docker and IPv6 network isolation unverified.
+2. Fresh migration replay and migration failure
+   recovery remain unverified.
+3. Live saved-artifact recovery requires secure
+   restricted database connectivity.
+4. Physical storage worker deletion requires
+   trusted credential issuance and live verification.
+5. Retention enforcement requires integration
+   with future usage and logging stores.
+6. Lost-email account recovery policy requires
+   clarification.
+
+Decision:
+- No additional Supabase instance started.
+- No restricted role login enabled.
+- No administrator credentials used by the application.
+- No production changes or paid API calls.
+- Seek mentor guidance before closing ST03
+  or proceeding to ST04.
+
+### ST03 - Mentor review and conditional ST04 approval
+Date: 2026-12-17
+
+Mentor response:
+"Proceed to st04 if they don't block"
+
+Decision:
+- Proceed with independent ST04 implementation.
+- Keep unresolved ST03 verification items open.
+- Do not bypass database or storage security.
+- Use mock AI providers for local testing.
+- Live database-dependent functionality remains
+  subject to secure connectivity.
+- No paid API calls or production deployments.
+
+ST03: Verification pending.
+ST04: Planning initiated.
+PL01: Pending prerequisites.
+
+### ST04 - Provider and budget approach approved
+Date: 2026-12-17
+Status: Implementation authorized.
+
+Mentor response:
+"Yes proceed"
+"Once mock is done raise a PR so I can view the changes"
+
+Approved approach:
+- Shared AI provider gateway.
+- OpenAI-compatible managed provider interface.
+- NVIDIA and OpenAI-compatible BYOK interfaces.
+- Mock providers for local implementation and testing.
+- Temporary server-side credential sessions.
+- Atomic budget reservations and reconciliation.
+- Rate limits, concurrency limits and kill switch.
+- Separate managed and BYOK usage tracking.
+- Configurable synthetic budget limits for testing.
+- Production budget amounts remain unconfigured.
+- PostgreSQL durable budget store design.
+- Live database connectivity verification remains pending.
+
+Implementation batches:
+1. Provider contracts and mock adapters.
+2. Budget engine and concurrency controls.
+3. Temporary credential session management.
+4. Gateway execution, streaming and failure handling.
+5. API integration and usage reporting.
+6. Regression tests, documentation and pull request.
+
+Restrictions:
+- No live paid requests.
+- No production credentials or deployments.
+- No silent BYOK-to-managed fallback.
+- No bypass of unresolved ST03 security controls.
+- Mock verification does not prove live provider behavior.
+
+Deliverable:
+Raise a pull request for mentor review once the mock
+implementation and associated tests are complete.
+
+## ST-04 - Mock AI gateway implementation evidence
+
+Date: 2026-12-17
+
+Status: Mock implementation tested; mentor PR review pending.
+Full ST-04 completion and production readiness remain pending.
+
+### Completed mock implementation
+
+- Provider contracts and model capability registry.
+- Managed and BYOK mock execution.
+- Temporary scoped credential sessions.
+- Atomic in-memory budget reservation and reconciliation.
+- Independent funding-mode monetary accounting.
+- Rate, concurrency, capacity and execution limits.
+- Deterministic chat and buffered streaming.
+- Fixed-schema structured output and hash-vector embeddings.
+- Authenticated API identity and request protection.
+- Eight mock AI API endpoints.
+- Workspace-scoped cost and token usage reporting.
+- Sanitized known validation and execution errors.
+- Default-disabled mock execution.
+
+### Verification evidence
+
+- Full backend regression: 752 passed, 1 warning.
+- Existing ST-03 backend tests: 331.
+- Added ST-04 tests: 421.
+- API integration tests: 39 passed.
+- Dedicated token accounting tests: 15 passed.
+- Python application files scanned and compiled: 31.
+- Selected credential/provider pattern findings: 0.
+- Dependency consistency: passed.
+- Tracked-diff whitespace verification: passed.
+
+### Decisions and limitations
+
+The implementation uses synthetic pricing and provisional
+local limits. No live paid provider execution is enabled.
+
+Credential sessions and accounting are process-local.
+Restart and multi-instance behavior are not production-ready.
+
+Streaming is buffered, embeddings are hash-based,
+and structured analysis is fixed mock content.
+
+Live authentication, actual network disconnect handling,
+durable accounting, remaining quota reporting and retention
+integration require further work.
+
+Existing ST-03 verification blockers remain open.
+
+Detailed operating instructions and limitations:
+docs/studio/ST04_MOCK_GATEWAY.md
+
+### Next action
+
+Complete final repository review and submit the mock
+implementation PR requested by the mentor.
