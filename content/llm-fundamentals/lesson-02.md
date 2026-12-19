@@ -155,6 +155,10 @@ The first two pairs share almost no words, yet their similarity is far higher th
 
 Two cautions apply to interpreting these values. First, cosine similarity is meaningful mainly in comparison. A sentence compared with itself scores 1, but close paraphrases do not approach that value: in this lesson's examples, they score about 0.55, and unrelated sentences score near 0 or slightly below it. A threshold such as "similar above 0.5" therefore holds only for a particular model and cannot be transferred to another. Second, scores from different embedding models cannot be compared with one another.
 
+<!-- 3D MODEL: <agenticed-llm-meaning-space></agenticed-llm-meaning-space> -->
+
+**Figure 2.2.** The sixteen sentence embeddings from which Table 2.4 is drawn, in an interactive 3D model. Sentences that are similar lie close together. Selecting a sentence shows its cosine similarity to each of the other fifteen. The positions are an approximation, produced by multidimensional scaling of 1 − cosine similarity; the scores are exact, computed from all 384 numbers.
+
 **Token embeddings and sentence embeddings.** Inside an LLM, every token has its own embedding, as described in Section 2.8. A separate **embedding model**, such as all-MiniLM-L6-v2, produces a single embedding for an entire sentence. Sentence embeddings are used for search by meaning and for retrieval-augmented generation (RAG), which the RAG course covers in detail.
 
 ## Summary
