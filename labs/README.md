@@ -12,6 +12,12 @@ Hands-on notebooks for developers who want to **build, evaluate, and govern LLM 
 | 5 | [Build, evaluate, ship](week5_build_evaluate_ship.ipynb) | Agent card, production-shaped agent, eval suite with custom graders and an LLM judge, v1→v2 regression, red-team, run logging, API sketch | Pydantic AI, pydantic-evals |
 | 6 | [Security and governance](week6_security_governance.ipynb) | OWASP threat model, indirect prompt injection with attack-success rates across five defence layers, Presidio PII redaction, counterfactual fairness, compliance mapping | Pydantic AI, Presidio |
 
+**LLM Inference course.** Companion notebooks for the LLM Inference lessons run a small open model (GPT-2) on CPU and need no API key.
+
+| Lesson | Notebook | You build | Frameworks |
+|---|---|---|---|
+| 1 | [Introduction to LLM inference](llm_inference_01_introduction.ipynb) | Tokenization into token IDs, a prefill forward pass, softmax over logits, a hand-written greedy decoding loop with stopping criteria, temperature sampling | transformers, PyTorch |
+
 Each notebook has an **Open in Colab** badge, exercises with automatic checks, a hidden solution, a governance note, and further reading.
 
 ## Setup

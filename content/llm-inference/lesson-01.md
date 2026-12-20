@@ -1,212 +1,261 @@
 ﻿## Lesson 1: Introduction to LLM Inference
 
-Every time you ask an AI chatbot something, a lot happens in the few seconds before the answer appears. That behind-the-scenes work is called **inference**.
+A large language model (LLM) passes through two distinct phases. During **training**, its parameters are adjusted to fit a large body of text. During **inference**, the trained model is run to produce text from a prompt. This course is about the second phase. It covers what the model computes for each request, and why that computation determines the speed, memory use and cost of a deployed system.
 
-In this lesson, you'll follow one simple request from the moment you press send to the moment the answer shows up on your screen. You don't need any coding or AI background. If you can send a text message, you can follow along.
+This lesson follows one prompt through one small, openly available model, GPT-2, and reports the tokens, token IDs and probabilities it actually produces. Every number in the worked example comes from running the model. The companion notebook reproduces each step so that you can check the numbers yourself.
 
-**Reading time:** about 10 minutes
+**Reading time:** about 15 minutes
 
-### What you'll learn
+**Companion notebook:** [`labs/llm_inference_01_introduction.ipynb`](../../labs/llm_inference_01_introduction.ipynb)
 
-- What an LLM is, in plain words
-- What "inference" means, and how it's different from "training"
-- How your words get broken into small pieces called **tokens**
-- Why an AI writes its answer one small piece at a time
-- Why inference matters for speed and cost
+### Learning objectives
 
-### What is an LLM?
+After this lesson, you will be able to:
 
-An **LLM** (short for **large language model**) is a computer program that learned the patterns of language by reading an enormous amount of text: books, websites, articles and more.
+- Distinguish training from inference, and explain why a model's weights stay frozen during inference.
+- Describe how byte-level BPE tokenization converts a prompt into token IDs, and explain why a leading space is part of a token.
+- Explain what the prefill forward pass produces, and why only the logits at the last position are used to choose the next token.
+- Convert logits into a softmax probability distribution and read the most likely candidates for the next token.
+- Trace autoregressive decoding step by step, and contrast greedy decoding with temperature sampling.
+- Name the two stopping criteria, the EOS token and `max_new_tokens`, and identify which one ended a given run.
 
-Its core skill sounds surprisingly simple: **given some text, it predicts what text most likely comes next.**
+### The model used in this lesson
 
-Think of the word suggestions on your phone's keyboard. When you type "See you," your phone might suggest "soon" or "tomorrow." An LLM works on the same basic idea, but it is far more powerful. It has learned from so much text that its guesses can add up to whole emails, poems, explanations and birthday wishes.
+| Property | Value |
+| --- | --- |
+| Model | `openai-community/gpt2` (the smallest GPT-2 model) |
+| Parameters | about 124 million |
+| Tokenization | byte-level BPE |
+| Vocabulary size | 50,257 tokens |
+| EOS token | `<\|endoftext\|>`, token ID 50256 |
+| Type | base model, not trained to follow instructions |
 
-Popular AI assistants such as ChatGPT, Claude and Gemini are built on LLMs.
+GPT-2 is a **base model**: it was trained only to continue text, not to follow instructions. Given the prompt *"Write a birthday wish for my friend"*, it does not write a birthday wish. It continues the sentence as it would continue any other document. Chat assistants are built from models that receive additional training to follow instructions, but at inference time they run the same procedure described in this lesson.
 
-### What is inference?
+### 1. Training and inference
 
-**Inference** is the moment an LLM is actually *used*: you give it a prompt, and it produces a response.
+A model's knowledge is stored in its **parameters** (also called **weights**): numerical values that determine how the model transforms its input. GPT-2 has about 124 million of them. Training sets these values. The model repeatedly predicts the next token of its training text, measures its error, and adjusts every parameter slightly to reduce that error.
 
-- **Prompt:** the message you type to the AI. For example, *"Write a birthday wish for my friend."*
-- **Response (or output):** the text the AI writes back.
-- **Inference:** everything the model does to turn your prompt into that response.
+Inference uses the parameters without changing them. The weights are **frozen**: processing a prompt reads them but never updates them, and the same weights serve every request. Inference therefore cannot teach the model anything. Applications that "remember" earlier conversations store that text outside the model and include it in later prompts.
 
-If an LLM were a chef, inference would be cooking the dish you just ordered.
-
-Every message you send starts a new round of inference. With huge numbers of people chatting with AI all day, inference runs over and over, nonstop. That's why making it fast and affordable matters so much, and it's what this course is all about.
-
-### Training vs. inference: studying vs. taking the exam
-
-Before an LLM can answer anything, it has to be trained. The easiest way to picture the difference is a student and an exam.
-
-**Training is like studying for an exam.**
-
-- The model reads a huge pile of text, over and over, slowly getting better at predicting the next word.
-- It takes a long time and a lot of powerful computers.
-- It all happens before you ever use the model.
-
-**Inference is like taking the exam.**
-
-- A question arrives (your prompt), and the model answers using what it already learned.
-- It happens every single time someone uses the model, so it needs to be quick. Nobody wants to wait minutes for a reply.
-- The model doesn't study during the exam. Its knowledge is fixed, and your conversation doesn't change it. (Some apps add "memory" features on top, but those are kept separately from the model itself.)
-
-|  | Training | Inference |
+| | Training | Inference |
 | --- | --- | --- |
-| Everyday comparison | Studying for the exam | Taking the exam |
-| When it happens | Before the model is released | Every time someone sends a prompt |
-| How often | Once, or now and then for an update | Over and over, all day long |
-| What changes | The model keeps adjusting itself | Nothing: the model just uses what it knows |
-| What you get | A trained model | An answer to your prompt |
+| Purpose | Set the parameters | Produce output from a prompt |
+| Parameters | Updated at every step | Frozen (read only) |
+| When it runs | Before the model is released | Each time a prompt is submitted |
+| Frequency | Once, or once per new model version | Continuously, for every request |
+| Result | A trained model | Generated text |
 
-What the model learned is stored as billions of numbers called **parameters** (also called **weights**). You don't need to understand them yet. Just know that training *creates* them and inference *uses* them. Module 2 explores this difference in more depth.
+Training is expensive but happens once per model. Inference is cheaper per request but never stops: every request from every user requires it. For a widely used model, the cost and latency of inference therefore dominate day-to-day operation. The rest of this course is concerned with reducing them.
 
-### Step by step: what happens when you press send
+### 2. Tokenization and token IDs
 
-Let's follow one example from start to finish: *"Write a birthday wish for my friend."*
+A neural network operates on numbers, not characters. Before the model sees a prompt, a **tokenizer** splits the text into **tokens** and replaces each token with its **token ID**, an integer index into a fixed **vocabulary**. GPT-2's vocabulary has 50,257 entries, so every token ID lies between 0 and 50,256.
 
-Here's the whole journey in six steps:
+GPT-2 uses **byte-level BPE tokenization** (byte-pair encoding). The vocabulary begins with the 256 possible byte values and adds larger units built by repeatedly merging the pairs of symbols that occur most often in the training text. As a result, common words become single tokens, rare words are split into several tokens, and any input string can be encoded, because every byte has a token of its own.
 
-1. You send your prompt.
-2. A tokenizer splits it into tokens.
-3. The model reads all the tokens.
-4. The model predicts the next token.
-5. It repeats, one token at a time.
-6. A stop signal ends the answer, and the tokens become words again.
+GPT-2's tokenizer attaches a space to the word that follows it. The tokens for this prompt are `' a'`, `' birthday'` and `' friend'`, each including its leading space; only `'Write'`, at the start of the text, has none. Storing the space inside the token means the text can be reconstructed exactly from its token IDs without spending a separate token on each space. It also means that the same word is encoded differently at the start of a text and after a space.
 
-> **Note:** The token splits, ID numbers and percentages below are **illustrative**. Real models split text a little differently and use their own numbers, but the steps are the same.
+For English text, OpenAI estimates that 100 tokens correspond to about 75 words. The ratio depends on the tokenizer and on the language.
+
+### 3. The prefill forward pass, logits and softmax
+
+A **forward pass** runs the token IDs through the model once, from the input layer to the output layer. The first forward pass of a request processes all the prompt tokens in parallel and is called the **prefill forward pass**. Module 3 examines how this phase differs from the token-by-token phase that follows it.
+
+The model's output is a set of **logits**: one real-valued score for every token in the vocabulary, at every position of the input. A higher logit means the model favours that token more strongly as the next token. Logits are not probabilities. They can be negative, and they do not sum to one. The logits at position *i* score candidates for the token at position *i* + 1, so the next token of the response depends only on the logits at the last position.
+
+The **softmax** function converts a vector of logits *z* into a **softmax probability distribution** over the vocabulary:
+
+*p*<sub>*i*</sub> = exp(*z*<sub>*i*</sub>) / Σ<sub>*j*</sub> exp(*z*<sub>*j*</sub>)
+
+Each probability lies between 0 and 1, and the 50,257 probabilities sum to 1. Softmax preserves the order of the logits: the token with the highest logit also has the highest probability.
+
+### 4. Autoregressive decoding
+
+The model predicts one token per forward pass. To produce longer text, it uses **autoregressive decoding**: choose one token from the distribution, append it to the input, and run the model again on the extended sequence. Each generated token becomes part of the input for the next step. Text is therefore produced strictly from left to right, and a later token cannot change an earlier one.
+
+The rule for choosing a token from the distribution is the **decoding strategy**. This lesson compares two:
+
+- **Greedy decoding** always selects the token with the highest probability, the `argmax` of the distribution. It is deterministic: the same model, prompt and software produce the same output every time.
+- **Temperature sampling** divides every logit by a temperature *T* before applying softmax, then draws the next token at random from the resulting distribution: *p*<sub>*i*</sub> = exp(*z*<sub>*i*</sub> / *T*) / Σ<sub>*j*</sub> exp(*z*<sub>*j*</sub> / *T*). A temperature below 1 concentrates probability on the highest-scoring tokens; a temperature above 1 spreads it more evenly. Dividing by *T* does not change the order of the tokens. Any token with a nonzero probability can be drawn, including one that is not the most likely.
+
+Sampling is random, but it can be made repeatable. Setting a **random seed** fixes the sequence of random numbers, so the same seed, settings and software reproduce the same output. Library implementations may also apply further filters during sampling, such as top-k or top-p; Module 4 covers them.
+
+### 5. Stopping criteria
+
+Autoregressive decoding needs a rule for when to stop. Two stopping criteria are standard:
+
+- **EOS token.** The model generates its end-of-sequence token. For GPT-2 this is `<|endoftext|>`, token ID 50256, which marked the boundary between documents in its training data. The EOS token is a signal to stop and is not shown in the output text.
+- **`max_new_tokens`.** The caller sets an upper limit on the number of generated tokens. Generation stops when the limit is reached, even in the middle of a sentence.
+
+Generation ends at whichever criterion is met first. A run that ends with an incomplete sentence was stopped by `max_new_tokens`.
+
+### Worked example: one prompt through GPT-2
+
+The following trace uses the prompt *"Write a birthday wish for my friend"* with `openai-community/gpt2`. All values below were produced by running the model and are reproduced in the companion notebook. The animation steps through the same six stages.
 
 *\[Interactive animation goes here: `<agenticed-inf-prompt-processing>`\]*
 
-#### Step 1: You send your prompt
+#### Step 1: The prompt
 
-You type *"Write a birthday wish for my friend"* and press send. Your message travels over the internet to a powerful computer in a data center, where the model runs.
+The application submits the prompt as plain text: `"Write a birthday wish for my friend"`.
 
-#### Step 2: Your words are split into tokens
+#### Step 2: Tokenization
 
-The model doesn't read words the way you do. First, a tool called a **tokenizer** chops your text into small pieces called **tokens**.
+Byte-level BPE tokenization splits the prompt into seven tokens. The tensor of token IDs, `input_ids`, has shape `(1, 7)`: one sequence of seven tokens.
 
-A token is often a whole short word. It can also be part of a longer word, a punctuation mark, or a word with its space attached. Our prompt might be split like this:
+| Position | Token ID | Token |
+| --- | --- | --- |
+| 1 | 16594 | `'Write'` |
+| 2 | 257 | `' a'` |
+| 3 | 10955 | `' birthday'` |
+| 4 | 4601 | `' wish'` |
+| 5 | 329 | `' for'` |
+| 6 | 616 | `' my'` |
+| 7 | 1545 | `' friend'` |
 
-| Token | ID number (illustrative) |
-| --- | --- |
-| Write | 8144 |
-| a | 264 |
-| birthday | 15553 |
-| wish | 6562 |
-| for | 369 |
-| my | 856 |
-| friend | 4333 |
+Every token after the first carries its leading space, as described in section 2.
 
-Each token has an **ID number** from the model's fixed list of known tokens, called its **vocabulary**. Computers work with numbers, so these ID numbers are what the model actually receives.
+#### Step 3: The prefill forward pass
 
-Think of tokens like LEGO bricks: the model builds and reads everything out of these standard pieces. A long or unusual word might take several bricks. "Unbelievable," for example, could become "un" + "believ" + "able."
+The model processes all seven token IDs in a single prefill forward pass. The output logits have shape `(1, 7, 50257)`: for each of the seven positions, one logit for each of the 50,257 vocabulary tokens. Only the last row, at the position of `' friend'`, is needed to choose the next token. Throughout this process, the model's weights remain frozen.
 
-A handy rule of thumb for English: 100 tokens is roughly 75 words ([OpenAI](https://help.openai.com/en/articles/4936856-what-are-tokens-and-how-to-count-them)).
+#### Step 4: Logits to probabilities
 
-#### Step 3: The model reads your whole prompt
+Applying softmax to the last row of logits gives a probability for every token in the vocabulary. The five most likely next tokens are:
 
-Next, the model looks at all seven tokens together, in one go. It works out how they relate to each other: "birthday" and "wish" belong together, "my friend" is who it's for, and "Write" means you want it to create something.
+| Rank | Token | Token ID | Probability |
+| --- | --- | --- | --- |
+| 1 | `'.'` | 13 | 11.46% |
+| 2 | `','` | 11 | 10.46% |
+| 3 | `' and'` | 290 | 5.95% |
+| 4 | `' who'` | 508 | 3.11% |
+| 5 | `'!'` | 0 | 2.36% |
 
-It's like reading the whole exam question before you start writing your answer. (In Module 3, you'll learn the official names for this reading phase and the writing phase that follows.)
+Together these five tokens account for about 33% of the probability. The remaining 67% is spread across the other 50,252 tokens. No single continuation dominates: the model treats many next tokens as plausible. Greedy decoding selects the highest-probability token, `'.'`.
 
-#### Step 4: The model predicts the next token
+#### Step 5: Autoregressive decoding
 
-Now the model starts writing. It doesn't plan the whole answer at once. It asks one question: **"What token is most likely to come next?"**
+The chosen token is appended to the input, and the model runs again on the sequence of eight tokens. The table traces all 15 greedy decoding steps. The input length grows by one token per step, and the generated text is shown with `\n` marking a newline.
 
-It gives a score to every token in its vocabulary. For the first token of our answer, the top guesses might look like this:
+| Step | Input length (tokens) | Token chosen | Generated text so far |
+| --- | --- | --- | --- |
+| 1 | 7 | `'.'` | `.` |
+| 2 | 8 | `'\n'` | `.\n` |
+| 3 | 9 | `'\n'` | `.\n\n` |
+| 4 | 10 | `'I'` | `.\n\nI` |
+| 5 | 11 | `"'m"` | `.\n\nI'm` |
+| 6 | 12 | `' not'` | `.\n\nI'm not` |
+| 7 | 13 | `' sure'` | `.\n\nI'm not sure` |
+| 8 | 14 | `' if'` | `.\n\nI'm not sure if` |
+| 9 | 15 | `' I'` | `.\n\nI'm not sure if I` |
+| 10 | 16 | `"'m"` | `.\n\nI'm not sure if I'm` |
+| 11 | 17 | `' going'` | `.\n\nI'm not sure if I'm going` |
+| 12 | 18 | `' to'` | `.\n\nI'm not sure if I'm going to` |
+| 13 | 19 | `' be'` | `.\n\nI'm not sure if I'm going to be` |
+| 14 | 20 | `' able'` | `.\n\nI'm not sure if I'm going to be able` |
+| 15 | 21 | `' to'` | `.\n\nI'm not sure if I'm going to be able to` |
 
-| Possible next token | Chance (illustrative) |
-| --- | --- |
-| Happy | 62% |
-| Dear | 14% |
-| Wishing | 9% |
-| Every other token, combined | 15% |
+The full text after 15 steps is:
 
-The model picks one, here "Happy," and adds it to the answer.
+```text
+Write a birthday wish for my friend.
 
-Why can the same prompt give a different answer next time? The model doesn't always pick the top guess. Apps usually let it choose with a little controlled randomness, so answers feel natural instead of robotic. A setting often called **temperature** controls how adventurous those picks are.
+I'm not sure if I'm going to be able to
+```
 
-#### Step 5: Repeat, one token at a time
+The output is not a birthday wish. As a base model, GPT-2 treats the prompt as the opening sentence of a document and continues it with the most probable text, which here reads like the start of a personal post.
 
-Here's the key idea of inference: **each new token is added to the text, and the model predicts again.**
+#### Step 6: Stopping
 
-- Round 1: the prompt → "Happy"
-- Round 2: the prompt + "Happy" → "birthday"
-- Round 3: the prompt + "Happy birthday" → "to"
-- Round 4: the prompt + "Happy birthday to" → "my"
-- …and so on, one token per round.
+The run used `max_new_tokens=15`. The model did not generate the EOS token (ID 50256) within those 15 steps, so generation stopped at the limit, in the middle of a sentence. The generated token IDs are then decoded back into text.
 
-Each new token depends on all the tokens before it. That's why the model can't write the end of a sentence before the beginning.
+Producing 15 tokens required 15 forward passes. The prefill forward pass produced the first token, and each of the other 14 tokens required one further pass. This cost, one forward pass per generated token, is the central constraint of LLM inference and the subject of Modules 3 and 7.
 
-Picture a storyteller who says one word, listens to the whole story so far, then picks the next word. That's exactly how an LLM writes.
+#### Changing one input: temperature sampling
 
-It's also why AI answers often appear word by word on your screen. The app shows you each token as soon as it's ready, a feature called **streaming**.
+The second run keeps the model and prompt and changes the decoding strategy, from greedy decoding to temperature sampling with `temperature=0.8`. It sets `max_new_tokens=20` and the random seed `torch.manual_seed(42)`:
 
-#### Step 6: The model stops, and you see the answer
+```text
+Write a birthday wish for my friend!
 
-When the answer is complete, the model produces a special **stop token**, a signal that means "I'm done." Apps also set a maximum length, so an answer can't run on forever.
+He is my hero!
 
-Finally, the tokens are turned back into normal text you can read:
+Thank you to my friends and family for accepting my
+```
 
-> Happy birthday to my amazing friend! Have the best day ever.
+| | Greedy decoding | Temperature sampling |
+| --- | --- | --- |
+| Settings | `argmax`, `max_new_tokens=15` | `do_sample=True`, `temperature=0.8`, `max_new_tokens=20`, seed 42 |
+| First generated token | `'.'` (11.46%) | `'!'` (2.36% at *T* = 1) |
+| Repeatable | Always | Only with the same seed, settings and software |
+| Stopped by | `max_new_tokens` | `max_new_tokens` |
 
-That whole journey, from prompt to tokens to reading to predicting, repeating and stopping, is **LLM inference**.
+The first token differs because the two strategies use the same distribution in different ways. Greedy decoding always takes `'.'`, the most likely token. Sampling draws a token at random in proportion to its probability. A temperature of 0.8 makes the distribution somewhat sharper than at *T* = 1, but `'!'` still has a nonzero probability, and with seed 42 the random draw selects it. Every later token is conditioned on that choice, so the two continuations diverge from the first step. This run also ends mid-phrase, which shows that `max_new_tokens` stopped it before the model generated an EOS token.
+
+A different seed, temperature or library version can produce a different continuation. For this reason, applications that need reproducible output either use greedy decoding or record the seed and all sampling settings.
 
 ### Why inference matters
 
-Training happens once, before release. Inference happens every time anyone uses the model. So inference is where people feel the wait, and where companies pay the bills.
+Training happens once per model; inference happens for every request. The performance of a deployed model is therefore determined mostly by inference, along three dimensions:
 
-Three things matter most:
+- **Latency:** the time until the first token appears, and the time between subsequent tokens.
+- **Cost:** each generated token requires a forward pass through all the model's parameters, so cost grows with the number of tokens. Many providers price their services per token for this reason.
+- **Throughput:** the number of requests, or tokens, a system can serve per second when many users submit prompts at the same time.
 
-- **Speed:** how long until the first words appear, and how fast the rest follows.
-- **Cost:** every token takes computer work, so more tokens mean more cost. That's why many AI services charge by the token.
-- **Scale:** answering one person is easy. Answering thousands of people at the same time is the hard part.
+The remaining modules address these dimensions in order:
 
-The rest of this course is about making inference faster, cheaper and able to serve many people at once. Here's where each question you might have now gets answered:
-
-| A question you might have now | Where we answer it |
+| Question | Module |
 | --- | --- |
-| How exactly is training different from inference? | Module 2 |
-| Why is reading the prompt different from writing the answer? | Module 3 |
-| How does one-token-at-a-time writing really work? | Module 4 |
-| How much computer memory does a model need? | Module 5 |
-| Can we shrink a model without ruining it? | Module 6 |
-| How does a model avoid redoing work for every new token? | Module 7 |
-| How do we answer many users at once? | Module 8 |
-| Which tools do teams use to run models? | Module 9 |
-| How do we measure and improve speed? | Module 10 |
-| How do we put a model online for real users? | Module 11 |
+| How do the training and inference computations differ? | Module 2: Training and Inference |
+| Why does processing the prompt differ from generating the response? | Module 3: The Prefill and Decode Phases |
+| How do decoding strategies choose each token? | Module 4: Autoregressive Decoding and Sampling |
+| How much GPU memory does a model need? | Module 5: GPU Memory Requirements |
+| How can a model be stored with fewer bits per parameter? | Module 6: Quantization |
+| How does a model avoid recomputing earlier tokens? | Module 7: KV Caching and PagedAttention |
+| How can one system serve many requests at once? | Module 8: Static and Continuous Batching |
+| Which software runs models in production? | Module 9: Inference Engines: vLLM and SGLang |
+| How are speed and efficiency measured and improved? | Module 10: Benchmarking and Optimizing Inference |
+| How is a model deployed for real users? | Module 11: Model Serving and Deployment |
 
-### Quick recap
+### Recap
 
-- An **LLM** is a program that predicts what text comes next.
-- **Training** is studying for the exam (done beforehand). **Inference** is taking the exam (every time you send a prompt).
-- A **tokenizer** splits your prompt into **tokens**, and each token has an **ID number**.
-- The model reads your whole prompt, then writes its answer **one token at a time**, feeding each new token back in.
-- A **stop token** ends the answer, and the tokens are turned back into words.
+- **Training** sets a model's parameters; **inference** uses them, frozen, to produce text from a prompt.
+- **Byte-level BPE tokenization** converts text into **token IDs**. In GPT-2, a leading space is part of the token that follows it.
+- The **prefill forward pass** processes all prompt tokens at once and produces **logits** of shape (batch, positions, vocabulary), here `(1, 7, 50257)`. The last position's logits score the next token.
+- **Softmax** turns logits into a probability distribution. **Greedy decoding** takes the most likely token; **temperature sampling** draws one at random.
+- **Autoregressive decoding** appends each chosen token and runs the model again, until the **EOS token** or **`max_new_tokens`** stops it.
 
 ### Key terms
 
-| Term | Plain-English meaning |
+| Term | Definition |
 | --- | --- |
-| LLM (large language model) | A program that learned language patterns from huge amounts of text and predicts what comes next |
-| Prompt | The message you send to the AI |
-| Response (output) | The text the AI writes back |
-| Training | The long learning process that happens before a model is used |
-| Inference | Using a trained model to turn a prompt into a response |
-| Parameters (weights) | The numbers inside a model that store what it learned |
-| Token | A small piece of text: a word, part of a word, or a symbol |
-| Tokenizer | The tool that splits text into tokens and gives each one an ID number |
-| Token ID | The number that stands for a token |
-| Vocabulary | The full list of tokens a model knows |
-| Next-token prediction | The model's core job: guessing the most likely next token |
-| Temperature | A setting that controls how adventurous the model's picks are |
-| Stop token | A special token that means "the answer is finished" |
-| Streaming | Showing the answer on screen as each token is produced |
-
+| LLM (large language model) | A neural network trained on large amounts of text to predict the next token |
+| Training | The process that sets a model's parameters by reducing its prediction error on training data |
+| Inference | Running a trained model, with frozen weights, to produce output from a prompt |
+| Parameters (weights) | The numerical values that define a model's computation; GPT-2 has about 124 million |
+| Frozen weights | Parameters that are read but not updated, as during inference |
+| Prompt | The input text submitted to the model |
+| Token | A unit of text in the model's vocabulary: a word, part of a word, a byte or a symbol |
+| Byte-level BPE tokenization | Tokenization that starts from the 256 byte values and merges frequent pairs into larger tokens |
+| Vocabulary | The fixed set of tokens a model can read and produce; 50,257 for GPT-2 |
+| Token ID | The integer index of a token in the vocabulary |
+| Forward pass | One run of the input through every layer of the model |
+| Prefill forward pass | The first forward pass of a request, which processes all prompt tokens in parallel |
+| Logits | The model's raw, unnormalized score for every vocabulary token at each position |
+| Softmax probability distribution | The probabilities obtained by applying softmax to logits; they are non-negative and sum to 1 |
+| Autoregressive decoding | Generating text one token at a time, feeding each chosen token back as input |
+| Greedy decoding | Choosing the highest-probability token (`argmax`) at every step |
+| Temperature sampling | Dividing logits by a temperature, applying softmax and drawing the next token at random |
+| Random seed | A value that fixes the random-number sequence, making sampled output repeatable |
+| EOS token | The end-of-sequence token; for GPT-2, `<\|endoftext\|>` with ID 50256 |
+| `max_new_tokens` | The caller's upper limit on the number of tokens generated |
 
 ## Sources
 
-- [What are tokens and how to count them? (OpenAI Help Center)](https://help.openai.com/en/articles/4936856-what-are-tokens-and-how-to-count-them): rule of thumb that 100 tokens is about 75 English words.
+- [What are tokens and how to count them? (OpenAI Help Center)](https://help.openai.com/en/articles/4936856-what-are-tokens-and-how-to-count-them): the estimate that 100 tokens correspond to about 75 English words.
+- [openai-community/gpt2 model card (Hugging Face)](https://huggingface.co/openai-community/gpt2): model size (124 million parameters), byte-level BPE tokenizer, vocabulary of 50,257 tokens, and training as a base model.
+- Radford et al., [*Language Models are Unsupervised Multitask Learners*](https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf) (OpenAI, 2019): the GPT-2 paper, including its byte-level BPE vocabulary.
+- Sennrich, Haddow and Birch, [*Neural Machine Translation of Rare Words with Subword Units*](https://arxiv.org/abs/1508.07909) (2016): the byte-pair encoding method for tokenization.
+- [Generation strategies (Hugging Face Transformers documentation)](https://huggingface.co/docs/transformers/generation_strategies): greedy decoding and sampling with `generate()`.
+- Worked-example values: `openai-community/gpt2`, run in Google Colab and reproduced in `labs/llm_inference_01_introduction.ipynb`.
