@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>LLM Fundamentals Course · AgenticEd</title>
+  <meta name="description" content="An 8-module course on how large language models work: tokenization, embeddings, the transformer, attention, training, text generation, sampling and open-weight models."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="site.css?v=20261204"/>
+  <link rel="stylesheet" href="lesson.css?v=20261025"/>
+  <link rel="icon" type="image/png" href="images/favicon.png"/>
+  <script src="metrics-config.js"></script><script src="analytics.js"></script>
+  <style>
+    .course{max-width:860px;margin:0 auto;padding:48px 0 72px;}
+    .course>p{font-size:16.5px;line-height:1.8;color:#262A40;margin-bottom:14px;}
+    .mods{list-style:none;padding:0;margin:28px 0 0;display:grid;gap:14px;}
+    .mod{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:20px;align-items:start;background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px 24px;}
+    .mod__n{font-family:'Outfit',sans-serif;font-size:30px;font-weight:800;color:var(--violet);line-height:1;}
+    .mod__n small{display:block;font-family:'Inter',sans-serif;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:4px;}
+    .mod h3{font-family:'Outfit',sans-serif;font-size:20px;font-weight:700;margin:0 0 4px;}
+    .mod__tag{font-weight:600;color:var(--ink);font-size:15px;margin:0 0 6px;}
+    .mod__body{font-size:15px;color:var(--muted);line-height:1.7;margin:0;}
+    .mod details{margin-top:10px;font-size:14.5px;color:#262A40;}
+    .mod summary{cursor:pointer;color:var(--violet);font-weight:600;}
+    .mod details ul{margin:8px 0 0;padding-left:20px;}
+    .mod__act{text-align:right;white-space:nowrap;}
+    .mod__soon{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:6px 10px;border:1px dashed var(--line);border-radius:999px;}
+    .mod--soon .mod__n{color:var(--muted);}
+    @media(max-width:700px){.course{padding:32px 0 56px;}.mod{grid-template-columns:1fr;gap:10px;}.mod__act{text-align:left;}}
+  </style>
+  <link rel="stylesheet" href="chatbot/widget/chatbot.css" />
+  <meta name="agenticed-chat-api" content="https://agenticed-api-944092189238.us-central1.run.app" />
+</head>
+<body>
+<nav class="nav" aria-label="Main">
+  <div class="nav__inner">
+    <a href="index.html" class="nav__logo"><img class="brand-mark" src="images/agenticed-mark.png" alt="" aria-hidden="true"/>Agentic<em>Ed</em></a>
+    <button class="nav__toggle" aria-label="Open menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <ul class="nav__links">
+      <li><a href="learn.html" aria-current="page">Courses</a></li>
+      <li><a href="studio/" class="nav__studio">AI Studio</a></li>
+      <li><a href="certifications/index.html">Certifications</a></li>
+      <li><a href="sessions.html">Live Sessions</a></li>
+      <li><a href="blog/index.html">Blog</a></li>
+      <li><a href="international-advisory-board/index.html">International Advisory Committee</a></li>
+      <li><a href="research.html">Research</a></li>
+      <li><a href="dashboard.html">Dashboard</a></li>
+      <li><a href="llm-fundamentals-lesson-01.html" class="nav__cta">Start Lesson 1</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="lhero">
+  <div class="wash wash--fade" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="crumbs"><a href="index.html">Home</a><span>/</span><a href="learn.html">Learning Paths</a><span>/</span><span>LLM Fundamentals</span></div>
+    <span class="eye">Course · 8 modules</span>
+    <h1>LLM <span class="grad-text">Fundamentals</span></h1>
+    <p class="lead">How a large language model turns a prompt into a reply: tokens, embeddings, the transformer, training, and generation one token at a time. One prompt is followed through every module.</p>
+    <div class="chips">
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>8 modules</span>
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Modules 1 and 2 available now</span>
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Animations &amp; notebooks</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <main class="course">
+    <p>Large language models (LLMs) generate text by repeatedly predicting the next token in a sequence. This course explains how that process works, from the moment a prompt is submitted to the moment a complete reply is returned: how text is converted into numbers, how the transformer processes them, how models are trained, and how a reply is generated one token at a time. It ends with running open-weight models yourself.</p>
+    <p>The course favours understanding over mathematical derivation. Where a calculation is essential, such as cosine similarity or the attention computation, it is introduced step by step with a worked example.</p>
+    <p>One prompt is followed throughout: <em>"Write a short birthday message for my grandma."</em> Each module examines one stage of how a model processes it, so that by the end the stages connect into one complete picture. Every module has a lesson and a companion Jupyter notebook. To follow the notebooks you should be able to read and run basic Python.</p>
+
+    <ol class="mods">
+      <li class="mod" id="module-1">
+        <div class="mod__n"><small>Module</small>01</div>
+        <div>
+          <h3>Introduction to Large Language Models</h3>
+          <p class="mod__tag">Follow one prompt from send to reply.</p>
+          <p class="mod__body">This module defines a large language model and gives an overview of the full generation process. An LLM is a neural network, trained on a large body of text, that estimates the probability of each possible next token given the tokens that precede it. Applying this single operation repeatedly allows the model to produce extended text. The same mechanism also explains the model's principal limitations: because the model produces the most probable continuation, it can generate fluent text that is factually incorrect.</p>
+          <details><summary>What you'll learn in Module 1</summary><ul><li>Define a large language model in one sentence.</li><li>List, in order, the stages by which a prompt becomes a reply: tokenization, embedding, processing by transformer layers, next-token prediction and the generation loop.</li><li>Identify tasks to which LLMs are well suited and describe their main limitations: hallucination, a fixed training cut-off, unreliable arithmetic and the absence of memory between separate conversations.</li></ul></details>
+        </div>
+        <div class="mod__act"><a class="btn btn--primary" href="llm-fundamentals-lesson-01.html">Start <span class="arrow">→</span></a></div>
+      </li>
+      <li class="mod" id="module-2">
+        <div class="mod__n"><small>Module</small>02</div>
+        <div>
+          <h3>Tokenization and Embeddings</h3>
+          <p class="mod__tag">How text becomes numbers a model can use.</p>
+          <p class="mod__body">Before a model can process text, the text must be converted into numbers. A tokenizer divides text into tokens, which may be whole words, parts of words or individual bytes, and assigns each token an integer ID. Most current tokenizers learn their vocabulary with byte-pair encoding (BPE). Each token ID is then mapped to an embedding: a vector of several hundred to several thousand numbers whose position reflects aspects of the token's meaning. The module also explains why token counts determine cost and context usage, and why counts differ between languages.</p>
+          <details><summary>What you'll learn in Module 2</summary><ul><li>Tokenize a sentence with a given tokenizer and explain why the same text yields different token counts in different tokenizers and languages.</li><li>Describe how byte-pair encoding constructs a vocabulary.</li><li>Distinguish a token ID, which identifies a token, from an embedding, which represents its meaning.</li><li>Compute the cosine similarity of two embeddings and interpret the result.</li><li>Explain how token counts affect cost and context-window usage.</li></ul></details>
+        </div>
+        <div class="mod__act"><a class="btn btn--primary" href="llm-fundamentals-lesson-02.html">Start <span class="arrow">→</span></a></div>
+      </li>
+      <li class="mod mod--soon" id="module-3">
+        <div class="mod__n"><small>Module</small>03</div>
+        <div>
+          <h3>Neural Networks and the Transformer Architecture</h3>
+          <p class="mod__tag">What happens to the vectors inside the model.</p>
+          <p class="mod__body">This module describes the computation that takes place after embedding. A neural network consists of layers, each of which transforms an input vector into an output vector by means of learned weights and a non-linear function. The transformer, introduced by Vaswani et al. in 2017, arranges these operations into repeated blocks, each containing a self-attention layer and a feed-forward network, connected by residual connections and layer normalisation. Because the transformer processes all positions of a sequence in parallel rather than one at a time, it can be trained efficiently on very large datasets, which made today's LLMs practical.</p>
+          <details><summary>What you'll learn in Module 3</summary><ul><li>Describe what a single neural network layer computes, without formal derivation.</li><li>Name the components of a decoder-only transformer in the order in which data passes through them: token embedding, positional information, a stack of transformer blocks, and the output projection to vocabulary scores.</li><li>Explain why parallel processing made the transformer more scalable than earlier recurrent architectures.</li></ul></details>
+        </div>
+        <div class="mod__act"><span class="mod__soon">Coming soon</span></div>
+      </li>
+      <li class="mod mod--soon" id="module-4">
+        <div class="mod__n"><small>Module</small>04</div>
+        <div>
+          <h3>Self-Attention and Multi-Head Attention</h3>
+          <p class="mod__tag">How each token looks at the tokens before it.</p>
+          <p class="mod__body">Self-attention allows the representation of each token to incorporate information from other tokens in the sequence. For each token, the model computes a query, a key and a value vector. The similarity between one token's query and each other token's key determines how much weight that token assigns to their values. In a decoder-only LLM, attention is causal: each token can attend only to itself and the tokens before it. Multi-head attention performs several attention computations in parallel, which allows different heads to capture different relationships between tokens.</p>
+          <details><summary>What you'll learn in Module 4</summary><ul><li>Explain the purpose of self-attention with reference to a concrete sentence.</li><li>Compute scaled dot-product attention step by step for a small example: query–key scores, scaling, softmax and the weighted sum of values.</li><li>Explain the purpose of the causal mask in a decoder-only model.</li><li>Explain why multiple attention heads are used.</li></ul></details>
+        </div>
+        <div class="mod__act"><span class="mod__soon">Coming soon</span></div>
+      </li>
+      <li class="mod mod--soon" id="module-5">
+        <div class="mod__n"><small>Module</small>05</div>
+        <div>
+          <h3>Training Large Language Models</h3>
+          <p class="mod__tag">From next-token prediction to a helpful assistant.</p>
+          <p class="mod__body">During pre-training, a model is shown large quantities of text and repeatedly predicts the next token. A loss function, usually cross-entropy, measures the difference between the predicted distribution and the actual next token. Gradient descent then adjusts the model's weights to reduce this loss. Pre-training produces a model that continues text but does not reliably follow instructions. Post-training adapts it into an assistant through supervised fine-tuning on instruction–response examples, usually followed by preference-based methods such as reinforcement learning from human feedback (RLHF).</p>
+          <details><summary>What you'll learn in Module 5</summary><ul><li>Describe pre-training as next-token prediction over a large text corpus.</li><li>Explain what a loss function measures and how gradient descent uses it to update weights.</li><li>Distinguish pre-training from post-training, and supervised fine-tuning from preference-based tuning.</li><li>Explain why a pre-trained base model and an instruction-tuned model respond differently to the same prompt.</li></ul></details>
+        </div>
+        <div class="mod__act"><span class="mod__soon">Coming soon</span></div>
+      </li>
+      <li class="mod mod--soon" id="module-6">
+        <div class="mod__n"><small>Module</small>06</div>
+        <div>
+          <h3>Next-Token Prediction and Text Generation</h3>
+          <p class="mod__tag">Logits, softmax and the generation loop.</p>
+          <p class="mod__body">The final layer of the model produces a score, or logit, for every token in the vocabulary. The softmax function converts these scores into a probability distribution. A decoding strategy then selects one token, which is appended to the sequence, and the process repeats until the model produces an end-of-sequence token or reaches a length limit. Because each token is produced in turn, applications can display the reply as it is generated, a technique known as streaming.</p>
+          <details><summary>What you'll learn in Module 6</summary><ul><li>Convert a vector of logits into probabilities with the softmax function.</li><li>Describe the autoregressive generation loop and the conditions under which it stops.</li><li>Apply greedy decoding to select the next token.</li><li>Explain why generated replies appear incrementally in chat applications.</li></ul></details>
+        </div>
+        <div class="mod__act"><span class="mod__soon">Coming soon</span></div>
+      </li>
+      <li class="mod mod--soon" id="module-7">
+        <div class="mod__n"><small>Module</small>07</div>
+        <div>
+          <h3>Sampling Methods and Context Windows</h3>
+          <p class="mod__tag">Temperature, top-k, top-p and the context window.</p>
+          <p class="mod__body">Greedy decoding always selects the most probable token, which tends to produce repetitive text. Sampling methods instead select tokens at random according to their probabilities. Temperature rescales the logits before softmax: lower values concentrate probability on the most likely tokens, while higher values spread it more evenly. Top-k sampling restricts the choice to the k most probable tokens, and top-p (nucleus) sampling restricts it to the smallest set of tokens whose cumulative probability reaches p. The module also covers the context window: the maximum number of tokens a model can process at once, covering both the input and the generated output. Text outside the window cannot be used by the model, so applications must shorten or summarise earlier content when a conversation exceeds the limit.</p>
+          <details><summary>What you'll learn in Module 7</summary><ul><li>Explain the effect of temperature, top-k and top-p on the next-token distribution.</li><li>Choose appropriate sampling settings for factual and creative tasks, and justify the choice.</li><li>Define a context window and calculate whether a given input fits within it.</li><li>Describe the strategies applications use when a conversation exceeds the context window.</li></ul></details>
+        </div>
+        <div class="mod__act"><span class="mod__soon">Coming soon</span></div>
+      </li>
+      <li class="mod mod--soon" id="module-8">
+        <div class="mod__n"><small>Module</small>08</div>
+        <div>
+          <h3>Working with Open-Weight Models</h3>
+          <p class="mod__tag">Find, size, license and run models yourself.</p>
+          <p class="mod__body">Some developers publish the trained weights of their models. These open-weight models, including the Llama, Mistral, Qwen and Gemma families, can be downloaded and run on local or private hardware, which keeps data under the user's control and allows the model to be adapted. Each model is released under its own licence, and these licences differ in what they permit. The module covers how to locate and compare models, estimate their hardware requirements from the number of parameters and the numerical precision, and run a small model locally.</p>
+          <details><summary>What you'll learn in Module 8</summary><ul><li>Locate and compare open-weight models on the Hugging Face Hub using model cards.</li><li>Estimate the memory required to load a model's weights from its parameter count and precision, including the effect of quantization.</li><li>Run a small instruction-tuned model locally and generate a reply.</li><li>Read a model licence and determine whether it permits a stated use.</li></ul></details>
+        </div>
+        <div class="mod__act"><span class="mod__soon">Coming soon</span></div>
+      </li>
+    </ol>
+  </main>
+</div>
+
+<footer class="footer"><div class="wrap">
+    <div class="footer__grid">
+      <div><a class="footer__logo" href="index.html">Agentic<em>Ed</em></a><p class="footer__about">Free, practical AI-agent education for students, educators, and everyone else.</p></div>
+      <div><h4>Learn</h4><ul><li><a href="learn.html">Learning Paths</a></li><li><a href="week1.html">Start Week 1</a></li><li><a href="certifications/index.html">Certifications</a></li><li><a href="glossary.html">Glossary</a></li></ul></div>
+      <div><h4>Community</h4><ul><li><a href="sessions.html">Live Sessions</a></li><li><a href="blog/index.html">Blog</a></li><li><a href="international-advisory-board/index.html">Advisory Board</a></li><li><a href="feedback.html">Feedback</a></li></ul></div>
+      <div><h4>About</h4><ul><li><a href="approach.html">Our Approach</a></li><li><a href="faq.html">FAQ</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="mailto:hello@agenticed.org">Contact</a></li></ul></div>
+    </div>
+    <div class="footer__copy"><span>© 2026 AgenticEd · CC BY 4.0</span><span><a href="glossary.html">Glossary</a> · <a href="portfolio.html">Portfolio</a> · <a href="mailto:hello@agenticed.org">Contact</a></span></div></div></footer>
+
+<script src="site.js?v=20261025"></script>
+<script src="chatbot/widget/chatbot.js" defer></script>
+</body>
+</html>
