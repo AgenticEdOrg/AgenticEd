@@ -15,17 +15,40 @@ from .deletion_storage import (
 )
 
 
+STORAGE_TARGETS = {
+    "local_gateway": (
+        "http://127.0.0.1:54321",
+        "/storage/v1/object",
+    ),
+    "isolated_replay": (
+        "http://agenticed-replay-storage:5000",
+        "/object",
+    ),
+}
+
+
 class SupabaseStorageCleanupAdapter:
     def __init__(
         self,
         publishable_key: str,
         credential_provider: StorageCredentialProvider,
         transport_factory: Callable[[], httpx.BaseTransport],
+        *,
+        storage_target: str = "local_gateway",
     ):
         if not publishable_key.strip():
             raise StorageCleanupError(
                 "Storage API configuration unavailable."
             )
+
+        if storage_target not in STORAGE_TARGETS:
+            raise StorageCleanupError(
+                "Unsupported storage API target."
+            )
+
+        self._base_url, self._object_path = (
+            STORAGE_TARGETS[storage_target]
+        )
 
         self._publishable_key = publishable_key
         self._credential_provider = credential_provider
@@ -66,7 +89,7 @@ class SupabaseStorageCleanupAdapter:
             validate_storage_credential(credential)
 
             with httpx.Client(
-                base_url="http://127.0.0.1:54321",
+                base_url=self._base_url,
                 timeout=10.0,
                 follow_redirects=False,
                 trust_env=False,
@@ -74,7 +97,7 @@ class SupabaseStorageCleanupAdapter:
             ) as client:
                 response = client.request(
                     "DELETE",
-                    f"/storage/v1/object/{PRIVATE_BUCKET}",
+                    f"{self._object_path}/{PRIVATE_BUCKET}",
                     headers={
                         "apikey": self._publishable_key,
                         "Authorization": (
