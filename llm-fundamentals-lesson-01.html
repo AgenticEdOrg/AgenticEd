@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Lesson 1: Introduction to Large Language Models · AgenticEd</title>
+  <meta name="description" content="LLM Fundamentals, Lesson 1: what a large language model is, the five stages that turn a prompt into a reply, and what LLMs do well and where they fail."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="site.css?v=20261204"/>
+  <link rel="stylesheet" href="lesson.css?v=20261025"/>
+  <link rel="icon" type="image/png" href="images/favicon.png"/>
+  <script src="metrics-config.js"></script><script src="analytics.js"></script>
+  <style>
+    .content .rsteps{list-style:none;padding:0;margin:18px 0;display:grid;gap:12px;}
+    .rsteps li{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:0;}
+    .rsteps li b{font-family:'Outfit',sans-serif;color:var(--violet);margin-right:6px;}
+    .phase{font-size:12.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:22px 0 4px;}
+    .answer{margin:18px 0;padding:18px 20px;border-radius:14px;background:#F1FBF6;border:1px solid #BFE8D3;color:#064E3B;font-size:16px;line-height:1.7;}
+    .answer small{display:block;margin-top:8px;color:#047857;font-weight:600;}
+    .ask{margin:18px 0;padding:16px 20px;border-radius:14px;background:#F5F0FF;border:1px solid #DDD0FB;font-size:16px;line-height:1.7;}
+    .figcap{font-size:13.5px;color:var(--muted);margin:10px 0 22px;text-align:center;}
+    .tbl-wrap{overflow-x:auto;margin:18px 0;}
+    .tbl{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:15px;}
+    .tbl th,.tbl td{padding:12px 16px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;}
+    .tbl th{font-family:'Outfit',sans-serif;background:#F5F0FF;}
+    .tbl-cap{font-size:13.5px;color:var(--muted);margin:22px 0 -8px;}
+    .qc{background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:10px;}
+    .qc summary{cursor:pointer;padding:14px 18px;font-weight:600;}
+    .qc p{padding:0 18px 14px;margin:0;}
+    .lesson main.content{min-width:0;}
+    pre.code{white-space:pre;}
+    .content .nb p code{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#E9E3FF;}
+    agenticed-llm-how-it-works{display:block;}
+    .formula{margin:18px 0;padding:16px 20px;border-radius:14px;background:#fff;border:1px solid var(--line);text-align:center;font-size:17px;overflow-x:auto;}
+    .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin-left:6px;}
+    .frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 6px 3px;}
+    .frac>span:last-child{padding:3px 6px 0;}
+    .tbl code{display:inline-block;background:#F5F0FF;border:1px solid #DDD0FB;border-radius:6px;padding:0 6px;margin:1px 0;white-space:pre;}
+  </style>
+  <link rel="stylesheet" href="chatbot/widget/chatbot.css" />
+  <meta name="agenticed-chat-api" content="https://agenticed-api-944092189238.us-central1.run.app" />
+</head>
+<body>
+<nav class="nav" aria-label="Main">
+  <div class="nav__inner">
+    <a href="index.html" class="nav__logo"><img class="brand-mark" src="images/agenticed-mark.png" alt="" aria-hidden="true"/>Agentic<em>Ed</em></a>
+    <button class="nav__toggle" aria-label="Open menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <ul class="nav__links">
+      <li><a href="learn.html" aria-current="page">Courses</a></li>
+      <li><a href="studio/" class="nav__studio">AI Studio</a></li>
+      <li><a href="certifications/index.html">Certifications</a></li>
+      <li><a href="sessions.html">Live Sessions</a></li>
+      <li><a href="blog/index.html">Blog</a></li>
+      <li><a href="international-advisory-board/index.html">International Advisory Committee</a></li>
+      <li><a href="research.html">Research</a></li>
+      <li><a href="dashboard.html">Dashboard</a></li>
+      <li><a href="llm-fundamentals-course.html" class="nav__cta">Course outline</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="lhero">
+  <div class="wash wash--fade" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="crumbs"><a href="index.html">Home</a><span>/</span><a href="learn.html">Learning Paths</a><span>/</span><a href="llm-fundamentals-course.html">LLM Fundamentals</a><span>/</span><span>Lesson 1</span></div>
+    <span class="eye">Module 1 of 8 · LLM Fundamentals</span>
+    <h1>Introduction to <span class="grad-text">Large Language Models</span></h1>
+    <p class="lead">An LLM performs one task: it estimates which token comes next. This lesson follows one prompt through the five stages that turn it into a reply, and explains what the model does well and where it fails.</p>
+    <div class="chips">
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>About 25 min</span>
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M5 20v-5M12 20V10M19 20V4"/></svg>Beginner</span>
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Interactive animation</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap lesson">
+  <aside class="toc"><div class="toc__lbl">On this page</div><nav id="toc-links"></nav></aside>
+  <main class="content">
+
+    <section id="objectives" data-toc="Objectives">
+      <div class="objectives">
+        <h3>By the end of this lesson you can</h3>
+        <ul>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Define a large language model in one sentence</li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>List, in order, the stages by which a prompt becomes a reply: tokenization, embedding, processing by transformer layers, next-token prediction and the generation loop</li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Identify tasks to which LLMs are well suited and describe their main limitations: hallucination, a fixed training cut-off, unreliable arithmetic and the absence of memory between separate conversations</li>
+        </ul>
+      </div>
+      <p><strong>Prerequisites.</strong> None.</p>
+    </section>
+
+    <section id="what" data-toc="What is an LLM?">
+      <p class="sec-n">1.1</p>
+      <h2>What is a large language model?</h2>
+      <p>A <strong>large language model (LLM)</strong> is a neural network, trained on a large body of text, that estimates the probability of each possible next token given the tokens that precede it.</p>
+      <p>Each part of the name describes one property of the system:</p>
+      <ul>
+        <li><strong>Language.</strong> The model takes text as input and produces text as output.</li>
+        <li><strong>Model.</strong> Its behaviour is learned from examples rather than written as explicit rules. No programmer specifies what a birthday message should contain; the model acquires such patterns from the text on which it is trained.</li>
+        <li><strong>Large.</strong> The model is trained on a very large collection of text, including books, websites, articles and source code, and it stores what it has learned in a very large number of adjustable values called <strong>parameters</strong>. GPT-2 Small, the model used in this lesson's notebook, has approximately 124 million parameters; current models have billions.</li>
+      </ul>
+      <p>A distinction should be drawn between models and the applications built on them. ChatGPT, Claude and Gemini are assistant applications, each built on one or more LLMs. GPT-2 and Llama are models: their weights have been published, so they can be downloaded and run directly.</p>
+    </section>
+
+    <section id="next-token" data-toc="Next-token prediction">
+      <p class="sec-n">1.2</p>
+      <h2>Next-token prediction</h2>
+      <p>An LLM performs a single core task: <strong>given a sequence of text, it estimates which token is likely to come next.</strong> A <strong>token</strong> is a unit of text, typically a word, part of a word or a punctuation mark. Tokens are examined in detail in Lesson 2.</p>
+      <p>The model does not produce one answer. It produces a <strong>probability distribution</strong>: a probability for every token in its vocabulary, with all the probabilities summing to 1. The predictive text feature of a phone keyboard performs a much simpler version of the same task; after "See you", it may suggest "soon" or "tomorrow". An LLM differs in the scale of its training and the length of the context it takes into account. Applied repeatedly, next-token prediction is sufficient to produce an email, a summary or an explanation of a scientific concept.</p>
+    </section>
+
+    <section id="worked-example" data-toc="Worked example">
+      <p class="sec-n">1.3</p>
+      <h2>Worked example: from prompt to reply</h2>
+      <p>This section follows a single prompt through the five stages of the generation process:</p>
+      <div class="ask">Write a short birthday message for my grandma</div>
+      <p>Suppose an assistant returns the following reply:</p>
+      <div class="answer">Happy birthday, Grandma! Thank you for all the love, the stories and the cookies. I'm so lucky to have you. Have a wonderful day!</div>
+      <p>The reply appears to reflect an understanding of grandmothers, birthdays and the meaning of "short". The following stages show how it is in fact produced by repeated next-token prediction. Step through them with <strong>Back</strong> and <strong>Next</strong>, or press <strong>Play</strong>; the arrow keys work too.</p>
+      <agenticed-llm-how-it-works></agenticed-llm-how-it-works>
+      <p class="figcap">Figure 1.1. The generation process.</p>
+
+      <h3>Stage 1: Tokenization</h3>
+      <p>A model cannot operate on characters directly. The <strong>tokenizer</strong> first divides the text into tokens. Using the GPT-2 tokenizer, the prompt is divided into 8 tokens:</p>
+      <p><code>Write</code> · <code>&nbsp;a</code> · <code>&nbsp;short</code> · <code>&nbsp;birthday</code> · <code>&nbsp;message</code> · <code>&nbsp;for</code> · <code>&nbsp;my</code> · <code>&nbsp;grandma</code></p>
+      <p>Two properties of this division are worth noting. First, most tokens include the space that precedes the word, so <code>' birthday'</code> and <code>'birthday'</code> are different tokens. Second, words are not always kept whole: without a leading space, "grandma" is divided into <code>grand</code> + <code>ma</code>. The tokenizer used by GPT-4o divides this prompt in the same way, although different tokenizers do not always agree.</p>
+
+      <h3>Stage 2: Token IDs and embeddings</h3>
+      <p>Each token in the vocabulary has a fixed integer <strong>token ID</strong>. In the GPT-2 tokenizer, <code>' birthday'</code> has the ID 10955. The ID only identifies the token; it carries no information about the token's meaning.</p>
+      <p>Each ID is therefore replaced by an <strong>embedding</strong>: a vector of numbers, learned during training, that represents the token. In GPT-2 Small, each embedding contains 768 numbers. Tokens with related meanings, such as "grandma" and "grandmother", have embeddings that lie close together. Lesson 2 examines both steps in detail.</p>
+
+      <h3>Stage 3: Processing by the transformer layers</h3>
+      <p>The embeddings then pass through a stack of <strong>transformer blocks</strong>. GPT-2 Small has 12; larger models have several dozen or more. Each block updates every token's vector using information from other tokens in the sequence.</p>
+      <p>The mechanism that allows this exchange of information is called <strong>attention</strong>. In models of this kind, each token can attend only to itself and to the tokens that precede it. In the example prompt, the vector for <code>' message'</code> takes into account the preceding token <code>' short'</code>, and the vector for <code>' grandma'</code>, at the final position, takes into account the entire request. The design built around this mechanism is called the <strong>transformer</strong>. Lessons 3 and 4 describe it in detail.</p>
+
+      <h3>Stage 4: Predicting the next token</h3>
+      <p>After the final block, the model produces a score, called a <strong>logit</strong>, for every token in its vocabulary: 50,257 tokens in the case of GPT-2, and approximately 200,000 for the tokenizer used by GPT-4o. The <strong>softmax</strong> function converts these scores into probabilities. For the first token of the reply, the distribution might resemble Table 1.1.</p>
+      <p class="tbl-cap">Table 1.1. Probabilities for the first token of the reply (illustrative values).</p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Next token</th><th>Probability</th></tr></thead>
+          <tbody>
+            <tr><td>Happy</td><td>48%</td></tr>
+            <tr><td>Dear</td><td>27%</td></tr>
+            <tr><td>To</td><td>9%</td></tr>
+            <tr><td>Wishing</td><td>6%</td></tr>
+            <tr><td>All other tokens</td><td>10%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><em>The values in Table 1.1 are illustrative. Real values depend on the model; the companion notebook computes real probabilities with GPT-2 Small.</em></p>
+
+      <h3>Stage 5: The generation loop</h3>
+      <p>One token is selected from the distribution (in this example, <code>Happy</code>) and appended to the input. The entire process is then repeated on the extended sequence to select the next token, <code>' birthday'</code>, then <code>','</code>, then <code>' Grand'</code> and <code>'ma'</code>; the GPT-2 tokenizer divides " Grandma" into two tokens. The reply is produced one token at a time until the model selects a special <strong>end-of-sequence token</strong>, or until a length limit is reached.</p>
+      <p>This loop is the reason chat applications display replies incrementally: each token is shown as soon as it has been generated.</p>
+    </section>
+
+    <section id="stages" data-toc="Summary of the stages">
+      <p class="sec-n">1.4</p>
+      <h2>Summary of the stages</h2>
+      <p class="tbl-cap">Table 1.2. The five stages applied to the worked example.</p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Stage</th><th>Operation</th><th>In the worked example</th></tr></thead>
+          <tbody>
+            <tr><td>1. Tokenization</td><td>The text is divided into tokens.</td><td>8 tokens, from <code>Write</code> to <code>' grandma'</code></td></tr>
+            <tr><td>2. Embedding</td><td>Each token ID is replaced by a vector.</td><td><code>' birthday'</code> → ID 10955 → 768 numbers</td></tr>
+            <tr><td>3. Transformer layers</td><td>Each token's vector is updated using the preceding tokens.</td><td>The final position takes the whole request into account.</td></tr>
+            <tr><td>4. Prediction</td><td>Every vocabulary token receives a probability.</td><td><code>Happy</code> is the most probable first token.</td></tr>
+            <tr><td>5. Generation loop</td><td>A token is selected and appended, and the process repeats.</td><td><code>Happy</code> → <code>' birthday'</code> → <code>','</code> → <code>' Grand'</code> → <code>'ma'</code> → …</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="key"><div class="key__lbl">No external source</div><p>None of the stages consults an external source. The model does not search the internet or verify facts; every token it produces is derived from patterns learned during training. This property is central to the limitations described in the next section.</p></div>
+    </section>
+
+    <section id="limits" data-toc="Capabilities and limitations">
+      <p class="sec-n">1.5</p>
+      <h2>Capabilities and limitations</h2>
+      <p>Because an LLM has learned patterns from a very large body of text, it performs well at:</p>
+      <ul>
+        <li><strong>Writing and rewriting:</strong> messages, summaries, emails and stories.</li>
+        <li><strong>Explanation:</strong> restating a difficult idea in simpler terms, or in another language.</li>
+        <li><strong>Following instructions on form:</strong> length, tone, structure and format.</li>
+      </ul>
+      <p>The same mechanism imposes four principal limitations:</p>
+      <ul>
+        <li><strong>Hallucination.</strong> The model produces probable text, not verified text. When it lacks the relevant information, it still produces a fluent answer, which may be false. Asked to summarise a book that does not exist, it may produce a confident and detailed summary.</li>
+        <li><strong>A fixed training cut-off.</strong> The model's knowledge is limited to its training data. Events after that point are unknown to it unless an application supplies the information.</li>
+        <li><strong>Unreliable calculation and counting.</strong> The model produces what a correct answer typically looks like rather than performing the calculation. Long arithmetic and counting letters within words are common sources of error.</li>
+        <li><strong>No memory between conversations.</strong> Within a conversation, the model receives all earlier messages as part of its input. A new conversation starts without them. Some applications provide a memory feature, but that information is stored and supplied by the application, not by the model.</li>
+      </ul>
+      <p>These limitations do not prevent LLMs from being useful, but they mean that important facts, especially names, numbers and dates, should be verified against reliable sources.</p>
+    </section>
+
+    <section id="summary" data-toc="Summary">
+      <h2>Summary</h2>
+      <ul>
+        <li>A large language model is a neural network that estimates the probability of each possible next token, given the preceding tokens.</li>
+        <li>A reply is produced in five stages: tokenization, embedding, processing by transformer layers, next-token prediction and the generation loop.</li>
+        <li>Text is generated one token at a time, which is why chat applications display replies incrementally.</li>
+        <li>LLMs perform well at writing, explanation and following instructions on form, but they can hallucinate, have a fixed training cut-off, calculate unreliably and retain no memory between conversations.</li>
+      </ul>
+    </section>
+
+    <section id="terms" data-toc="Key terms">
+      <h2>Key terms</h2>
+      <div class="terms">
+        <div class="term"><b>Large language model (LLM)</b><span>A neural network, trained on a large body of text, that estimates the probability of the next token given the preceding tokens.</span></div>
+        <div class="term"><b>Parameter</b><span>An adjustable value within a model, learned during training.</span></div>
+        <div class="term"><b>Token</b><span>A unit of text processed by a model, such as a word, part of a word or a punctuation mark.</span></div>
+        <div class="term"><b>Tokenizer</b><span>The component that divides text into tokens and assigns each token its ID.</span></div>
+        <div class="term"><b>Token ID</b><span>The integer that identifies a token in the vocabulary.</span></div>
+        <div class="term"><b>Embedding</b><span>A vector of numbers that represents a token.</span></div>
+        <div class="term"><b>Attention</b><span>The mechanism by which each token's representation incorporates information from other tokens.</span></div>
+        <div class="term"><b>Transformer</b><span>The neural network architecture used by modern LLMs, composed of stacked blocks that each contain an attention layer and a feed-forward network.</span></div>
+        <div class="term"><b>Logit</b><span>The score a model assigns to a candidate next token before conversion into a probability.</span></div>
+        <div class="term"><b>Softmax</b><span>The function that converts a list of scores into probabilities that sum to 1.</span></div>
+        <div class="term"><b>Hallucination</b><span>Output that is fluent and plausible but factually incorrect.</span></div>
+      </div>
+    </section>
+
+    <section id="check" data-toc="Review questions">
+      <h2>Review questions</h2>
+      <details class="qc"><summary>1. State the single core task that a large language model performs.</summary><p>Given a sequence of text, it estimates the probability of each possible next token.</p></details>
+      <details class="qc"><summary>2. Name, in order, the five stages by which a prompt becomes a reply.</summary><p>Tokenization, embedding, processing by transformer layers, next-token prediction, and the generation loop.</p></details>
+      <details class="qc"><summary>3. Why do chat applications display a reply a few words at a time?</summary><p>The model generates the reply one token at a time, and each token is displayed as soon as it is produced.</p></details>
+      <details class="qc"><summary>4. In the prompt "Write a short birthday message for my grandma", can the token ' short' attend to the token ' message'? Explain your answer.</summary><p>No. In models of this kind, each token can attend only to itself and to the tokens that precede it. <code>' message'</code> comes after <code>' short'</code>, so <code>' message'</code> can attend to <code>' short'</code>, but not the reverse.</p></details>
+      <details class="qc"><summary>5. An LLM gives a confident answer that includes a specific name and date. Should the answer be accepted without checking?</summary><p>No. The model produces the most probable text, not verified text, so it can produce specific details that appear correct but are false. Names, numbers and dates should be verified against a reliable source.</p></details>
+    </section>
+
+    <section id="notebook" data-toc="Companion notebook">
+      <p class="sec-n">Lab · For developers</p>
+      <h2>Follow the prompt through GPT-2 in Python</h2>
+      <div class="nb">
+        <div class="nb__main">
+          <span class="nb__tag">Jupyter notebook</span>
+          <h3>From prompt to reply with GPT-2 Small</h3>
+          <p>Apply each stage of this lesson to GPT-2 Small: tokenize the prompt, retrieve the embedding of <code>' birthday'</code>, follow the vectors through the 12 transformer blocks, compute the real next-token probabilities for a birthday message, and implement the generation loop. It ends with an exercise.</p>
+          <ol><li>Tokenization and token IDs</li><li>Embeddings and the 12 transformer blocks</li><li>Real next-token probabilities</li><li>The generation loop</li></ol>
+        </div>
+        <div class="nb__side">
+          <a class="btn btn--light" href="https://colab.research.google.com/github/AgenticEdOrg/AgenticEd/blob/main/content/llm-fundamentals/lesson-01.ipynb" target="_blank" rel="noopener">Open in Colab <span class="arrow">→</span></a>
+          <a class="btn btn--outline-light" href="https://github.com/AgenticEdOrg/AgenticEd/blob/main/content/llm-fundamentals/lesson-01.ipynb" target="_blank" rel="noopener">View on GitHub</a>
+          <p class="nb__fine">Python, in Colab or locally. The first run downloads the GPT-2 Small weights.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="next" data-toc="What's next">
+      <div class="next-week">
+        <div><small>Up next · Module 2</small><h3>Tokenization and embeddings</h3><p>How a tokenizer constructs its vocabulary, why some languages require more tokens than others, and how an embedding represents meaning.</p></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;"><a class="btn btn--outline-light" href="llm-fundamentals-course.html">Course outline</a><a class="btn btn--light" href="llm-fundamentals-lesson-02.html">Start Lesson 2 <span class="arrow">→</span></a></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer class="footer"><div class="wrap">
+    <div class="footer__grid">
+      <div><a class="footer__logo" href="index.html">Agentic<em>Ed</em></a><p class="footer__about">Free, practical AI-agent education for students, educators, and everyone else.</p></div>
+      <div><h4>Learn</h4><ul><li><a href="learn.html">Learning Paths</a></li><li><a href="week1.html">Start Week 1</a></li><li><a href="certifications/index.html">Certifications</a></li><li><a href="glossary.html">Glossary</a></li></ul></div>
+      <div><h4>Community</h4><ul><li><a href="sessions.html">Live Sessions</a></li><li><a href="blog/index.html">Blog</a></li><li><a href="international-advisory-board/index.html">Advisory Board</a></li><li><a href="feedback.html">Feedback</a></li></ul></div>
+      <div><h4>About</h4><ul><li><a href="approach.html">Our Approach</a></li><li><a href="faq.html">FAQ</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="mailto:hello@agenticed.org">Contact</a></li></ul></div>
+    </div>
+    <div class="footer__copy"><span>© 2026 AgenticEd · CC BY 4.0</span><span><a href="glossary.html">Glossary</a> · <a href="portfolio.html">Portfolio</a> · <a href="mailto:hello@agenticed.org">Contact</a></span></div></div></footer>
+
+<script src="animations/llm-fundamentals/lesson-1/llm-how-it-works.js" defer></script>
+<script src="site.js?v=20261025"></script>
+<script src="lesson.js?v=20261110"></script>
+<script src="chatbot/widget/chatbot.js" defer></script>
+</body>
+</html>

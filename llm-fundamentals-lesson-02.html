@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Lesson 2: Tokenization and Embeddings · AgenticEd</title>
+  <meta name="description" content="LLM Fundamentals, Lesson 2: how tokenizers and byte-pair encoding split text, why token counts differ across tokenizers and languages, and how embeddings and cosine similarity represent meaning."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="site.css?v=20261204"/>
+  <link rel="stylesheet" href="lesson.css?v=20261025"/>
+  <link rel="icon" type="image/png" href="images/favicon.png"/>
+  <script src="metrics-config.js"></script><script src="analytics.js"></script>
+  <style>
+    .content .rsteps{list-style:none;padding:0;margin:18px 0;display:grid;gap:12px;}
+    .rsteps li{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:0;}
+    .rsteps li b{font-family:'Outfit',sans-serif;color:var(--violet);margin-right:6px;}
+    .phase{font-size:12.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:22px 0 4px;}
+    .answer{margin:18px 0;padding:18px 20px;border-radius:14px;background:#F1FBF6;border:1px solid #BFE8D3;color:#064E3B;font-size:16px;line-height:1.7;}
+    .answer small{display:block;margin-top:8px;color:#047857;font-weight:600;}
+    .ask{margin:18px 0;padding:16px 20px;border-radius:14px;background:#F5F0FF;border:1px solid #DDD0FB;font-size:16px;line-height:1.7;}
+    .figcap{font-size:13.5px;color:var(--muted);margin:10px 0 22px;text-align:center;}
+    .tbl-wrap{overflow-x:auto;margin:18px 0;}
+    .tbl{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:15px;}
+    .tbl th,.tbl td{padding:12px 16px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;}
+    .tbl th{font-family:'Outfit',sans-serif;background:#F5F0FF;}
+    .tbl-cap{font-size:13.5px;color:var(--muted);margin:22px 0 -8px;}
+    .qc{background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:10px;}
+    .qc summary{cursor:pointer;padding:14px 18px;font-weight:600;}
+    .qc p{padding:0 18px 14px;margin:0;}
+    .lesson main.content{min-width:0;}
+    pre.code{white-space:pre;}
+    .content .nb p code{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#E9E3FF;}
+    agenticed-llm-tokens-embeddings,agenticed-llm-meaning-space{display:block;}
+    .formula{margin:18px 0;padding:16px 20px;border-radius:14px;background:#fff;border:1px solid var(--line);text-align:center;font-size:17px;overflow-x:auto;}
+    .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin-left:6px;}
+    .frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 6px 3px;}
+    .frac>span:last-child{padding:3px 6px 0;}
+    .tbl code{display:inline-block;background:#F5F0FF;border:1px solid #DDD0FB;border-radius:6px;padding:0 6px;margin:1px 0;white-space:pre;}
+  </style>
+  <link rel="stylesheet" href="chatbot/widget/chatbot.css" />
+  <meta name="agenticed-chat-api" content="https://agenticed-api-944092189238.us-central1.run.app" />
+</head>
+<body>
+<nav class="nav" aria-label="Main">
+  <div class="nav__inner">
+    <a href="index.html" class="nav__logo"><img class="brand-mark" src="images/agenticed-mark.png" alt="" aria-hidden="true"/>Agentic<em>Ed</em></a>
+    <button class="nav__toggle" aria-label="Open menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <ul class="nav__links">
+      <li><a href="learn.html" aria-current="page">Courses</a></li>
+      <li><a href="studio/" class="nav__studio">AI Studio</a></li>
+      <li><a href="certifications/index.html">Certifications</a></li>
+      <li><a href="sessions.html">Live Sessions</a></li>
+      <li><a href="blog/index.html">Blog</a></li>
+      <li><a href="international-advisory-board/index.html">International Advisory Committee</a></li>
+      <li><a href="research.html">Research</a></li>
+      <li><a href="dashboard.html">Dashboard</a></li>
+      <li><a href="llm-fundamentals-course.html" class="nav__cta">Course outline</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="lhero">
+  <div class="wash wash--fade" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="crumbs"><a href="index.html">Home</a><span>/</span><a href="learn.html">Learning Paths</a><span>/</span><a href="llm-fundamentals-course.html">LLM Fundamentals</a><span>/</span><span>Lesson 2</span></div>
+    <span class="eye">Module 2 of 8 · LLM Fundamentals</span>
+    <h1>Tokenization and <span class="grad-text">Embeddings</span></h1>
+    <p class="lead">Before a model can process text, the text must become numbers. This lesson shows how a tokenizer splits text into tokens, why counts differ between tokenizers and languages, and how an embedding represents meaning.</p>
+    <div class="chips">
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>About 35 min</span>
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M5 20v-5M12 20V10M19 20V4"/></svg>Beginner</span>
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Animation and 3D model</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap lesson">
+  <aside class="toc"><div class="toc__lbl">On this page</div><nav id="toc-links"></nav></aside>
+  <main class="content">
+
+    <section id="objectives" data-toc="Objectives">
+      <div class="objectives">
+        <h3>By the end of this lesson you can</h3>
+        <ul>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Tokenize a sentence with a given tokenizer and explain why the same text yields different token counts in different tokenizers and languages</li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Describe how byte-pair encoding constructs a vocabulary</li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Distinguish a token ID, which identifies a token, from an embedding, which represents its meaning</li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Compute the cosine similarity of two embeddings and interpret the result</li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Explain how token counts affect cost and context-window usage</li>
+        </ul>
+      </div>
+      <p><strong>Prerequisites.</strong> <a href="llm-fundamentals-lesson-01.html">Lesson 1</a>.</p>
+    </section>
+
+    <section id="text-to-numbers" data-toc="From text to numbers">
+      <p class="sec-n">2.1</p>
+      <h2>From text to numbers</h2>
+      <p>Lesson 1 described five stages by which a prompt becomes a reply. This lesson examines the first two in detail:</p>
+      <ol>
+        <li><strong>Tokenization:</strong> the text is divided into tokens, and each token is replaced by its integer token ID.</li>
+        <li><strong>Embedding:</strong> each token ID is replaced by a vector of numbers that represents the token.</li>
+      </ol>
+      <p>These two stages determine what the model receives as input. Every later stage operates only on the resulting vectors; the original text is not used again. The two stages also explain several behaviours that can otherwise appear puzzling, such as why the same request costs more in some languages than in others, and why models make errors when counting the letters in a word.</p>
+      <p>Step through both stages with <strong>Back</strong> and <strong>Next</strong>, or press <strong>Play</strong>; the arrow keys work too.</p>
+      <agenticed-llm-tokens-embeddings></agenticed-llm-tokens-embeddings>
+    </section>
+
+    <section id="unit" data-toc="Choosing the unit of text">
+      <p class="sec-n">2.2</p>
+      <h2>Choosing the unit of text</h2>
+      <p>A model works with a fixed <strong>vocabulary</strong>: a finite list of units, each of which it can recognise and produce. The choice of unit involves a trade-off.</p>
+      <ul>
+        <li><strong>Characters.</strong> A vocabulary of individual characters is small, but every text becomes a long sequence. "Happy birthday" becomes 14 units, including the space, and the model must combine many units to recover each word.</li>
+        <li><strong>Whole words.</strong> A vocabulary of whole words keeps sequences short, but it can never be complete. New names, misspellings, technical terms and words from other languages would all be missing.</li>
+        <li><strong>Subword tokens.</strong> Modern tokenizers use units between these two extremes. Frequent words receive their own token, and less frequent words are represented as a sequence of smaller pieces.</li>
+      </ul>
+      <p>Many current tokenizers, including both tokenizers examined in this lesson, operate on <strong>bytes</strong> rather than characters. Every text is stored as a sequence of bytes, and every possible byte value is included in the vocabulary. Any text can therefore be tokenized, including emoji and scripts that were rare in the tokenizer's training data, because the tokenizer can always fall back to individual bytes.</p>
+    </section>
+
+    <section id="bpe" data-toc="Byte-pair encoding">
+      <p class="sec-n">2.3</p>
+      <h2>Byte-pair encoding</h2>
+      <p>Many current tokenizers, including those of the GPT models, construct their vocabulary with <strong>byte-pair encoding (BPE)</strong>. The vocabulary is learned from a large sample of text, called the training corpus, by the following procedure:</p>
+      <ol class="rsteps">
+        <li><b>1.</b> Begin with a vocabulary of individual bytes, and represent every word in the corpus as a sequence of these units.</li>
+        <li><b>2.</b> Count how often each pair of adjacent units occurs in the corpus.</li>
+        <li><b>3.</b> Merge the most frequent pair into a single new unit and add it to the vocabulary.</li>
+        <li><b>4.</b> Repeat steps 2 and 3 until the vocabulary reaches the desired size.</li>
+      </ol>
+      <p>Each merge is recorded in order. To tokenize new text, the tokenizer applies the recorded merges in the same order.</p>
+      <p class="phase">Worked example</p>
+      <p>Consider a small corpus of eleven words: <em>birthday</em> (4 occurrences), <em>bird</em> (3), <em>third</em> (2) and <em>day</em> (2). For simplicity, the example starts from letters rather than bytes and breaks ties between equally frequent pairs in alphabetical order. Table 2.1 shows the first eight merges.</p>
+      <p class="tbl-cap">Table 2.1. The first eight BPE merges on the example corpus.</p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Merge</th><th>Pair merged</th><th>Occurrences</th><th>Representation of <em>birthday</em></th><th>Representation of <em>third</em></th></tr></thead>
+          <tbody>
+            <tr><td>—</td><td>(start)</td><td>—</td><td><code>b</code> <code>i</code> <code>r</code> <code>t</code> <code>h</code> <code>d</code> <code>a</code> <code>y</code></td><td><code>t</code> <code>h</code> <code>i</code> <code>r</code> <code>d</code></td></tr>
+            <tr><td>1</td><td><code>i</code> + <code>r</code></td><td>9</td><td><code>b</code> <code>ir</code> <code>t</code> <code>h</code> <code>d</code> <code>a</code> <code>y</code></td><td><code>t</code> <code>h</code> <code>ir</code> <code>d</code></td></tr>
+            <tr><td>2</td><td><code>b</code> + <code>ir</code></td><td>7</td><td><code>bir</code> <code>t</code> <code>h</code> <code>d</code> <code>a</code> <code>y</code></td><td><code>t</code> <code>h</code> <code>ir</code> <code>d</code></td></tr>
+            <tr><td>3</td><td><code>a</code> + <code>y</code></td><td>6</td><td><code>bir</code> <code>t</code> <code>h</code> <code>d</code> <code>ay</code></td><td><code>t</code> <code>h</code> <code>ir</code> <code>d</code></td></tr>
+            <tr><td>4</td><td><code>d</code> + <code>ay</code></td><td>6</td><td><code>bir</code> <code>t</code> <code>h</code> <code>day</code></td><td><code>t</code> <code>h</code> <code>ir</code> <code>d</code></td></tr>
+            <tr><td>5</td><td><code>t</code> + <code>h</code></td><td>6</td><td><code>bir</code> <code>th</code> <code>day</code></td><td><code>th</code> <code>ir</code> <code>d</code></td></tr>
+            <tr><td>6</td><td><code>bir</code> + <code>th</code></td><td>4</td><td><code>birth</code> <code>day</code></td><td><code>th</code> <code>ir</code> <code>d</code></td></tr>
+            <tr><td>7</td><td><code>birth</code> + <code>day</code></td><td>4</td><td><code>birthday</code></td><td><code>th</code> <code>ir</code> <code>d</code></td></tr>
+            <tr><td>8</td><td><code>bir</code> + <code>d</code></td><td>3</td><td><code>birthday</code></td><td><code>th</code> <code>ir</code> <code>d</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>After seven merges, the most frequent word, <em>birthday</em>, is a single token. The least frequent word, <em>third</em>, is still represented by three pieces, because no merge has yet been frequent enough to join them. A real tokenizer performs the same procedure on a corpus of billions of words and stops after tens or hundreds of thousands of merges. The companion notebook implements this procedure and reproduces Table 2.1.</p>
+    </section>
+
+    <section id="worked-example" data-toc="Worked example">
+      <p class="sec-n">2.4</p>
+      <h2>Worked example: tokenizing the birthday greeting</h2>
+      <p>Different tokenizers learn different vocabularies from different corpora. Table 2.2 compares two tokenizers released by OpenAI: the <strong>GPT-2</strong> tokenizer, which has a vocabulary of 50,257 tokens, and <strong>o200k_base</strong>, the tokenizer used by GPT-4o, which has a vocabulary of approximately 200,000 tokens.</p>
+      <p class="tbl-cap">Table 2.2. Token counts in two tokenizers. In the token lists, a leading space belongs to the token that follows it.</p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Text</th><th>GPT-2</th><th>o200k_base</th></tr></thead>
+          <tbody>
+            <tr><td>Happy birthday, Grandma!</td><td>6: <code>Happy</code> <code>&nbsp;birthday</code> <code>,</code> <code>&nbsp;Grand</code> <code>ma</code> <code>!</code></td><td>5: <code>Happy</code> <code>&nbsp;birthday</code> <code>,</code> <code>&nbsp;Grandma</code> <code>!</code></td></tr>
+            <tr><td>unbelievably</td><td>4: <code>un</code> <code>bel</code> <code>iev</code> <code>ably</code></td><td>3: <code>un</code> <code>bel</code> <code>ievably</code></td></tr>
+            <tr><td>HAPPY BIRTHDAY</td><td>7</td><td>5</td></tr>
+            <tr><td>🎂</td><td>3</td><td>2</td></tr>
+            <tr><td>2026</td><td>2: <code>20</code> <code>26</code></td><td>2: <code>202</code> <code>6</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The table illustrates four properties of tokenization.</p>
+      <ul>
+        <li><strong>Spaces and capitalisation produce different tokens.</strong> In o200k_base, <code>&nbsp;Grandma</code> with a leading space is a single token, whereas <code>Grandma</code> without a space is divided into <code>Grand</code> + <code>ma</code>. The GPT-2 tokenizer divides both forms. Text in capital letters requires more tokens than the same text in lower case, because capitalised forms occur less often in the training corpus.</li>
+        <li><strong>Larger vocabularies produce fewer tokens.</strong> With four times as many tokens, o200k_base contains longer units, so the same text generally requires fewer tokens.</li>
+        <li><strong>Emoji are divided into byte-level pieces.</strong> The cake emoji is stored as 4 bytes. Neither tokenizer has a single token for it, so it is represented by byte-level pieces that have no meaning individually.</li>
+        <li><strong>Numbers are divided irregularly.</strong> The year 2026 is divided into <code>20</code> + <code>26</code> by one tokenizer and into <code>202</code> + <code>6</code> by the other. Because digits are grouped inconsistently, the model does not process numbers digit by digit, which is one reason arithmetic is unreliable.</li>
+      </ul>
+      <div class="key"><div class="key__lbl">Why models miscount letters</div><p>In the question "How many r's are in strawberry?", the word <code>&nbsp;strawberry</code> is a single token in both tokenizers. The model receives one token ID, not ten letters, so it has no direct access to the individual letters it is asked to count.</p></div>
+    </section>
+
+    <section id="languages" data-toc="Token counts across languages">
+      <p class="sec-n">2.5</p>
+      <h2>Token counts across languages</h2>
+      <p>The proportion of each language in the training corpus affects how efficiently a tokenizer represents that language. Table 2.3 shows the same greeting in three languages.</p>
+      <p class="tbl-cap">Table 2.3. "Happy birthday, Grandma!" in three languages.</p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Language</th><th>Text</th><th>GPT-2</th><th>o200k_base</th></tr></thead>
+          <tbody>
+            <tr><td>English</td><td>Happy birthday, Grandma!</td><td>6</td><td>5</td></tr>
+            <tr><td>Spanish</td><td>¡Feliz cumpleaños, abuela!</td><td>15</td><td>8</td></tr>
+            <tr><td>Hindi</td><td lang="hi">जन्मदिन मुबारक हो, दादी!</td><td>38</td><td>11</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The GPT-2 tokenizer was trained mainly on English web text. It divides the Spanish word <code>&nbsp;cumpleaños</code> into six pieces (<code>&nbsp;c</code> <code>ump</code> <code>le</code> <code>a</code> <code>ñ</code> <code>os</code>), whereas o200k_base represents it as a single token. The difference is larger for Hindi. Each Devanagari character occupies 3 bytes, and the GPT-2 vocabulary contains few multi-byte units for the script, so the 24-character Hindi greeting requires 38 tokens. o200k_base includes many more units from languages other than English, which is one reason its vocabulary is four times larger.</p>
+    </section>
+
+    <section id="why-counts" data-toc="Why token counts matter">
+      <p class="sec-n">2.6</p>
+      <h2>Why token counts matter</h2>
+      <p>Token counts have three practical consequences.</p>
+      <ul>
+        <li><strong>Cost.</strong> Commercial model providers charge per token, not per word. Because the same content requires different numbers of tokens in different languages, the same request can cost different amounts.</li>
+        <li><strong>Context-window usage.</strong> Every model has a <strong>context window</strong>: a maximum number of tokens that it can process at once, covering both the input and the generated output. GPT-2's context window is 1,024 tokens. A text that requires more tokens fills the window sooner. Lesson 7 examines context windows in detail.</li>
+        <li><strong>Sensitivity to form.</strong> Because the model receives tokens rather than letters, tasks that depend on individual characters, such as counting letters or reversing a word, are more error-prone than tasks that depend on meaning.</li>
+      </ul>
+    </section>
+
+    <section id="token-ids" data-toc="Token IDs">
+      <p class="sec-n">2.7</p>
+      <h2>Token IDs</h2>
+      <p>Each token in a vocabulary has a fixed integer <strong>token ID</strong>. In o200k_base, the token <code>&nbsp;birthday</code> has the ID 17715; in the GPT-2 tokenizer, the same token has the ID 10955. Token IDs are assigned by the tokenizer and serve only to identify tokens. They carry no information about meaning: in o200k_base, the neighbouring IDs 17716 and 17717 are <code>&nbsp;punt</code> and <code>&nbsp;prove</code>, which are unrelated to <code>&nbsp;birthday</code>. Numerical closeness between IDs therefore implies nothing about the tokens they identify.</p>
+    </section>
+
+    <section id="embeddings" data-toc="Embeddings">
+      <p class="sec-n">2.8</p>
+      <h2>Embeddings</h2>
+      <p>To represent meaning, the model replaces each token ID with an <strong>embedding</strong>: a vector of numbers learned during training. The embeddings are stored in an <strong>embedding table</strong> with one row for every token in the vocabulary. The token ID selects a row, and that row is the token's embedding. In GPT-2 Small, the table has 50,257 rows of 768 numbers; larger models use several thousand numbers per token.</p>
+      <p>An embedding can be understood as the coordinates of a point in a space with as many dimensions as the embedding has numbers. Training adjusts these coordinates so that tokens which occur in similar contexts, and therefore tend to have related meanings, are placed close to one another. At the start of training, the embeddings are random; their arrangement is a result of training, not of manual design. An individual number in an embedding has no fixed interpretation. Meaning is carried by the position of the vector relative to other vectors.</p>
+<pre class="code">" birthday"  ──tokenizer──▶  token ID 17715  ──embedding table, row 17715──▶  [ 0.12, −0.48, 0.07, … ]
+   text                          label                                         vector (values illustrative)</pre>
+      <p class="figcap">Figure 2.1. The two stages applied to one token of the worked example (o200k_base).</p>
+    </section>
+
+    <section id="similarity" data-toc="Measuring similarity">
+      <p class="sec-n">2.9</p>
+      <h2>Measuring similarity</h2>
+      <p>The similarity of two embeddings is usually measured by <strong>cosine similarity</strong>, which compares the directions in which two vectors point:</p>
+      <div class="formula">cosine similarity(<b>a</b>, <b>b</b>) = <span class="frac"><span>(<b>a</b> · <b>b</b>)</span><span>(‖<b>a</b>‖ × ‖<b>b</b>‖)</span></span></div>
+      <p>The numerator is the dot product: the sum of the products of corresponding elements. The denominator is the product of the two vectors' lengths. The result lies between −1 and 1: 1 when the vectors point in the same direction, 0 when they are perpendicular, and −1 when they point in opposite directions.</p>
+      <p class="phase">Worked example</p>
+      <p>Consider three two-dimensional vectors: <b>a</b> = (2, 1), <b>b</b> = (1, 2) and <b>c</b> = (−1, 2).</p>
+      <ul>
+        <li>For <b>a</b> and <b>b</b>, the dot product is 2 × 1 + 1 × 2 = 4, and each vector has length √5. The cosine similarity is 4 / (√5 × √5) = 4 / 5 = <strong>0.8</strong>.</li>
+        <li>For <b>a</b> and <b>c</b>, the dot product is 2 × (−1) + 1 × 2 = 0, so the cosine similarity is <strong>0</strong>: the vectors are perpendicular.</li>
+      </ul>
+      <p>The same calculation applies to embeddings with hundreds of dimensions. Table 2.4 shows cosine similarities between <strong>sentence embeddings</strong> produced by all-MiniLM-L6-v2, a small embedding model that represents each sentence as a vector of 384 numbers.</p>
+      <p class="tbl-cap">Table 2.4. Cosine similarities of sentence embeddings (all-MiniLM-L6-v2).</p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Sentence A</th><th>Sentence B</th><th>Similarity</th></tr></thead>
+          <tbody>
+            <tr><td>A kitten is sleeping on the warm windowsill.</td><td>The cat is napping in the sun.</td><td>0.56</td></tr>
+            <tr><td>Students must hand in homework by Friday.</td><td>Assignments are due at the end of the week.</td><td>0.55</td></tr>
+            <tr><td>Students must hand in homework by Friday.</td><td>The stock market fell sharply today.</td><td>0.07</td></tr>
+            <tr><td>A kitten is sleeping on the warm windowsill.</td><td>The stock market fell sharply today.</td><td>0.00</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The first two pairs share almost no words, yet their similarity is far higher than that of the unrelated pairs, because the embeddings represent meaning rather than spelling.</p>
+      <p>Two cautions apply to interpreting these values. First, cosine similarity is meaningful mainly in comparison. A sentence compared with itself scores 1, but close paraphrases do not approach that value: in this lesson's examples, they score about 0.55, and unrelated sentences score near 0 or slightly below it. A threshold such as "similar above 0.5" therefore holds only for a particular model and cannot be transferred to another. Second, scores from different embedding models cannot be compared with one another.</p>
+    </section>
+
+    <section id="model-3d" data-toc="Explore in 3D">
+      <p class="sec-n">Interactive</p>
+      <h2>Explore the meaning space in 3D</h2>
+      <p>Drag to turn the model and select a sentence to see its cosine similarity to each of the other fifteen.</p>
+      <agenticed-llm-meaning-space></agenticed-llm-meaning-space>
+      <p class="figcap">Figure 2.2. The sixteen sentence embeddings from which Table 2.4 is drawn. Sentences that are similar lie close together. The positions are an approximation, produced by multidimensional scaling of 1 − cosine similarity; the scores are exact, computed from all 384 numbers.</p>
+      <p><strong>Token embeddings and sentence embeddings.</strong> Inside an LLM, every token has its own embedding, as described in Section 2.8. A separate <strong>embedding model</strong>, such as all-MiniLM-L6-v2, produces a single embedding for an entire sentence. Sentence embeddings are used for search by meaning and for retrieval-augmented generation (RAG), which the <a href="rag-course.html">RAG course</a> covers in detail.</p>
+    </section>
+
+    <section id="summary" data-toc="Summary">
+      <h2>Summary</h2>
+      <ul>
+        <li>A tokenizer divides text into tokens drawn from a fixed vocabulary and assigns each token an integer ID. Modern tokenizers use subword units built from bytes, so any text can be tokenized.</li>
+        <li>Byte-pair encoding builds the vocabulary by repeatedly merging the most frequent pair of adjacent units in a training corpus. Frequent words become single tokens; rare words remain divided.</li>
+        <li>Token counts depend on the tokenizer, the language, capitalisation and spacing. They determine cost and how much of the context window a text occupies.</li>
+        <li>A token ID only identifies a token. An embedding, selected from the embedding table by the ID, represents the token as a vector whose position reflects meaning.</li>
+        <li>Cosine similarity measures how closely two embeddings point in the same direction. Its values should be interpreted relative to other scores from the same model.</li>
+      </ul>
+    </section>
+
+    <section id="terms" data-toc="Key terms">
+      <h2>Key terms</h2>
+      <div class="terms">
+        <div class="term"><b>Vocabulary</b><span>The fixed set of tokens that a tokenizer and model use.</span></div>
+        <div class="term"><b>Token</b><span>A unit of text from the vocabulary, such as a word, part of a word or a single byte.</span></div>
+        <div class="term"><b>Tokenizer</b><span>The component that divides text into tokens and assigns each token its ID.</span></div>
+        <div class="term"><b>Byte-pair encoding (BPE)</b><span>A method of constructing a vocabulary by repeatedly merging the most frequent pair of adjacent units in a training corpus.</span></div>
+        <div class="term"><b>Token ID</b><span>The integer that identifies a token in the vocabulary; it carries no information about meaning.</span></div>
+        <div class="term"><b>Embedding</b><span>A vector of numbers, learned during training, that represents a token or a sentence.</span></div>
+        <div class="term"><b>Embedding table</b><span>The matrix in a model that holds one embedding for each token in the vocabulary.</span></div>
+        <div class="term"><b>Cosine similarity</b><span>A measure, between −1 and 1, of how closely two vectors point in the same direction.</span></div>
+        <div class="term"><b>Context window</b><span>The maximum number of tokens a model can process at once, covering both input and output.</span></div>
+      </div>
+    </section>
+
+    <section id="check" data-toc="Review questions">
+      <h2>Review questions</h2>
+      <details class="qc"><summary>1. Why do modern tokenizers use subword tokens rather than characters or whole words?</summary><p>Characters produce very long sequences, and whole words cannot cover every possible word. Subword tokens keep frequent words whole and represent rare words with smaller pieces, and the byte-level fallback ensures that any text can be tokenized.</p></details>
+      <details class="qc"><summary>2. In the corpus of Table 2.1, why does birthday become a single token before third?</summary><p>Pairs that occur in <em>birthday</em> are counted four times each, because the word occurs four times, so they reach the highest counts first. <em>third</em> occurs only twice, so its pairs are merged later or not at all.</p></details>
+      <details class="qc"><summary>3. "¡Feliz cumpleaños, abuela!" requires 15 tokens in the GPT-2 tokenizer but 8 in o200k_base. Explain the difference.</summary><p>The GPT-2 tokenizer was trained mainly on English text, so its vocabulary contains few units for Spanish and divides Spanish words into many small pieces. o200k_base was trained on a broader multilingual corpus and contains units such as <code>&nbsp;cumpleaños</code>.</p></details>
+      <details class="qc"><summary>4. The token IDs 17715 and 17716 are adjacent. What does this indicate about the meanings of the two tokens?</summary><p>Nothing. Token IDs only identify tokens; the adjacent IDs 17715 and 17716 belong to the unrelated tokens <code>&nbsp;birthday</code> and <code>&nbsp;punt</code>.</p></details>
+      <details class="qc"><summary>5. Calculate the cosine similarity of the vectors (1, 0) and (0, 1), and interpret the result.</summary><p>The dot product is 1 × 0 + 0 × 1 = 0, so the cosine similarity is 0. The vectors are perpendicular, which for embeddings indicates no similarity in the represented meaning.</p></details>
+      <details class="qc"><summary>6. Two sentences have a cosine similarity of 0.55 under all-MiniLM-L6-v2. Can this score be compared directly with a score of 0.55 from a different embedding model?</summary><p>No. Each embedding model places its vectors differently, so scores are meaningful only relative to other scores from the same model.</p></details>
+    </section>
+
+    <section id="labs" data-toc="Hands-on labs">
+      <p class="sec-n">AI Studio</p>
+      <h2>Hands-on labs</h2>
+      <p>AgenticEd AI Studio provides two interactive labs for this lesson:</p>
+      <ul>
+        <li><strong><a href="studio/conceptlab/tokenizers/">Text to tokens</a>:</strong> compare how GPT-2 and o200k_base tokenize any text, including text in your own language.</li>
+        <li><strong><a href="studio/conceptlab/embeddings/">Meaning as vectors</a>:</strong> select two sentences and examine their cosine similarity, nearest neighbours and position on a two-dimensional map.</li>
+      </ul>
+    </section>
+
+    <section id="notebook" data-toc="Companion notebook">
+      <p class="sec-n">Lab · For developers</p>
+      <h2>Reproduce the tables in Python</h2>
+      <div class="nb">
+        <div class="nb__main">
+          <span class="nb__tag">Jupyter notebook</span>
+          <h3>Tokenizers, BPE and cosine similarity</h3>
+          <p>Compare the GPT-2 and o200k_base tokenizers on this lesson's examples, implement byte-pair encoding and reproduce Table 2.1, compute cosine similarity by hand and with a library function, and reproduce Table 2.4 with all-MiniLM-L6-v2. It ends with an exercise in your own language.</p>
+          <ol><li>GPT-2 and o200k_base tokenization</li><li>Byte-pair encoding from scratch</li><li>Cosine similarity by hand</li><li>Sentence embeddings with all-MiniLM-L6-v2</li></ol>
+        </div>
+        <div class="nb__side">
+          <a class="btn btn--light" href="https://colab.research.google.com/github/AgenticEdOrg/AgenticEd/blob/main/content/llm-fundamentals/lesson-02.ipynb" target="_blank" rel="noopener">Open in Colab <span class="arrow">→</span></a>
+          <a class="btn btn--outline-light" href="https://github.com/AgenticEdOrg/AgenticEd/blob/main/content/llm-fundamentals/lesson-02.ipynb" target="_blank" rel="noopener">View on GitHub</a>
+          <p class="nb__fine">Python, in Colab or locally. The first run downloads the tokenizers and a small embedding model.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="next" data-toc="What's next">
+      <div class="next-week">
+        <div><small>Up next · Module 3 (coming soon)</small><h3>Neural networks and the transformer architecture</h3><p>Follow the embeddings into the model: the neural network architecture that processes these vectors.</p></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;"><a class="btn btn--outline-light" href="llm-fundamentals-lesson-01.html">← Lesson 1</a><a class="btn btn--light" href="llm-fundamentals-course.html">Course outline <span class="arrow">→</span></a></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer class="footer"><div class="wrap">
+    <div class="footer__grid">
+      <div><a class="footer__logo" href="index.html">Agentic<em>Ed</em></a><p class="footer__about">Free, practical AI-agent education for students, educators, and everyone else.</p></div>
+      <div><h4>Learn</h4><ul><li><a href="learn.html">Learning Paths</a></li><li><a href="week1.html">Start Week 1</a></li><li><a href="certifications/index.html">Certifications</a></li><li><a href="glossary.html">Glossary</a></li></ul></div>
+      <div><h4>Community</h4><ul><li><a href="sessions.html">Live Sessions</a></li><li><a href="blog/index.html">Blog</a></li><li><a href="international-advisory-board/index.html">Advisory Board</a></li><li><a href="feedback.html">Feedback</a></li></ul></div>
+      <div><h4>About</h4><ul><li><a href="approach.html">Our Approach</a></li><li><a href="faq.html">FAQ</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="mailto:hello@agenticed.org">Contact</a></li></ul></div>
+    </div>
+    <div class="footer__copy"><span>© 2026 AgenticEd · CC BY 4.0</span><span><a href="glossary.html">Glossary</a> · <a href="portfolio.html">Portfolio</a> · <a href="mailto:hello@agenticed.org">Contact</a></span></div></div></footer>
+
+<script src="animations/llm-fundamentals/lesson-2/llm-tokens-embeddings.js" defer></script>
+<script src="animations/llm-fundamentals/lesson-2/3d-model/llm-meaning-space.js" defer></script>
+<script src="site.js?v=20261025"></script>
+<script src="lesson.js?v=20261110"></script>
+<script src="chatbot/widget/chatbot.js" defer></script>
+</body>
+</html>
