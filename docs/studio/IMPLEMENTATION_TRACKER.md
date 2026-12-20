@@ -1,5 +1,277 @@
 # AI Studio implementation tracker
 
+## InferenceLab learning aids from mentor feedback on PR #20 (2026-12-07)
+
+The mentor suggested these for ConceptLab on PR #20; the student asked for the
+ones that fit InferenceLab. Optional improvements, not plan requirements.
+- "Why this matters" line on the InferenceLab page and on all five experiments.
+- "Start here" order: the InferenceLab page lists the five experiments as
+  numbered steps, and points ConceptLab learners to Attention. "Where to go next"
+  now also links ConceptLab experiments that point to this one (crossLabLinks).
+- Glossary: 18 plain-English definitions (registry glossary.ts) shown with a new
+  shared `Term` toggletip (keyboard: Enter/Space opens, Escape closes); inside a
+  `TermArea` the definition opens below the paragraph so sentences are not split.
+- Challenge hints now respond to the attempt: the hint appears only after a wrong
+  answer, wrong answers are marked, and a second wrong try suggests changing
+  inputs. The right answer shows a "What you just learned" card.
+- "For reviewers": a collapsed section with experiment version, evidence, review
+  status, the PROPOSED decision IDs and test files. Assumptions and units stay
+  visible, because the InferenceLab plan's journey includes "inspect assumptions".
+- Each challenge now marks its correct answer, and
+  tests/studio/unit/challenges.test.mts checks it against the real calculation.
+  The batching answer (continuous has the lowest p95 with default inputs:
+  about 2.35 s vs 4.02 s static and 4.21 s dynamic, simulated) was previously
+  "run it and check"; it is now stated and tested.
+Not done (ConceptLab only): plain-English Attention intro, custom Embeddings sentences.
+
+Checks run 2026-12-07: check:studio passed (122 unit tests incl. 6 new challenge
+and glossary tests; 3 route checks, 1 skipped as designed); test:baseline 5/5;
+test:e2e 80/80 in 4.1 minutes; git diff --check passed. Accessibility/layout
+sweep of InferenceLab routes at 320/768/1024 px, light and dark: no overflow,
+duplicate IDs or unnamed controls. Main bundle 145.92 kB gzip. Problems found on
+the way: an open definition split its sentence (fixed with TermArea); a test
+type error in challenges.test.mts (fixed).
+
+## InferenceLab bug fixes after the merges (2026-12-07)
+
+Local repo updated with AgenticEdOrg main 2bfcea1 (PRs #23 and #24: Academy pages
+and LLM Fundamentals lessons; no Studio files changed, no conflicts).
+A one-off accessibility/layout sweep (320/768/1024 px, light and dark) of the
+InferenceLab routes found no overflow, duplicate IDs or unnamed controls.
+Fixed:
+- The InferenceLab page showed an empty "What's planned" list under "These
+  capabilities are not available yet". The roadmap now appears only when a lab
+  has planned topics. Regression check added to the "planned labs" e2e test.
+- Lab status said "First experiments available"; it now says "5 experiments available".
+- `test:e2e` could not pass on the merged branch: 78 tests need about 4-5 minutes
+  with one worker, but the whole-run limit was 180 s. Raised to 600 s, PROPOSED
+  IL-D12; per-test limit (30 s) and worker count unchanged; documented in
+  TESTING.md and the assessment.
+Not fixed (shared Studio shell, not InferenceLab-specific): browsers request
+/favicon.ico on every Studio page and get a harmless 404, because the Studio
+HTML entries declare no icon.
+
+Checks run 2026-12-07: check:studio passed (116 unit tests; 3 route checks,
+1 skipped as designed); test:baseline 5/5; test:e2e 78/78 in 4.3 minutes;
+git diff --check passed.
+
+## Merge of main (ConceptLab CL-01 to CL-06) into feature/inferencelab (2026-12-07)
+
+Merged AgenticEdOrg main 2f616bf (PRs #20 to #22) into the InferenceLab branch
+without rebasing. 13 files conflicted; both labs were kept. Required integration:
+- The five InferenceLab experiments are registered in `experimentContracts`, with
+  new result schemas (PagingStateSchema, QuantizationResultSchema,
+  PrefillResultSchema, BatchingResultSchema) that check the real outputs,
+  including batching conservation and quantization byte totals.
+- ConceptLab's cross-lab note and the InferenceLab return banner no longer call
+  InferenceLab topics "planned, not available yet".
+- Test expectations updated to the merged catalog (10 experiments; a search for
+  "attention" now also finds KV cache paging, tagged grouped-query-attention).
+  Counts stay exact; no test was removed or skipped.
+
+Checks run 2026-12-04 on the merged tree: check:studio passed (116 unit tests;
+3 route checks, 1 skipped by design); test:baseline 5/5; git diff --check
+passed; test:e2e FAILED on the 180 s globalTimeout (59 passed, 0 failed, the
+rest did not start). The same suite with `--global-timeout=0` on the command
+line passed 78/78 in 4.1 minutes. Main bundle 145.39 kB gzip.
+
+Open: the e2e global timeout needs a decision; ConceptLab and InferenceLab use
+two different local save formats (one shared format or two?).
+
+## IL-06 — implemented; verification pending (2026-12-04)
+
+Integration of the five InferenceLab experiments.
+
+- Catalog: the Studio catalog now has a lab filter (All labs / ConceptLab /
+  InferenceLab) next to the search; the InferenceLab page lists all five.
+- Scenario files (shared): `packages/experiment-core/src/scenario.ts` defines a
+  strict, versioned file (format `agenticed-studio-scenario`, formatVersion 1)
+  holding inputs, units, experiment version, evidence type, execution mode
+  (`browser`) and assumptions. Import checks size (64 KiB), JSON, forbidden
+  keys (`__proto__`, `constructor`, `prototype`), format, experiment id, major
+  version, then the experiment's own input schema. Results are always
+  recomputed; a stored summary is informational and ignored. `ScenarioFiles`
+  in packages/visualization gives Export, Save in this browser, Load, Delete and
+  Import, wired once in ExperimentFrame for all five pages. Browser storage is
+  written only when the user presses Save, under
+  `agenticed:studio:inferencelab:scenario:<id>:v1` (PROPOSED IL-D11). Pages
+  with fixed request lists (kv-cache, batching) refuse files that contain one,
+  with a message, because their forms only show seeded workloads.
+- Return links: every InferenceLab page ends with "Where to go next": the
+  experiments before and after it (from prerequisiteIds), ConceptLab
+  experiments that share a concept id (none share one yet), the InferenceLab
+  page and the Studio catalog.
+
+Release gate evidence (plan sections "Verification" and milestone I4):
+| Gate | Evidence |
+|---|---|
+| Scientific fixtures | 58 unit tests incl. the 512 MiB reference, format/rounding, paging, roofline and batching hand traces |
+| Versioned replay | hand-written v1 memory file recomputes 536,870,912 bytes; batching file replays to an identical simulation |
+| Invalid imports | 15 refused cases in unit tests; 4 in e2e (bad JSON, wrong experiment, invalid input, over 64 KiB) |
+| Local use without API/GPU | e2e blocks every request to other origins; all experiments still pass |
+| Mobile/keyboard tables | every e2e test runs on desktop and mobile projects with a no-horizontal-overflow check; keyboard save tested |
+| Legacy regression | test:baseline 5/5; studio routes and Academy pages unchanged |
+| Performance | main bundle 115.27 kB gzip (limit 250 kB); lab pages lazy-loaded at 1.7–3.5 kB gzip; batching worker 4.57 kB |
+| Scientific review | NOT done: needs an independent human reviewer |
+
+Blocked / not done: links back to a specific paper need Paper2Lab (ST-03/ST-04)
+and ConceptLab concept pages beyond softmax; no preset version is stored in the
+file for the model-preset dropdowns (the inputs themselves are stored).
+
+Checks run 2026-12-04: check:studio passed (58 unit tests incl. 7 scenario
+tests; 3 route checks, 1 skipped as designed); test:baseline 5/5; test:e2e
+46/46 in 2.1 minutes (an earlier run took 2.4); git diff --check passed. One
+failure on the way: a file with a `__proto__` key was quietly accepted (no
+harm, the key was dropped); it is now refused with a clear message.
+The e2e suite now takes 2.1–2.4 minutes against
+the 180 s global timeout; adding more tests will soon need a documented decision
+(raise the timeout or split the run). Not changed in this task.
+
+Pending: independent scientific review; approval of IL-D01 to IL-D11.
+
+## IL-05 — implemented; verification pending (2026-12-04)
+
+Batching and queues at /studio/inferencelab/batching/. One seeded workload
+(Poisson arrivals, uniform prompt/output lengths; up to 500 requests) goes
+through static, dynamic and continuous batching. Editable batch size, batch
+timeout, queue capacity and timeout, largest allowed request, per-iteration
+costs, warm-up and horizon. The simulation runs in a Web Worker in chunks of
+500 events with Run and Cancel; changed inputs show a "results are from the
+previous run" notice. Shows completed/dropped/queued/running per policy, a
+conservation line (arrived = completed + dropped + queued + running), drop
+reasons, p50/p95 latency and first-token time, throughput after warm-up, busy
+share, why each run stopped, queue length over time (chart and table), a
+latency histogram and per-request records. Labelled simulated, not measured.
+Scheduling rules and caps PROPOSED (IL-D08, IL-D09); PRNG IL-D10.
+
+Math: packages/experiment-core/src/batching-engine.ts (no Zod, used by the
+worker through the new `./batching-engine` package export) and batching.ts
+(schema, runBatching). Worker chunk is 4.57 kB; main bundle 113.75 kB gzip.
+
+Checks run 2026-12-04: check:studio passed (51 unit tests incl. 9 IL-05:
+hand traces for continuous refill and dynamic timeout, iteration cost formula,
+explicit drop reasons, conservation and monotonic records over 25 seeds,
+same-seed replay with one shared workload, warm-up/horizon reporting, event
+cap, invalid inputs; 3 route checks, 1 skipped as designed);
+test:baseline 5/5; test:e2e 42/42 in 2.0 minutes; git diff --check passed.
+Failures on the way, both test-side: the dynamic hand trace expected [4, 14]
+but the engine correctly starts the last request at once ([4, 11]); the first
+e2e cancel input made every request too large, so the run ended instantly.
+Note: e2e time (2.0 min) is getting close to the 180 s global timeout.
+
+Pending: independent scientific review; approval of IL-D08 to IL-D10. Next: IL-06.
+
+## IL-04 — implemented; verification pending (2026-12-04)
+
+Prefill/decode at /studio/inferencelab/prefill-decode/. Editable model shape
+(with optional preset fill), precision, prompt/output lengths, batch, peak
+FLOP/s, bandwidth, both efficiencies and two separate overheads. Shows TTFT,
+mean time per output token, total, output tokens/s, a time breakdown bar, a
+stage table (FLOPs, bytes, compute and memory time, intensity, limiting
+resource), a log-log roofline chart, machine balance and scenario comparison.
+Labels read "Modeled lower bound, not a measurement" (efficiency 1, no
+overhead) or "Modeled time ..., not a measurement" otherwise. Hardware numbers
+are generic example values, not a device (IL-D02). Work model PROPOSED (IL-D07).
+
+Shared addition: RooflineChart. Math: packages/experiment-core/src/prefill-decode.ts.
+
+Checks run 2026-12-04: check:studio passed (42 unit tests incl. 7 IL-04
+analytic fixtures: compute-bound prefill and bandwidth-bound decode by hand,
+4,095-step closed form, single-token output, overheads added once, efficiency/
+batch/bandwidth sensitivity, invalid inputs; 3 route checks, 1 skipped as
+designed); test:baseline 5/5; test:e2e 40/40 in 1.9 minutes; git diff --check
+passed. No failures in this task.
+
+Pending: independent scientific review; approval of IL-D02/IL-D07. Next: IL-05.
+
+## IL-03 — implemented; verification pending (2026-12-04)
+
+Quantization at /studio/inferencelab/quantization/. Editable vector (up to 32
+numbers, |x| <= 1e39), six presets (small weights, outlier, exact ties, FP16
+limits, constant, zeros), absmax or user clip threshold, and FP32/FP16/BF16/
+INT8/INT4 side by side: value bytes, scale (metadata) bytes, total, max/mean
+error, overflow and clipped counts; per-value stored value, bit pattern or code,
+and an error bar chart with table. States plainly that numerical error is not
+model quality. Number schemes are PROPOSED (IL-D03, IL-D04, IL-D05).
+
+Shared addition: BarList. Math in packages/experiment-core/src/quantization.ts
+(roundHalfEven, roundToFloat, quantize, parseValueList).
+
+Checks run 2026-12-04: check:studio passed (35 unit tests: FP32 and FP16
+matched Math.fround / Math.f16round on 5,000 seeded values and edge cases, FP32
+bits matched Float32Array, hand-worked FP16/BF16 bit patterns, ties, overflow,
+subnormal and underflow, INT4/INT8 hand examples, clipping, constant, zero and
+FP32-underflowing scales, byte accounting; 3 route checks, 1 skipped as
+designed); test:baseline 5/5; test:e2e 38/38 in 1.9 minutes; git diff --check
+passed. First unit run: 2 failures, both test-side: one expected -0 where 0 is
+correct, and the registry contract test required object results; it now accepts
+a described list (`items`) too. This is a deliberate test change.
+
+Pending: independent scientific review; approval of IL-D03 to IL-D05. Next: IL-04.
+
+## IL-02 — implemented; verification pending (2026-12-04)
+
+KV cache growth and paging at /studio/inferencelab/kv-cache/. Seeded workload
+(up to 12 requests) or a fixed request list, editable block size and pool,
+Play/Pause/Step/Run to end/Restart, a labeled block grid, logical vs allocated vs
+unused tokens and free blocks, a per-request table, a timeline line chart with a
+table alternative, and MHA/GQA/MQA bytes for the same tokens. Allocation rules
+are PROPOSED (IL-D06): first-come-first-served admission only when worst-case
+blocks fit, lazy block allocation, lowest free block first, release at the next
+step; no prefix sharing, sliding window, swapping or preemption.
+
+Shared additions: seededRandom/randomInt (mulberry32, IL-D10, reused by IL-05)
+and LineChart. Memory bytes reuse kvBytes from IL-01.
+
+Changed: packages/experiment-core/src/{random,kv-paging}.ts (+index),
+registry entry, visualization LineChart, page/HTML entry/Vite input/shell/CSS,
+prepare-publish entry list, unit (kv-paging + registry contract), route and E2E
+tests, EXPERIMENT_REGISTRY.md, lab README.
+
+Checks run 2026-12-04: check:studio passed (24 unit tests incl. a hand-worked
+three-request trace, the sum(ceil(t/B)*B) contract, zero-token release and
+allocation invariants at every step for 60 seeds; 3 route checks, 1 skipped as
+designed); test:baseline 5/5; test:e2e 36/36 in 2.0 minutes; git diff --check
+passed. First E2E attempt failed because the test looked for a table inside a
+closed details element; the test now opens it. Self-review before testing found
+two engine bugs (zero-token reservations never released; queue in creation
+rather than arrival order); both fixed and covered by tests.
+
+Pending: independent scientific review; approval of IL-D06/IL-D10. E2E total
+time is approaching the 180 s global limit. Next: IL-03.
+
+## IL-01 — implemented; verification pending (2026-12-04)
+
+GPU memory estimator at /studio/inferencelab/gpu-memory/. Editable model shape
+(parameters, layers, attention/KV heads, head dimension), weight and cache
+precision, requests and cached tokens. Weights, KV cache, quantization metadata
+and runtime overhead are shown separately in bytes, GB (10^9) and GiB (2^30),
+with a breakdown bar, table, live formula, scenario comparison, challenge and
+optional budget ratio that never claims a model "fits". Presets: example values
+(not a real model), Qwen2.5-7B-Instruct and Qwen2.5-0.5B-Instruct, cited to the
+publisher's config.json/model card opened 2026-12-03 (PROPOSED, IL-D01).
+
+Shared work: a separate prerequisite commit generalized registry limits, the
+catalog and lazy experiment pages. New shared pieces: SelectControl, StackedBar,
+ScenarioComparison, NumberControl integer/unit options, InferenceLab frame.
+
+Changed: packages/experiment-core/src/memory.ts (+index export),
+packages/experiment-registry/src/inferencelab.ts (+index), visualization,
+apps/studio (page, frame, HTML entry, Vite input, shell, CSS), prepare-publish
+entry list, unit/route/E2E tests, EXPERIMENT_REGISTRY.md, lab README.
+
+Checks run 2026-12-04: check:studio passed (16 unit tests, 3 route checks, 1
+published-folder check skipped as designed); test:baseline 5/5; test:e2e 34/34
+in 1.9 minutes; git diff --check passed. The required fixture (32 x 8 x 128 x
+4096 x 2 bytes = 536,870,912 bytes = 512 MiB) is a unit test. An earlier E2E run
+failed 2 tests because a catalog link's accessible name had a stray space; fixed
+with an explicit aria-label and rerun. Two deliberate test edits: the catalog
+test now searches before clicking, and the InferenceLab page test checks the
+available experiment instead of "not available yet".
+
+Pending: independent scientific review; maintainer approval of IL-D01. Not
+published: prepare:studio was intentionally not run. Next: IL-02.
+
 ## CL-06 — implemented; verification pending (2026-12-03)
 
 Status: implemented; verification pending. Every automated release gate passes,
@@ -434,3 +706,713 @@ The broader Studio implementation remains pending architecture approval.
 ## Browsing-country tracking update
 
 Supersedes feedback-country notes above. Production pages use Country.is and submit only an ISO country code to Supabase. Countries are deduplicated globally and successful submissions skipped for the rest of the tab session. Preview hosts are excluded. Homepage waits for recording before reading totals. Privacy updated. SQL prepared, not applied; not deployed. No historical backfill. Public client analytics can be spoofed and service outages affect coverage.
+
+## 2026-12-13: Publish InferenceLab build and rebuild RAG Lesson 1 page
+
+After PRs #25, #26 and #27 were merged, the site (GitHub Pages from `main`) was checked against them.
+
+- PR #25 changed only `apps/studio` source; `studio/` still held the 2026-12-03 build. Rebuilt with `npm run prepare:studio` and committed the new `studio/` output.
+- PR #26 deleted `animations/RAG/Lecture 1/`, but `rag-lesson-01.html` still loaded `rag-pipeline.js` from it, so the live animation returned 404. Rebuilt `rag-lesson-01.html` from `content/rag/lesson1/rag-lesson-01.md` (recipe-guide example) with the new `<agenticed-rag-pipeline>` animation in 1.3, the `<agenticed-rag-3d-model>` model after 1.4, and a companion notebook card for `content/rag/lesson1/lesson-01.ipynb`.
+- `tests/studio/fixtures/legacy-inventory.json` listed the deleted Lecture 1 files; replaced them with the lesson-1 animation and 3D model files.
+- Checks run: `npm run check:studio` (typecheck, unit, build, routes), `test:studio-routes` with `STUDIO_PREVIEW_SOURCE=published`, `test:baseline`, and Playwright e2e (80 passed). RAG page checked in Chromium at 320, 390 and 1280px: both components render, no horizontal overflow.
+- Open: `rag-course.html` still describes the course as a school-rules helper, while the rewritten `content/rag/outline.md` and Lesson 1 do not. Course-level copy needs a decision from the course owner. Not tested on Safari, Firefox or a real phone.
+
+## ST-03 — in progress (2026-12-14)
+
+Branch: feature/paper2lab.
+
+Authorization: Mentor approved prerequisite work and
+gave permission to proceed with the proposed ST-03 plan.
+
+Baseline verification (2026-12-05):
+- Node.js 24.12.0
+- Python 3.13.15
+- Docker 29.9.3
+- Studio unit tests: 66 passed
+- Studio route tests: 3 passed, 1 intentional skip
+- Academy regression tests: 5 passed
+- Browser E2E tests: 64 passed
+- Total: 138 passed, 0 failed, 1 skipped
+
+Implemented so far (local development only):
+- Local Supabase configuration and migrations: `supabase/config.jsonc`,
+  `supabase/migrations/20261214124449_studio_workspace_foundation.sql`,
+  `supabase/migrations/20261214124655_studio_workspace_provisioning.sql`,
+  `supabase/migrations/20261214130016_studio_current_workspace_lookup.sql`
+  (workspace tables, RLS policies, personal workspace trigger provisioning,
+  and `SECURITY INVOKER` `public.studio_current_workspace()` RPC).
+- Studio FastAPI backend foundation in `services/studio/api/`:
+  - `app/config.py`: `STUDIO_SUPABASE_URL` and `STUDIO_SUPABASE_PUBLISHABLE_KEY`
+    only (no service-role keys or admin DB credentials).
+  - `app/auth.py`: Bearer token validation via Supabase `/auth/v1/user`,
+    confirming authenticated non-anonymous confirmed users and retaining the
+    verified original Bearer token (`repr=False`) on `AuthenticatedUser`.
+  - `app/workspace.py`: `get_current_workspace` and `CurrentWorkspace` / strict
+    `_RpcWorkspaceRow` validation calling
+    `POST /rest/v1/rpc/studio_current_workspace` with the verified user's
+    original Bearer token, publishable key, empty JSON body, disabled redirects
+    and `trust_env=False`; validates UUID workspace ID, non-empty printable
+    workspace name, and `'owner'` role; handles missing membership (`403`),
+    non-owner role (`403`), malformed payloads (`502`), timeouts (`504`), and
+    unavailable services (`503`).
+  - `app/main.py`: Preserved public `GET /v1/health` and added protected
+    `GET /v1/workspace` ignoring frontend-supplied user/workspace IDs.
+  - `tests/test_workspace.py`: 49 mocked-Supabase pytest cases covering health,
+    missing config, missing/malformed/expired/invalid tokens, unconfirmed or
+    anonymous users, two-user isolation, spoofed ID/key ignoring, missing
+    membership, non-owner roles, malformed RPC payloads, upstream errors,
+    timeouts, and token redaction in `AuthenticatedUser.__repr__`.
+
+Backend verification (2026-12-14):
+- Command: `Push-Location services\studio\api; .\.venv\Scripts\python.exe -m pytest -p no:cacheprovider -v; Pop-Location`
+- Result: 49 passed, 0 failed (using mocked Supabase HTTP transport via
+  `httpx.MockTransport`; live local Supabase Auth/RPC end-to-end HTTP call
+  from FastAPI was not executed in this test run).
+
+Remaining ST-03 work and blockers:
+- Live end-to-end verification of `GET /v1/workspace` against running local
+  Supabase Auth + PostgREST RPC.
+- Private storage boundaries, saved-run contracts, account recovery/deletion
+  integration, and migration rollback tests.
+- Pending policy decisions: authentication and account recovery policies,
+  retention and deletion contracts, final database and storage ownership review.
+
+Restrictions:
+- No production migrations or deployments.
+- No paid API calls or production credentials.
+- Preserve existing Academy functionality.
+
+Verification: in progress (ST-03 not complete).
+Next eligible task after ST-03 completion: ST-04 (not started).
+
+### ST-03 live integration update (2026-12-14)
+
+Mentor-approved policies:
+- Local Supabase Auth with email OTP or magic link; no passwords.
+- One personal workspace per user.
+- RLS on all private Studio tables.
+- Account recovery through email authentication.
+- User data retained until requested deletion.
+- Logs retained for 30 days.
+- Usage records retained for 12 months.
+- Complete deletion of associated files, embeddings and records.
+- Backup removal within 30 days; production verification pending.
+
+Live integration verification:
+- GET /v1/health: HTTP 200.
+- GET /v1/workspace without token: HTTP 401.
+- GET /v1/workspace with invalid token: HTTP 401.
+- Passwordless magic-link session exchange: successful.
+- GET /v1/workspace with valid session: successful.
+- Personal workspace and owner role verified.
+- Returned workspace matched the provisioned test account.
+- Database-level two-user RLS isolation verified.
+- Automated backend tests: 49 passed, 0 failed, 1 warning.
+
+Remaining verification and implementation:
+- Live two-user API isolation and expired session rejection.
+- Passwordless-only enforcement.
+- Private storage and saved-run contracts.
+- Complete deletion and retention enforcement.
+- Migration rollback and final regression tests.
+- Local network isolation and exposed secret rotation.
+- Final database and storage ownership review.
+
+This update supersedes the earlier pending policy decisions
+and single-user live integration blocker.
+
+Status: ST-03 in progress.
+ST-04 and PL-01 have not started.
+No production changes, paid APIs or deployments.
+
+### ST-03 live two-user verification (2026-12-14)
+
+- Two independent passwordless test accounts authenticated.
+- Each account received its own personal workspace.
+- Workspace IDs were confirmed to be different.
+- User B supplied User A's workspace ID as a query parameter.
+- Backend ignored the supplied ID and returned User B's workspace.
+- Live workspace resolution and ID manipulation checks passed.
+- Cross-user private storage and saved-run tests remain pending.
+- ST-03 remains in progress.
+
+### ST-03 strict passwordless authorization update
+
+- Added restrictive RLS policies to both workspace tables.
+- Added studio.is_passwordless_session() authorization function.
+- Corrective migration requires a non-empty AMR array
+  containing exclusively OTP authentication methods.
+- All 10 simulated database authorization tests passed.
+- Password, OAuth, mixed methods, unknown methods,
+  missing claims and malformed claims rejected.
+- Live magic-link authentication after strict migration passed.
+- Correct personal workspace and owner role returned.
+- Existing Academy and certificate tables unchanged.
+
+Remaining:
+- Live password-based session rejection.
+- Live expired token rejection.
+- Passwordless enforcement for future private resources.
+- Private storage, saved runs, deletion and retention.
+
+ST-03 remains in progress.
+No production changes or deployment.
+
+### ST-03 live password rejection and cleanup verification
+
+- Created a temporary local password-based test account.
+- Obtained a genuine password-authenticated session.
+- Studio workspace API returned HTTP 403 Forbidden.
+- Live password session rejection passed.
+- Temporary test account deleted successfully.
+- Remaining temporary accounts: 0.
+- Orphan workspaces: 0.
+- Orphan memberships: 0.
+- JWT expiry confirmed as 3600 seconds.
+- Live expired-token verification remains pending.
+- Global Academy authentication settings unchanged.
+- No production changes or deployment.
+
+Next: private storage authorization and isolation.
+
+### ST-03 private storage implementation and verification
+
+- Created dedicated studio-private storage bucket.
+- Public access disabled.
+- Implemented three permissive and three restrictive RLS policies.
+- Enforced workspace ownership and passwordless authentication.
+- Two-user live upload and download tests passed.
+- Cross-workspace read and upload requests rejected.
+- Anonymous access rejected.
+- File overwrite attempts rejected.
+- Unauthorized deletion rejected.
+- Authorized file deletion passed for both users.
+- Downloads after deletion rejected.
+- Remaining storage objects: 0.
+- Orphan storage objects: 0.
+- Confirmed STORAGE_BACKEND=file.
+- Confirmed STORAGE_FILE_BACKEND_PATH=/mnt.
+- Physical storage directory empty after deletion.
+- No production changes or deployment.
+
+Private storage verification completed locally.
+PDF-specific upload limits remain pending mentor approval.
+Complete workspace deletion and backup retention remain pending.
+
+Next: saved-run schema and authorization.
+
+### ST-03 backend and deletion lifecycle update (2026-12-16)
+
+Implemented:
+- Saved-run schema, validation and API endpoints.
+- Restricted backend database role and workspace context.
+- Workspace lifecycle states and deletion guards.
+- Durable workspace deletion jobs.
+- Job claiming, lease renewal and retry handling.
+- Storage cleanup, database cleanup and verification stages.
+- Concurrent job claiming and expired lease recovery.
+- Deletion request lock-order improvements.
+- Restricted storage cleanup role and authorization policies.
+- Lease-aware storage cleanup context.
+- Immutable context with lease token excluded from repr.
+- Storage path validation and bounded cleanup batches.
+- Retention policy metadata.
+
+Verification:
+- Database migrations applied: 31.
+- Active local test workspaces: 4.
+- Pending deletion job records: 0.
+- Remaining storage objects: 0.
+- Lease-aware storage and worker tests: 46 passed.
+- Complete backend regression: 184 passed.
+- Failed tests: 0.
+- Existing Starlette deprecation warnings: 1.
+- Database preservation after Supabase restart verified.
+- Simulated storage authorization and RLS isolation passed.
+- Concurrent job claiming and lease recovery tests passed.
+
+Network isolation:
+- Existing Windows inbound firewall restriction retained.
+- Dedicated agenticed-local-secure Docker network created.
+- Supabase successfully restarted on the dedicated network.
+- Published ports remain bound to all interfaces.
+- External network isolation remains unverified.
+- Global Docker configuration was not modified.
+- Real worker credentials remain disabled.
+
+Remaining blockers and verification:
+- Resolve local network isolation.
+- Rotate previously exposed local secrets.
+- Implement trusted lease-scoped worker authentication.
+- Implement actual Storage API cleanup adapter.
+- Verify physical file deletion and stale-lease protection.
+- Verify complete deletion using real storage artifacts.
+- Implement retention enforcement.
+- Verify live expired session rejection.
+- Complete account recovery and deletion lifecycle review.
+- Complete workspace-scoped retrieval and cache contracts.
+- Complete migration rollback and final regression checks.
+- Verify existing public labs remain unaffected.
+- Production backup retention requires separate verification.
+
+Status:
+- ST-03: In progress.
+- ST-04: Not started.
+- PL-01: Not started.
+- No production changes, paid API calls or deployments.
+- No unrestricted service-role credentials issued to workers.
+
+
+### ST-03 restricted storage adapter update (2026-12-16)
+
+Implemented:
+- Restricted credential provider interface.
+- Immutable temporary credential model.
+- Credential format and expiration validation.
+- Token redaction in object representations.
+- Supabase Storage API cleanup adapter.
+- Workspace and bucket validation.
+- HTTP timeout configuration.
+- Redirect and environment proxy restrictions.
+- Sanitized HTTP error handling.
+- Deletion response validation.
+- Fresh HTTP transport per deletion batch.
+- Multiple-batch and multiple-object handling.
+
+Verification:
+- Credential validation tests: 20 passed.
+- Storage API adapter tests: 27 passed.
+- Complete backend regression: 231 passed.
+- Failed tests: 0.
+- Existing deprecation warnings: 1.
+- Execution time: 2.86 seconds.
+
+Limitations:
+- HTTP integration tests use mocked transports.
+- Real credential issuance remains disabled.
+- Actual Supabase response compatibility unverified.
+- Physical worker file deletion unverified.
+- External network isolation remains unresolved.
+- Successful API responses alone do not prove
+  physical deletion.
+
+ST-03 remains in progress.
+No production changes, paid API calls or deployments.
+
+
+### ST-03 account recovery verification (2026-12-16)
+
+Verified using local Supabase and FastAPI:
+- Passwordless reauthentication successful.
+- Original user identity preserved.
+- Original personal workspace restored.
+- Workspace owner authorization preserved.
+- Both test accounts retain one workspace each.
+- No duplicate membership records created.
+- Other workspace excluded from current-workspace RPC.
+- Missing authentication token rejected with HTTP 401.
+- Invalid authentication token rejected with HTTP 401.
+- Tampered authentication token rejected with HTTP 401.
+
+Recovered failures:
+- Initial OTP request returned HTTP 504.
+- Retry succeeded without authentication changes.
+- Corrected PowerShell email recipient extraction.
+- Restarted local FastAPI backend successfully.
+
+Pending:
+- Genuine expired session rejection after token expiration.
+- Recovery of individual saved artifacts.
+- Recovery when registered email access is lost.
+- Retention enforcement for future log and usage stores.
+- Production backup retention verification.
+
+Retention decisions:
+- Existing four retention policies verified.
+- No dedicated Studio log or usage tables currently exist.
+- Usage retention to be coordinated with ST-04.
+- Deletion job retention requires clarification.
+- Retention enforcement remains incomplete.
+
+ST-03 remains in progress.
+No production changes, paid requests or deployments.
+
+
+### ST-03 private retrieval and cache foundation (2026-12-16)
+
+Implemented:
+- app/workspace_scope.py
+- Deterministic workspace-scoped cache keys.
+- Separate retrieval, embedding and explanation namespaces.
+- SHA-256 fingerprint hashing.
+- Workspace identity and owner-role validation.
+- Bounded fingerprint length.
+
+Integration requirements:
+- Derive workspace identity from authenticated server context.
+- Never trust client-supplied workspace identifiers.
+- Scope all private retrieval queries by workspace.
+- Enforce database authorization independently of cache keys.
+- Include document ID, document version, model version and
+  relevant configuration in cache fingerprints.
+- Never share private cached results across workspaces.
+- Reject access to deleting or deleted workspaces.
+- Remove private retrieval artifacts and cached results
+  during workspace deletion.
+- Keep public chatbot retrieval separate.
+- Verify actual two-user isolation during PL02 integration.
+
+Verification:
+- Workspace cache key tests: 22 passed.
+- Complete backend regression: 253 passed.
+- Failed tests: 0.
+- Existing deprecation warnings: 1.
+- Execution time: 2.68 seconds.
+
+Limitations:
+- Cache key separation is not authentication.
+- No actual private retrieval engine or cache store exists.
+- Integration and cache deletion tests remain pending.
+- Fingerprint limits and namespaces are provisional.
+- No external cache infrastructure introduced.
+
+ST-03 remains in progress.
+No production changes, paid requests or deployments.
+
+
+### ST-03 migration and rollback verification (2026-12-16)
+
+Migration inspection:
+- All 31 local migrations match database migration history.
+- No missing or unapplied migrations.
+- 17 migrations contain explicit transaction boundaries.
+- 14 migrations lack explicit transaction boundaries.
+- Existing applied migration files remain unchanged.
+
+Transactional rollback verification:
+- Temporary schema creation successful.
+- Temporary record insertion successful.
+- Explicit rollback successful.
+- All 7 verification checks passed.
+
+Intentional failure verification:
+- Simulated duplicate primary key failure.
+- Expected PostgreSQL error received.
+- Expected process exit code: 3.
+- Failed schema changes automatically rolled back.
+- All 6 verification checks passed.
+
+Database records preserved:
+- Workspaces: 4.
+- Workspace memberships: 4.
+- Saved runs: 0.
+- Deletion jobs: 0.
+- Storage objects: 0.
+
+Limitations:
+- PostgreSQL transactional rollback verified.
+- Supabase migration runner failure recovery not yet verified.
+- Full migration replay and rollback require an isolated stack.
+- Existing database reset deliberately avoided.
+- No applied migration files modified.
+
+ST-03 remains in progress.
+No production changes, paid requests or deployments.
+
+
+### ST-03 complete regression verification (2026-12-16)
+
+Backend:
+- 253 automated tests passed.
+- Zero failures.
+- One existing Starlette deprecation warning.
+- Execution time: 2.68 seconds.
+
+Studio frontend:
+- TypeScript validation passed.
+- 66 unit tests passed.
+- Production build successful.
+- Nine Studio routes verified.
+- Three route integration tests passed.
+- One published-preview test intentionally skipped.
+- JavaScript gzip bundle budget passed.
+
+Academy baseline:
+- Five integration tests passed.
+- Legacy routes and public assets preserved.
+- Production configuration excluded from preview.
+- Existing metrics and chatbot scripts preserved.
+
+Browser end-to-end:
+- 32 desktop tests passed.
+- 32 mobile tests passed.
+- Total: 64 passed in 2.9 minutes.
+- Public labs load without backend API calls.
+- Interactive experiments remain functional.
+- Scenario saving and restoration verified.
+- Accessibility and responsive checks passed.
+- Existing Academy functionality preserved in tested flows.
+- Chatbot verified using local fixtures.
+
+Combined automated regression results:
+- Total passed: 391.
+- Total failed: 0.
+- Total skipped: 1.
+- Existing warnings: 1.
+
+Limitations:
+- Published-preview verification remains pending.
+- Live chatbot provider behavior was not tested.
+- Full isolated migration replay remains pending.
+- Genuine expired-session verification remains pending.
+- Physical worker deletion remains blocked.
+- Retention enforcement remains incomplete.
+- Network isolation remains unresolved.
+
+ST-03 remains in progress.
+No production changes, paid requests or deployments.
+
+
+### ST03 - Strict saved-run validation and session expiry
+Date: 2026-12-16
+Status: Verified locally; ST03 remains in progress.
+
+Implemented:
+- Strict Softmax input and result schemas.
+- Finite numerical values and bounded input scores.
+- Mandatory result fields and probability normalization.
+- Mathematical consistency checks against input scores.
+- Validation of server runner output before persistence.
+- Safe handling of invalid stored records.
+- Updated existing saved-run API test fixtures.
+
+Verification:
+- Genuine Supabase-issued expired token rejected: HTTP 401.
+- Token expired naturally at 11:03:32 IST.
+- Expiration verified at 15:50:21 IST.
+- Existing saved-run API tests: 24 passed.
+- Dedicated schema tests: 42 passed.
+- Real JavaScript runner compatibility: 12 passed.
+- Malformed runner-output tests: 20 passed.
+- Saved-run integrity tests: 4 passed.
+- Total new automated tests: 78.
+- Complete backend regression: 331 passed, 0 failed.
+- Execution time: 6.74 seconds.
+- One existing Starlette deprecation warning.
+
+Limitations:
+- Stored-record integrity tests use mocked transactions.
+- Actual PostgreSQL rollback for corrupted records
+  has not been independently verified.
+- Numerical compatibility tested for 12 input cases,
+  not every possible floating-point combination.
+- Individual saved-artifact recovery remains pending.
+- Full isolated migration replay remains pending.
+- Retention enforcement remains pending.
+- External network isolation remains unresolved.
+- Physical deletion through restricted worker credentials
+  remains unverified.
+
+No production changes, paid API calls or deployments.
+
+Next:
+Continue remaining ST03 verification and mentor review.
+ST04 and PL01 remain pending.
+
+
+### ST03 - Saved-artifact recovery prerequisites
+Date: 2026-12-16
+Status: Security configuration verified; live recovery blocked.
+
+Verification:
+- Supabase URL and publishable key configured.
+- STUDIO_DATABASE_URL not configured in checked terminal.
+- Existing saved-run count: 0.
+- All 8 backend permission checks passed.
+- Backend can select, insert and delete saved runs.
+- Backend cannot update or truncate saved runs.
+- Backend cannot delete workspaces or modify deletion jobs.
+- RLS enabled on all 5 Studio tables.
+- All 4 saved-run security policies present.
+- All 5 Studio tables owned by postgres.
+- Backend owns no Studio tables.
+- Backend login and privileged role attributes disabled.
+- Backend has no parent role memberships.
+
+Limitations:
+- Forced RLS is disabled; restricted non-owner roles
+  remain essential.
+- Live saved-artifact recovery has not been verified.
+- Restricted database connectivity remains unavailable.
+- External network isolation remains unresolved.
+
+Decision:
+- Do not enable backend login or issue credentials
+  until secure connectivity is established.
+- Do not substitute administrator credentials.
+- Preserve existing database permissions and records.
+
+Next:
+Prepare isolated migration replay without resetting
+the existing Supabase environment.
+
+
+### ST03 - Isolated migration replay preparation
+Date: 2026-12-16
+Status: Prepared; execution pending.
+
+Completed:
+- Separate AgenticEdReplay project directory created.
+- All 31 migration copies verified by SHA-256 hashes.
+- Separate database and service ports configured.
+- Available resources: 18.22 GB disk, 8 CPUs,
+  3.69 GB Docker memory.
+- Separate inbound firewall rule configured.
+- All 10 proposed replay ports covered.
+- Preliminary external IPv4 host test unsuccessful
+  as expected.
+- Temporary HTTP test listener stopped.
+- CLI recognized the isolated project.
+- Database-only startup command available.
+- Original database remains preserved.
+
+Outstanding blockers:
+1. Docker and IPv6 network isolation unverified.
+2. Fresh migration replay and migration failure
+   recovery remain unverified.
+3. Live saved-artifact recovery requires secure
+   restricted database connectivity.
+4. Physical storage worker deletion requires
+   trusted credential issuance and live verification.
+5. Retention enforcement requires integration
+   with future usage and logging stores.
+6. Lost-email account recovery policy requires
+   clarification.
+
+Decision:
+- No additional Supabase instance started.
+- No restricted role login enabled.
+- No administrator credentials used by the application.
+- No production changes or paid API calls.
+- Seek mentor guidance before closing ST03
+  or proceeding to ST04.
+
+### ST03 - Mentor review and conditional ST04 approval
+Date: 2026-12-17
+
+Mentor response:
+"Proceed to st04 if they don't block"
+
+Decision:
+- Proceed with independent ST04 implementation.
+- Keep unresolved ST03 verification items open.
+- Do not bypass database or storage security.
+- Use mock AI providers for local testing.
+- Live database-dependent functionality remains
+  subject to secure connectivity.
+- No paid API calls or production deployments.
+
+ST03: Verification pending.
+ST04: Planning initiated.
+PL01: Pending prerequisites.
+
+### ST04 - Provider and budget approach approved
+Date: 2026-12-17
+Status: Implementation authorized.
+
+Mentor response:
+"Yes proceed"
+"Once mock is done raise a PR so I can view the changes"
+
+Approved approach:
+- Shared AI provider gateway.
+- OpenAI-compatible managed provider interface.
+- NVIDIA and OpenAI-compatible BYOK interfaces.
+- Mock providers for local implementation and testing.
+- Temporary server-side credential sessions.
+- Atomic budget reservations and reconciliation.
+- Rate limits, concurrency limits and kill switch.
+- Separate managed and BYOK usage tracking.
+- Configurable synthetic budget limits for testing.
+- Production budget amounts remain unconfigured.
+- PostgreSQL durable budget store design.
+- Live database connectivity verification remains pending.
+
+Implementation batches:
+1. Provider contracts and mock adapters.
+2. Budget engine and concurrency controls.
+3. Temporary credential session management.
+4. Gateway execution, streaming and failure handling.
+5. API integration and usage reporting.
+6. Regression tests, documentation and pull request.
+
+Restrictions:
+- No live paid requests.
+- No production credentials or deployments.
+- No silent BYOK-to-managed fallback.
+- No bypass of unresolved ST03 security controls.
+- Mock verification does not prove live provider behavior.
+
+Deliverable:
+Raise a pull request for mentor review once the mock
+implementation and associated tests are complete.
+
+## ST-04 - Mock AI gateway implementation evidence
+
+Date: 2026-12-17
+
+Status: Mock implementation tested; mentor PR review pending.
+Full ST-04 completion and production readiness remain pending.
+
+### Completed mock implementation
+
+- Provider contracts and model capability registry.
+- Managed and BYOK mock execution.
+- Temporary scoped credential sessions.
+- Atomic in-memory budget reservation and reconciliation.
+- Independent funding-mode monetary accounting.
+- Rate, concurrency, capacity and execution limits.
+- Deterministic chat and buffered streaming.
+- Fixed-schema structured output and hash-vector embeddings.
+- Authenticated API identity and request protection.
+- Eight mock AI API endpoints.
+- Workspace-scoped cost and token usage reporting.
+- Sanitized known validation and execution errors.
+- Default-disabled mock execution.
+
+### Verification evidence
+
+- Full backend regression: 752 passed, 1 warning.
+- Existing ST-03 backend tests: 331.
+- Added ST-04 tests: 421.
+- API integration tests: 39 passed.
+- Dedicated token accounting tests: 15 passed.
+- Python application files scanned and compiled: 31.
+- Selected credential/provider pattern findings: 0.
+- Dependency consistency: passed.
+- Tracked-diff whitespace verification: passed.
+
+### Decisions and limitations
+
+The implementation uses synthetic pricing and provisional
+local limits. No live paid provider execution is enabled.
+
+Credential sessions and accounting are process-local.
+Restart and multi-instance behavior are not production-ready.
+
+Streaming is buffered, embeddings are hash-based,
+and structured analysis is fixed mock content.
+
+Live authentication, actual network disconnect handling,
+durable accounting, remaining quota reporting and retention
+integration require further work.
+
+Existing ST-03 verification blockers remain open.
+
+Detailed operating instructions and limitations:
+docs/studio/ST04_MOCK_GATEWAY.md
+
+### Next action
+
+Complete final repository review and submit the mock
+implementation PR requested by the mentor.
