@@ -1,0 +1,13 @@
+/*!
+ * <agenticed-rag-preprocessing-3d>  AgenticEd, RAG course, Lesson 3
+ * Document loading and preprocessing as an interactive 3D model: a PDF, a web page and a Markdown file
+ * are loaded, inspected, cleaned and given metadata. Turn it, zoom in, select a part to see what it
+ * receives and produces, or show one format's path. Dots move along every connection.
+ *
+ * Embed:
+ *   <script src="rag-lesson3-3d-model.js" defer></script>
+ *   <agenticed-rag-preprocessing-3d></agenticed-rag-preprocessing-3d>
+ *
+ * One self-contained file: a web component (Shadow DOM) with three.js r160 bundled in (MIT licence,
+ * https://github.com/mrdoob/three.js). Readable source: src/ in this folder. Rebuild with: node build.mjs (see README.md).
+ */

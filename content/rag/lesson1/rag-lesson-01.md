@@ -198,23 +198,19 @@ Later lessons examine techniques for reducing each of these errors.
 - **Similarity search:** the identification of stored embeddings that are closest to a query embedding.
 - **Vector database:** a database designed to store embeddings and to search them by similarity.
 
-## Review questions
+## Quick check
 
-1. Give two reasons why an LLM used on its own may answer incorrectly when asked about a company's internal document.
-2. Name the three stages of RAG and state what happens in each.
-3. Which workflow runs before any questions are asked, and what does it store?
-4. Why must the same embedding model be used during indexing and during querying?
-5. A recipe guide is updated with a new baking time. What must be done so that the RAG system gives the new time, and does the LLM need to be retrained?
-6. A RAG system retrieves the correct chunk, but its answer contains a detail that does not appear in the document. Which limitation does this illustrate?
+**1. Why can't an LLM on its own reliably answer questions about a company's recipe guide?**
+It has never seen the guide unless the guide's text is in its prompt, and its knowledge stopped when its training ended.
 
-### Answers
+**2. What are the three stages of RAG?**
+Retrieval finds the relevant chunks, augmentation adds them to the prompt with the question, and generation has the LLM answer from that prompt.
 
-1. The model has no access to the document unless its contents are included in the input, and its built-in knowledge is fixed at the end of training.
-2. Retrieval: relevant chunks are found in the knowledge source. Augmentation: the chunks are combined with the question and instructions to form an augmented prompt. Generation: the LLM produces an answer from the augmented prompt.
-3. The indexing workflow. It stores each chunk's embedding, its original text and its metadata in the vector database.
-4. Embeddings from different models are not comparable. Using the same model places the question and the chunks in the same embedding space, so their similarity can be measured.
-5. The changed content must be re-indexed: its chunks are re-processed and their embeddings replaced in the vector database. The LLM does not need to be retrained.
-6. A generation error: the model added information that the retrieved context does not support.
+**3. Why must the same embedding model be used for the chunks and for the question?**
+Embeddings from different models can't be compared, so the question's vector must come from the same model as the stored chunk vectors.
+
+**4. The recipe guide changes its baking time. Does the LLM need to be retrained?**
+No. Only the changed content is re-indexed: its chunks are embedded again and replaced in the vector database.
 
 ## Companion notebook
 
