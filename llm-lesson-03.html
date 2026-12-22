@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Lesson 3: The Prefill and Decode Phases · AgenticEd</title>
+  <meta name="description" content="LLM Inference Course, Lesson 3: the prefill and decode phases, the shape of the KV cache, TTFT and TPOT, and GPT-2 decoding timed on a CPU with and without the cache."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="site.css?v=20261204"/>
+  <link rel="stylesheet" href="lesson.css?v=20261025"/>
+  <link rel="icon" type="image/png" href="images/favicon.png"/>
+  <script src="metrics-config.js"></script><script src="analytics.js"></script>
+  <style>
+    .step{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin:14px 0;}
+    .step h3{margin-top:0;}
+    .step h3 span{color:var(--violet);margin-right:6px;}
+    .note{margin:18px 0;padding:14px 18px;border-radius:12px;background:#FFF8EC;border:1px solid #F5DDB0;font-size:15px;color:#5C4510;}
+    .eq{margin:18px 0;padding:14px 18px;border-radius:12px;background:#fff;border:1px solid var(--line);text-align:center;font-size:17px;overflow-x:auto;}
+    .tbl-wrap{overflow-x:auto;margin:18px 0;}
+    .tbl{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:15px;}
+    .tbl th,.tbl td{padding:11px 16px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;}
+    .tbl th{font-family:'Outfit',sans-serif;background:#F5F0FF;}
+    pre.code{white-space:pre-wrap;}
+    /* Let the lesson column shrink to the screen so wide tables scroll inside .tbl-wrap. */
+    main.content{min-width:0;}
+    /* Source descriptions are long on this page: let them wrap on narrow screens. */
+    .content .reading small{white-space:normal;text-align:right;}
+    agenticed-inf-prefill-decode{display:block;margin:24px 0;}
+    .content p code,.content li code,.tbl code{overflow-wrap:anywhere;}
+    .term{min-width:0;overflow-wrap:anywhere;}
+    /* Inline code inside the dark notebook card: the default light code background is unreadable there. */
+    .content .nb p code{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#E9E3FF;}
+  </style>
+  <link rel="stylesheet" href="chatbot/widget/chatbot.css" />
+  <meta name="agenticed-chat-api" content="https://agenticed-api-944092189238.us-central1.run.app" />
+</head>
+<body>
+<nav class="nav" aria-label="Main">
+  <div class="nav__inner">
+    <a href="index.html" class="nav__logo"><img class="brand-mark" src="images/agenticed-mark.png" alt="" aria-hidden="true"/>Agentic<em>Ed</em></a>
+    <button class="nav__toggle" aria-label="Open menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <ul class="nav__links">
+      <li><a href="learn.html" aria-current="page">Courses</a></li>
+      <li><a href="studio/" class="nav__studio">AI Studio</a></li>
+      <li><a href="certifications/index.html">Certifications</a></li>
+      <li><a href="sessions.html">Live Sessions</a></li>
+      <li><a href="blog/index.html">Blog</a></li>
+      <li><a href="international-advisory-board/index.html">International Advisory Committee</a></li>
+      <li><a href="research.html">Research</a></li>
+      <li><a href="dashboard.html">Dashboard</a></li>
+      <li><a href="llm-course.html" class="nav__cta">Course outline</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="lhero">
+  <div class="wash wash--fade" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="crumbs"><a href="index.html">Home</a><span>/</span><a href="learn.html">Learning Paths</a><span>/</span><a href="llm-course.html">LLM Inference Course</a><span>/</span><span>Lesson 3</span></div>
+    <span class="eye">Module 3 of 11 · LLM Inference Course</span>
+    <h1>The Prefill and <span class="grad-text">Decode Phases</span></h1>
+    <p class="lead">A request runs the forward pass once for the prompt and then once for each further token. This lesson explains the two phases, the KV cache that connects them, and the time each one took for GPT-2 on a CPU.</p>
+    <div class="chips">
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>About 18 min</span>
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M5 20v-5M12 20V10M19 20V4"/></svg>Measured on a Colab CPU</span>
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Interactive race</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap lesson">
+  <aside class="toc"><div class="toc__lbl">On this page</div><nav id="toc-links"></nav></aside>
+  <main class="content">
+
+    <section id="objectives" data-toc="Learning objectives">
+      <div class="objectives">
+        <h3>Learning objectives</h3>
+        <p style="margin:0 0 12px;">After this lesson, you will be able to:</p>
+        <ul>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Describe the prefill phase and the decode phase, and state what each one produces.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Explain why prompt tokens can be processed in parallel and generated tokens cannot.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Interpret the shape of a KV cache tensor, <code>(batch, num_heads, seq_len, head_dim)</code>.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Define time to first token (TTFT) and time per output token (TPOT), and relate each to a phase.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Count the token positions processed with and without a KV cache, and compare the count with a measured speedup.</span></li>
+        </ul>
+      </div>
+      <p style="margin-top:18px;">Lesson 2 showed that inference runs only the forward pass. A single request, however, runs that forward pass many times: once for the prompt, and then once for each further token of the response. These two uses of the same computation behave so differently that they have separate names, <strong>prefill</strong> and <strong>decode</strong>.</p>
+      <p>This lesson explains both phases and the data structure that connects them, the KV cache. It then reports how long each phase took for GPT-2 on a CPU, with the cache and without it. The <a href="#notebook">companion notebook</a> repeats the measurements.</p>
+    </section>
+
+    <section id="model" data-toc="The model used">
+      <h2>The model used in this lesson</h2>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Property</th><th>Value</th></tr></thead>
+          <tbody>
+            <tr><td>Model</td><td><code>openai-community/gpt2</code></td></tr>
+            <tr><td>Transformer layers</td><td>12</td></tr>
+            <tr><td>Attention heads per layer</td><td>12</td></tr>
+            <tr><td>Values per head (<code>head_dim</code>)</td><td>64</td></tr>
+            <tr><td>Prompt</td><td><code>"Write a birthday wish for my friend"</code>, 7 tokens</td></tr>
+            <tr><td>Hardware</td><td>Google Colab CPU</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="phases" data-toc="Two phases of one request">
+      <p class="sec-n">Concept 1</p>
+      <h2>Two phases of one request</h2>
+      <p>A request to a language model has a fixed structure. The model first processes the prompt, which is known in full before the computation starts. It then generates the response, which does not exist yet and must be produced one token at a time.</p>
+      <ul>
+        <li>The <strong>prefill phase</strong> is a single forward pass over all the prompt tokens. It produces the logits from which the first output token is chosen.</li>
+        <li>The <strong>decode phase</strong> is a series of forward passes. Each one takes the most recently chosen token and produces the logits for the next.</li>
+      </ul>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th></th><th>Prefill phase</th><th>Decode phase</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Input to each pass</strong></td><td>All prompt tokens</td><td>The newest token, when a KV cache is used</td></tr>
+            <tr><td><strong>Number of passes</strong></td><td>One</td><td>One for each output token after the first</td></tr>
+            <tr><td><strong>Order of work</strong></td><td>Positions processed in parallel</td><td>Passes run strictly in sequence</td></tr>
+            <tr><td><strong>Grows with</strong></td><td>Prompt length</td><td>Output length</td></tr>
+            <tr><td><strong>The user experiences it as</strong></td><td>The wait before the response starts</td><td>The speed at which the response appears</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="prefill" data-toc="The prefill phase">
+      <p class="sec-n">Concept 2</p>
+      <h2>The prefill phase</h2>
+      <p>GPT-2 is a <strong>Transformer</strong>: a stack of identical layers, each containing an attention operation. <strong>Attention</strong> lets every position of the sequence gather information from other positions. In GPT-2, each position may use only itself and the positions before it. This restriction is called the <strong>causal mask</strong>.</p>
+      <p>All the prompt tokens are available at the start, so the model does not need to process them one after another. Within each layer, it computes every position at the same time as part of the same matrix operations. Hardware that performs many calculations in parallel, such as a GPU, handles this kind of work efficiently.</p>
+      <p>The prefill phase ends with logits for every prompt position. Only the logits at the last position are needed, because they score the token that follows the prompt. The phase also leaves behind a second result, the KV cache, which the decode phase depends on.</p>
+    </section>
+
+    <section id="decode" data-toc="The decode phase">
+      <p class="sec-n">Concept 3</p>
+      <h2>The decode phase</h2>
+      <p>The decode phase is sequential by necessity. The second output token depends on the first, so its forward pass cannot start until the first token has been chosen. A response of <em>N</em> tokens therefore requires one prefill pass and <em>N</em> − 1 decode passes.</p>
+      <p>Each decode pass adds only one new token to the sequence. The prediction still depends on every earlier token, because attention gathers information from all of them. A direct implementation would pass the complete sequence through the model again at every step, as the hand-written loop in Lesson 1 did. Most of that work would repeat calculations that had already been made.</p>
+    </section>
+
+    <section id="kv-cache" data-toc="The KV cache">
+      <p class="sec-n">Concept 4</p>
+      <h2>The KV cache</h2>
+      <p>Inside an attention operation, each position is represented by three vectors. The <strong>Query</strong> vector states what a position is looking for. The <strong>Key</strong> vector states what a position offers for comparison with a Query. The <strong>Value</strong> vector holds the information that is passed on when the two match.</p>
+      <p>The new token compares its Query with the Keys of all earlier positions and combines their Values.</p>
+      <p>The Keys and Values of earlier positions never change. The weights are frozen, and the causal mask prevents earlier positions from using later tokens. The model can therefore store these vectors once and reuse them in every later pass. This store is the <strong>KV cache</strong>.</p>
+      <p>Each layer keeps one Key tensor and one Value tensor. Both have four dimensions, <code>(batch, num_heads, seq_len, head_dim)</code>:</p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Dimension</th><th>Meaning</th><th>Layer 0 after prefill</th></tr></thead>
+          <tbody>
+            <tr><td><code>batch</code></td><td>Sequences processed together</td><td>1</td></tr>
+            <tr><td><code>num_heads</code></td><td>Attention heads, which compare positions independently</td><td>12</td></tr>
+            <tr><td><code>seq_len</code></td><td>Positions stored so far</td><td>7</td></tr>
+            <tr><td><code>head_dim</code></td><td>Values in each head's vector</td><td>64</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Only <code>seq_len</code> changes during decoding. It starts at the prompt length and grows by one with every decode pass. The cache therefore exchanges memory for computation: the longer the sequence, the more memory it holds. Module 7 examines how inference engines manage that memory.</p>
+    </section>
+
+    <section id="metrics" data-toc="TTFT and TPOT">
+      <p class="sec-n">Concept 5</p>
+      <h2>Measuring the phases: TTFT and TPOT</h2>
+      <p>Each phase has its own latency metric.</p>
+      <ul>
+        <li><strong>Time to first token (TTFT)</strong> is the time from submitting a request to receiving the first output token. The prefill phase dominates it. In a deployed service, TTFT also includes time spent waiting in a queue and travelling over the network.</li>
+        <li><strong>Time per output token (TPOT)</strong> is the average time between consecutive tokens after the first. It measures the decode phase. Some tools call it inter-token latency.</li>
+      </ul>
+      <p>Together they give the approximate time to receive a complete response of <em>N</em> tokens:</p>
+      <div class="eq">latency ≈ TTFT + TPOT × (<em>N</em> − 1)</div>
+      <p>The two metrics respond to different changes. A longer prompt increases TTFT. A longer response adds more decode passes, each of which takes about one TPOT. An application that processes long documents and returns short answers is limited mainly by TTFT, whereas one that writes long answers is limited mainly by TPOT.</p>
+    </section>
+
+    <section id="work" data-toc="Counting the work">
+      <p class="sec-n">Concept 6</p>
+      <h2>Counting the work with and without a cache</h2>
+      <p>The benefit of the cache can be estimated before anything is measured. One way is to count the token positions that pass through the model during a request. Let <em>P</em> be the prompt length and <em>N</em> the number of output tokens.</p>
+      <ul>
+        <li><strong>With the cache</strong>, prefill processes <em>P</em> positions, and each of the <em>N</em> − 1 decode passes processes one. The total is <em>P</em> + (<em>N</em> − 1).</li>
+        <li><strong>Without the cache</strong>, each pass processes the whole sequence so far. The pass lengths are <em>P</em>, <em>P</em> + 1, and so on up to <em>P</em> + <em>N</em> − 1. The total is <em>N</em> × <em>P</em> + <em>N</em>(<em>N</em> − 1)/2.</li>
+      </ul>
+      <p>The second total contains the square of <em>N</em>, so the repeated work grows quadratically with the output length. For the Lesson 1 example, with <em>P</em> = 7 and <em>N</em> = 15, the totals are 21 positions with the cache and 210 without it.</p>
+      <p>The race below counts token positions with these two formulas. Its pace replays the CPU timings reported in the worked example, which are measured separately from the counts.</p>
+      <agenticed-inf-prefill-decode></agenticed-inf-prefill-decode>
+    </section>
+
+    <section id="worked" data-toc="Worked example">
+      <p class="sec-n">Worked example</p>
+      <h2>Timing GPT-2 on a CPU</h2>
+      <p>The following values come from a single run of <code>openai-community/gpt2</code> on a CPU in Google Colab. They demonstrate the difference between the phases. They are not production benchmarks and do not describe GPU performance.</p>
+
+      <div class="step">
+        <h3><span>Step 1</span>Run the prefill phase</h3>
+        <p>The seven prompt tokens pass through the model in one forward pass with <code>use_cache=True</code>. The pass took <strong>473.9 ms</strong>. In this local measurement, there is no queue and no network, so the prefill time serves as the TTFT.</p>
+      </div>
+
+      <div class="step">
+        <h3><span>Step 2</span>Inspect the KV cache</h3>
+        <p>The model returns the cache in an output named <code>past_key_values</code>. It has 12 layers. The Key tensor of layer 0 has shape <strong><code>(1, 12, 7, 64)</code></strong>: one sequence, 12 heads, 7 stored positions and 64 values per head. The Value tensor has the same shape.</p>
+        <p>The class that holds the cache depends on the version of the <code>transformers</code> library. Newer versions return a <code>DynamicCache</code> object and can print a deprecation warning when code uses the older tuple format of <code>past_key_values</code>. The notebook reads the tensor through <code>kv.layers[0].keys.shape</code> and falls back to the older interfaces when that attribute is absent.</p>
+      </div>
+
+      <div class="step">
+        <h3><span>Step 3</span>Decode with the cache</h3>
+        <p>Each decode pass receives one token and the cache. Decoding 15 tokens took <strong>1649.2 ms</strong>, an average of <strong>109.9 ms per token</strong>. This average is the TPOT of the run.</p>
+      </div>
+
+      <div class="step">
+        <h3><span>Step 4</span>Decode without the cache</h3>
+        <p>The same 15 tokens were then decoded with <code>use_cache=False</code>. Each pass received the complete sequence and recomputed the Keys and Values of every position. Decoding took <strong>5158.7 ms</strong>, an average of <strong>343.9 ms per token</strong>.</p>
+      </div>
+
+      <div class="step">
+        <h3><span>Step 5</span>Compare the results</h3>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead><tr><th>Measurement (single CPU run)</th><th>With KV cache</th><th>Without KV cache</th></tr></thead>
+            <tbody>
+              <tr><td>Prefill, 7 tokens (TTFT)</td><td>473.9 ms</td><td>Not measured separately</td></tr>
+              <tr><td>Decode, 15 tokens</td><td>1649.2 ms</td><td>5158.7 ms</td></tr>
+              <tr><td>Average per token (TPOT)</td><td>109.9 ms</td><td>343.9 ms</td></tr>
+              <tr><td>Decode speedup</td><td>3.1×</td><td>1× (reference)</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Decoding with the cache was about <strong>3.1 times faster</strong> (5158.7 / 1649.2 ≈ 3.13). The generated text does not depend on the cache. The cache changes how the result is computed, not what the result is.</p>
+      </div>
+    </section>
+
+    <section id="notebook" data-toc="Companion notebook">
+      <p class="sec-n">Lab · For developers</p>
+      <h2>Reproduce the worked example in Python</h2>
+      <div class="nb">
+        <div class="nb__main">
+          <span class="nb__tag">Jupyter notebook · 30–40 min</span>
+          <h3>Prefill, decode and the KV cache with GPT-2</h3>
+          <p>Time both phases on <code>openai-community/gpt2</code>: run the prefill pass, inspect the shape of the KV cache, decode 15 tokens with the cache and without it, and compare the results.</p>
+          <ol><li>Prefill latency (TTFT)</li><li>KV cache shape in any transformers version</li><li>Cached and uncached decoding (TPOT)</li><li>Changing the prompt length</li></ol>
+        </div>
+        <div class="nb__side">
+          <a class="btn btn--light" href="https://colab.research.google.com/github/AgenticEdOrg/AgenticEd/blob/main/labs/llm_inference_03_prefill_vs_decode.ipynb" target="_blank" rel="noopener">Open in Colab <span class="arrow">→</span></a>
+          <a class="btn btn--outline-light" href="https://github.com/AgenticEdOrg/AgenticEd/blob/main/labs/llm_inference_03_prefill_vs_decode.ipynb" target="_blank" rel="noopener">View on GitHub</a>
+          <p class="nb__fine">Python on CPU, in Colab or locally. No API key needed; the first run downloads about 550 MB of model weights.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="interpreting" data-toc="Interpreting the results">
+      <h2>Interpreting the measurements</h2>
+      <p>The measured speedup of 3.1× is smaller than the ratio suggested by counting token positions. The two numbers describe different quantities. Each forward pass has costs that do not depend on the number of tokens, such as starting the operations of all 12 layers and computing the logits. For short sequences these fixed costs are a large share of the total, and the cache does not remove them.</p>
+      <p>The gap between the two decoding methods widens as the sequence grows. Without the cache, every additional token makes all later passes longer. With the cache, each pass continues to process a single token, although its attention step reads a longer cache.</p>
+      <p>The prefill time also needs careful reading. A first forward pass can include one-time setup work, such as allocating memory, and this run did not measure that separately. Reliable benchmarks discard warm-up runs and report the distribution of many repetitions, a method covered in Module 10.</p>
+    </section>
+
+    <section id="lengths" data-toc="Changing one input">
+      <p class="sec-n">Comparison</p>
+      <h2>Changing one input: prompt length or output length</h2>
+      <p>The notebook allows one length to change while the other stays fixed.</p>
+      <ul>
+        <li><strong>A longer prompt</strong> adds positions to the prefill pass, so TTFT rises. With the cache, the number of decode passes and the positions processed in each remain the same.</li>
+        <li><strong>A longer output</strong> adds decode passes. With the cache, each one adds a single position to the total. Without it, each additional pass is longer than the one before.</li>
+      </ul>
+      <p>This difference explains why the two phases are optimized separately. Prefill performs a large amount of parallel work in one pass, whereas decode performs a small amount of work in each of many passes. Inference engines use this distinction when they schedule requests, and some systems run the two phases on different GPUs.</p>
+    </section>
+
+    <section id="recap" data-toc="Recap">
+      <h2>Recap</h2>
+      <div class="key"><div class="key__lbl">Remember</div>
+        <ul style="margin:0;">
+          <li>The <strong>prefill phase</strong> processes all prompt tokens in one parallel forward pass and produces the first output token. The <strong>decode phase</strong> produces the remaining tokens one pass at a time.</li>
+          <li>The <strong>KV cache</strong> stores the Key and Value vectors of earlier positions so that each decode pass processes only the newest token. Its tensors have shape <code>(batch, num_heads, seq_len, head_dim)</code>; after prefill, layer 0 of GPT-2 holds <code>(1, 12, 7, 64)</code>.</li>
+          <li><strong>TTFT</strong> measures the wait for the first token and is dominated by prefill. <strong>TPOT</strong> measures the average time for each later token and describes decode.</li>
+          <li>Without a cache, the number of processed positions grows quadratically with the output length. With a cache, it grows by one per token.</li>
+          <li>In a single CPU run in Google Colab, the cache reduced decoding of 15 tokens from 5158.7 ms to 1649.2 ms, a speedup of about 3.1×.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="terms" data-toc="Key terms">
+      <h2>Key terms</h2>
+      <div class="terms">
+        <div class="term"><b>Prefill phase</b><span>The single forward pass that processes all prompt tokens in parallel.</span></div>
+        <div class="term"><b>Decode phase</b><span>The sequence of forward passes that generates output tokens one at a time.</span></div>
+        <div class="term"><b>Transformer</b><span>A neural network built from a stack of layers that contain attention operations.</span></div>
+        <div class="term"><b>Attention</b><span>The operation that lets each position gather information from other positions.</span></div>
+        <div class="term"><b>Causal mask</b><span>The rule that a position may use only itself and earlier positions.</span></div>
+        <div class="term"><b>Attention head</b><span>One of several attention computations that run side by side in a layer; GPT-2 has 12 per layer.</span></div>
+        <div class="term"><b>Query, Key and Value</b><span>The three vectors that represent each position inside an attention operation.</span></div>
+        <div class="term"><b>KV cache</b><span>The stored Key and Value tensors of earlier positions, reused in every decode pass.</span></div>
+        <div class="term"><b>past_key_values</b><span>The name of the KV cache in the Hugging Face transformers library.</span></div>
+        <div class="term"><b>DynamicCache</b><span>The transformers class that holds a KV cache and extends it as the sequence grows.</span></div>
+        <div class="term"><b>seq_len</b><span>The number of positions stored in the cache.</span></div>
+        <div class="term"><b>head_dim</b><span>The number of values in each head's Key or Value vector; 64 for GPT-2.</span></div>
+        <div class="term"><b>Time to first token (TTFT)</b><span>The time from submitting a request to receiving the first output token.</span></div>
+        <div class="term"><b>Time per output token (TPOT)</b><span>The average time between consecutive output tokens after the first.</span></div>
+      </div>
+    </section>
+
+    <section id="sources" data-toc="Sources">
+      <h2>Sources</h2>
+      <ul class="reading">
+        <li><a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener">Attention Is All You Need <small>Vaswani et al., 2017 · the Transformer; Queries, Keys and Values</small></a></li>
+        <li><a href="https://huggingface.co/docs/transformers/cache_explanation" target="_blank" rel="noopener">How caching works <small>Hugging Face Transformers documentation · cache shape and DynamicCache</small></a></li>
+        <li><a href="https://huggingface.co/docs/transformers/kv_cache" target="_blank" rel="noopener">Cache strategies <small>Hugging Face Transformers documentation · using a KV cache in generation</small></a></li>
+        <li><a href="https://docs.nvidia.com/nim/benchmarking/llm/latest/metrics.html" target="_blank" rel="noopener">Metrics <small>NVIDIA NIM benchmarking documentation · TTFT and inter-token latency (TPOT)</small></a></li>
+        <li><a href="https://arxiv.org/abs/2401.09670" target="_blank" rel="noopener">DistServe: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving <small>Zhong et al., 2024 · separate prefill and decode</small></a></li>
+      </ul>
+      <div class="next-week" style="margin-top:28px;">
+        <div><small>Up next · Module 4 (coming soon)</small><h3>Autoregressive Decoding and Sampling</h3><p>How do decoding strategies choose each token?</p></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;"><a class="btn btn--light" href="llm-course.html">Course outline <span class="arrow">→</span></a><a class="btn btn--outline-light" href="llm-lesson-02.html">Review Lesson 2</a></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer class="footer"><div class="wrap">
+    <div class="footer__grid">
+      <div><a class="footer__logo" href="index.html">Agentic<em>Ed</em></a><p class="footer__about">Free, practical AI-agent education for students, educators, and everyone else.</p></div>
+      <div><h4>Learn</h4><ul><li><a href="learn.html">Learning Paths</a></li><li><a href="week1.html">Start Week 1</a></li><li><a href="certifications/index.html">Certifications</a></li><li><a href="glossary.html">Glossary</a></li></ul></div>
+      <div><h4>Community</h4><ul><li><a href="sessions.html">Live Sessions</a></li><li><a href="blog/index.html">Blog</a></li><li><a href="international-advisory-board/index.html">Advisory Board</a></li><li><a href="feedback.html">Feedback</a></li></ul></div>
+      <div><h4>About</h4><ul><li><a href="approach.html">Our Approach</a></li><li><a href="faq.html">FAQ</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="mailto:hello@agenticed.org">Contact</a></li></ul></div>
+    </div>
+    <div class="footer__copy"><span>© 2026 AgenticEd · CC BY 4.0</span><span><a href="glossary.html">Glossary</a> · <a href="portfolio.html">Portfolio</a> · <a href="mailto:hello@agenticed.org">Contact</a></span></div></div></footer>
+
+<script src="animations/LLM%20Inference/Lecture%203/inf-prefill-decode.js?v=20261222b" defer></script>
+<script src="site.js?v=20261025"></script>
+<script src="lesson.js?v=20261110"></script>
+<script src="chatbot/widget/chatbot.js" defer></script>
+</body>
+</html>
