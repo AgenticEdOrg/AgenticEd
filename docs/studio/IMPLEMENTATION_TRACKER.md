@@ -1709,3 +1709,113 @@ No production deployment, production data modification,
 or paid AI execution occurred.
 
 **Next:** Prepare reviewed changes for commit and mentor review.
+
+### ST-03 populated recovery and account deletion guard
+
+Status: In progress; additional local verification completed.
+
+#### Experiment persistence and recovery
+
+- Actual application experiment execution verified.
+- Saved-run persistence verified through the application.
+- Populated database restart and application recovery verified.
+- Three saved runs across two isolated workspaces preserved.
+- Recovered softmax results independently recomputed.
+- Cross-workspace reads and deletions rejected.
+
+#### Passwordless authentication recovery
+
+- Actual email magic-link delivery through isolated Mailpit.
+- Actual Supabase Auth verification for two synthetic accounts.
+- Existing user and workspace identities recovered.
+- Actual Auth, Kong and PostgREST integration verified.
+- FastAPI authenticated workspace and saved-run endpoints
+  verified using TestClient without dependency overrides.
+- Missing and invalid authentication rejected.
+- Cross-user saved-run reads and deletions returned 404.
+
+#### Temporary infrastructure cleanup
+
+- Temporary gateway, PostgREST and Mailpit removed.
+- Temporary PostgREST database role removed.
+- Four synthetic refresh tokens and four sessions removed.
+- Original replay Auth configuration restored.
+- Auth and Storage readiness returned HTTP 200.
+- Four restricted roles verified without login passwords,
+  superuser privileges or RLS bypass.
+- Existing private physical document preserved.
+
+#### Account deletion security finding
+
+A rollback-only database test reproduced a hard account
+deletion bypass through the workspace owner foreign key.
+
+Direct account deletion removed the workspace and saved runs
+while leaving private storage metadata without a cleanup job.
+
+The transaction was rolled back and original records preserved.
+
+#### Implemented protection
+
+Migration:
+20261222193444_studio_account_deletion_guard.sql
+
+- Replaces workspace owner ON DELETE CASCADE with
+  ON DELETE RESTRICT.
+- Prevents hard account deletion while a workspace exists.
+- Requires workspace removal before hard account deletion.
+- Does not introduce new privileges or destructive data changes.
+
+#### Live database verification
+
+- Active workspace account deletion blocked.
+- Deleting workspace account deletion blocked.
+- Account deletion after completed workspace cleanup allowed.
+- Completed cleanup history preserved.
+- Fresh account with the same email received a distinct
+  workspace and correct owner membership.
+- No previously deleted experiments or storage metadata restored.
+- All lifecycle test transactions rolled back.
+- Original physical document verified.
+
+Final replay fixture counts:
+
+- Auth accounts: 4.
+- Active workspaces: 2.
+- Saved runs: 3.
+- Private storage objects: 1.
+- Completed deletion jobs: 2.
+
+#### Regression coverage
+
+- Added tests/test_account_deletion_guard.py.
+- Fifteen migration contract tests passed.
+- Combined related backend suite: 228 passed.
+- Migration contract tests are static SQL checks, not
+  substitutes for live database integration tests.
+
+Full backend regression:
+908 passed, 1 warning in 12.91s
+
+#### Remaining requirements and limitations
+
+- Account deletion and reprovisioning tests used direct SQL
+  transactions, not the actual Auth account deletion API.
+- Soft deletion and complete account deletion orchestration
+  remain unresolved.
+- Same-account workspace recreation policy remains unresolved.
+- Lost-email recovery policy remains unresolved.
+- Forced termination and stale socket recovery remain pending.
+- Worker crash recovery and retry integration remain pending.
+- Hard execution deadlines and concurrency boundaries
+  require further verification.
+- Original local-stack IPv6 isolation remains unverified.
+- Backup retention and full CLI migration lifecycle pending.
+- Production credential provisioning and rotation pending.
+- ST-04 live provider and durable usage requirements remain open.
+- No production deployment or paid provider execution performed.
+- PL-01 ingestion implementation remains prerequisite-gated.
+
+The backend regression runner guards Python socket connect
+and connect_ex calls against non-loopback IP destinations.
+This is not a complete network sandbox.
