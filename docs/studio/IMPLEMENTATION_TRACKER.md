@@ -1819,3 +1819,136 @@ Full backend regression:
 The backend regression runner guards Python socket connect
 and connect_ex calls against non-loopback IP destinations.
 This is not a complete network sandbox.
+
+### ST-03 worker crash recovery and socket hardening - 2026-12-23
+
+Status: Implementation and local verification completed for this
+recovery milestone. PR review pending. ST-03 overall remains open.
+
+#### Database lease and retry verification
+
+- Verified lease renewal and stale lease rejection.
+- Verified retry delays of 30, 60, 120 and 240 seconds.
+- Verified maximum attempt enforcement at five attempts.
+- Verified expired processing jobs can be reclaimed.
+- Verified exhausted jobs cannot be reclaimed.
+- Verified stage preservation across storage cleanup,
+  database cleanup and verification retries.
+- Verified original completed jobs remained unchanged.
+
+#### Actual worker process interruption
+
+- Executed the restricted database claim adapter in a non-root
+  Linux container.
+- Claimed a disposable verification-stage job.
+- Terminated the claiming process using SIGKILL.
+- Confirmed durable processing state and original lease remained.
+- Simulated lease expiration using an administrative timestamp update.
+- Reclaimed the job using a fresh restricted worker process.
+- Confirmed attempt increment and replacement lease token.
+- Confirmed the old lease token could not renew the job.
+- Completed verification using the replacement lease.
+- Removed the disposable job and revoked temporary credentials.
+
+#### Concurrent database claiming
+
+- Used independent restricted PostgreSQL connections.
+- Held the first claim transaction open while a competing
+  connection attempted to claim the same job.
+- Verified the competing claim returned no job.
+- Verified the committed active lease prevented duplicate claiming.
+- Verified the winning claimant completed the job.
+- Verified completed jobs could not be reclaimed.
+- Removed disposable test data and revoked temporary credentials.
+
+#### Trusted cleanup server socket recovery
+
+Reproduced the original failure in a disposable Linux container:
+SIGKILL left a stale Unix socket that blocked subsequent binding.
+
+Updated app/trusted_cleanup_server.py to provide:
+
+- Exclusive server-lifetime file locking.
+- Non-blocking lock acquisition.
+- Symbolic-link protection for the lock file.
+- Lock ownership, permissions and hard-link validation.
+- Existing socket type, ownership and permission validation.
+- Bounded connection probing.
+- Stale socket removal only after connection refusal.
+- Socket identity revalidation before removal.
+- Rejection of live sockets and ambiguous connection failures.
+- Persistent lock file with operating-system lock release on exit.
+
+The socket directory must remain trusted and owner-controlled.
+The lock file is intentionally retained across service restarts.
+
+#### Regression and Linux integration verification
+
+Added tests/test_cleanup_socket_recovery.py with 28 tests.
+
+Initial Windows test execution:
+- 13 passed and 15 failed because socket.AF_UNIX was unavailable.
+- Corrected the mocked test fixture without weakening runtime checks.
+
+Final verification:
+- Dedicated socket recovery tests: 28 passed.
+- Combined related regression tests: 135 passed.
+- Actual Linux launcher integration: 13 checks passed.
+- Full Studio backend regression: 936 passed in 14.50 seconds.
+- Zero failed tests.
+- One existing Starlette deprecation warning.
+
+Linux integration verified:
+
+- Actual server startup and HTTP readiness.
+- Socket ownership and permissions.
+- Exclusive lock file configuration.
+- Competing server rejection.
+- Original service availability during contention.
+- Actual SIGKILL termination and stale socket persistence.
+- Automatic stale socket recovery.
+- Recovered HTTP service availability.
+- Original lock inode preservation.
+- Graceful SIGTERM and SIGINT shutdown.
+- Subsequent clean restart.
+- Disposable resource cleanup.
+
+#### Environment preservation
+
+Following worker concurrency verification:
+
+- Auth accounts: 4.
+- Workspaces: 2.
+- Saved runs: 3.
+- Private storage objects: 1.
+- Completed deletion jobs: 2.
+- Temporary worker credentials revoked.
+- Synthetic concurrency job removed.
+
+Existing physical Paper B document was independently verified
+before socket implementation changes.
+
+No production deployment, paid AI execution or production
+credentials were used for this milestone.
+
+#### Verification boundaries and remaining work
+
+- Worker interruption testing used the actual restricted database
+  adapter, not the complete deletion worker runtime.
+- Lease expiration was simulated through a timestamp update.
+- Concurrent claiming was verified at the database level, not
+  concurrent physical storage cleanup.
+- Linux socket integration used the actual server launcher with
+  a minimal test FastAPI application, not the complete credential-
+  dependent cleanup application.
+- Full regression used a Python socket connection guard, not a
+  complete network sandbox.
+- Hard total cleanup deadlines and complete runtime concurrency
+  remain unverified.
+- Original IPv6 isolation, backup lifecycle, CLI migration lifecycle
+  and production credential provisioning remain open.
+- Account deletion orchestration and retention policies remain open.
+
+Next action: submit the recovery hardening PR for mentor review.
+After merge, reassess remaining ST-03 acceptance requirements
+before beginning dependent Paper2Lab ingestion implementation.
