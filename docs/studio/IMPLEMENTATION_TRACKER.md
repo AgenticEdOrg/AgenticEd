@@ -1952,3 +1952,74 @@ credentials were used for this milestone.
 Next action: submit the recovery hardening PR for mentor review.
 After merge, reassess remaining ST-03 acceptance requirements
 before beginning dependent Paper2Lab ingestion implementation.
+
+
+### ST-03 deletion worker execution deadlines - 2026-12-23
+
+#### Implementation
+
+- Added a cooperative 120-second deletion job execution budget
+  using a monotonic clock.
+- Added 11 deadline checkpoints before cleanup operations.
+- Expired budgets use the existing worker_timeout error code
+  and durable retry policy.
+- Added an independent subprocess supervisor with a
+  150-second timeout.
+- Supervisor timeout returns exit code 124.
+- Normal worker exit codes are propagated.
+- Unsafe worker environments are rejected before launch.
+- No automatic supervisor restart or direct storage fallback.
+
+#### Supervised worker entry point
+
+From services/studio/api, with the existing restricted worker
+environment and private cleanup transport configured:
+
+    python -m app.deletion_worker_supervisor
+
+Use this entry point for supervised execution.
+Direct invocation of app.deletion_worker_runtime does not
+provide the independent process timeout.
+
+#### Verification evidence
+
+- Existing worker tests: 16 passed.
+- Dedicated cooperative deadline tests: 15 passed.
+- Dedicated supervisor tests: 12 passed.
+- Combined worker regression: 43 passed.
+- Actual isolated Linux subprocess verification: 6 checks passed.
+- Synthetic blocked subprocess terminated and reaped in 2.00s.
+- Timeout exit code, normal completion and failure propagation
+  verified using real subprocess execution.
+- Full backend regression: 963 passed, 1 existing
+  StarletteDeprecationWarning, 11.69 seconds.
+- Git diff formatting verification passed.
+
+#### Verification boundaries
+
+- The 120-second cooperative and 150-second supervisor limits
+  are provisional local engineering defaults, not approved
+  production service targets.
+- Cooperative deadlines cannot interrupt an in-flight operation.
+- Linux verification used a synthetic blocked subprocess and
+  a shortened two-second timeout.
+- Complete credential-dependent runtime interruption and
+  concurrent physical cleanup remain unverified.
+- Supervisor termination does not guarantee cancellation of
+  an operation already dispatched to the trusted cleanup service.
+- Interrupted durable jobs rely on existing lease recovery.
+- The Python network connection guard is not a complete sandbox.
+- No production deployment, credentials or paid AI calls used.
+
+#### Remaining prerequisites
+
+- Account deletion orchestration and retention policies.
+- Local migration and rollback lifecycle.
+- Workspace-scoped retrieval/cache verification.
+- Complete runtime concurrency and remote cleanup deadlines.
+- Original local-stack IPv6 isolation.
+- Backup lifecycle and production credential provisioning.
+- Outstanding ST-04 gateway requirements.
+
+Next action: submit execution deadline improvements for mentor
+review, then continue mandatory local acceptance requirements.
