@@ -57,7 +57,7 @@
     <p class="lead">What really happens between pressing send and seeing the answer, and how teams make it faster, cheaper and able to serve many people at once.</p>
     <div class="chips">
       <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>11 modules</span>
-      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Module 1 available now</span>
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Modules 1–3 available now</span>
       <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Interactive animation</span>
     </div>
   </div>
@@ -78,15 +78,23 @@
         </div>
         <div class="mod__act"><a class="btn btn--primary" href="llm-lesson-01.html">Start <span class="arrow">→</span></a></div>
       </li>
-      <li class="mod mod--soon" id="module-2">
+      <li class="mod" id="module-2">
         <div class="mod__n"><small>Module</small>02</div>
-        <div><h3>Training and Inference</h3><p class="mod__body">How exactly is training different from inference?</p></div>
-        <div class="mod__act"><span class="mod__soon">Coming soon</span></div>
+        <div>
+          <h3>Training and Inference</h3>
+          <p class="mod__tag">Compare the same network in two modes.</p>
+          <p class="mod__body">How a training step updates the weights, why inference leaves them frozen, which memory each mode requires, and how model.eval() differs from torch.no_grad().</p>
+        </div>
+        <div class="mod__act"><a class="btn btn--primary" href="llm-lesson-02.html">Start <span class="arrow">→</span></a></div>
       </li>
-      <li class="mod mod--soon" id="module-3">
+      <li class="mod" id="module-3">
         <div class="mod__n"><small>Module</small>03</div>
-        <div><h3>The Prefill and Decode Phases</h3><p class="mod__body">Why is reading the prompt different from writing the answer?</p></div>
-        <div class="mod__act"><span class="mod__soon">Coming soon</span></div>
+        <div>
+          <h3>The Prefill and Decode Phases</h3>
+          <p class="mod__tag">Follow the forward passes of one request.</p>
+          <p class="mod__body">How the prompt is processed in parallel, why output tokens are generated in sequence, what the KV cache stores, and how TTFT and TPOT measure the two phases.</p>
+        </div>
+        <div class="mod__act"><a class="btn btn--primary" href="llm-lesson-03.html">Start <span class="arrow">→</span></a></div>
       </li>
       <li class="mod mod--soon" id="module-4">
         <div class="mod__n"><small>Module</small>04</div>

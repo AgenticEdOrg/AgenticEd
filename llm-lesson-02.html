@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Lesson 2: Training and Inference · AgenticEd</title>
+  <meta name="description" content="LLM Inference Course, Lesson 2: training steps vs. inference requests, forward and backward passes, gradient memory, and model.eval() vs. torch.no_grad(), measured with GPT-2."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="site.css?v=20261204"/>
+  <link rel="stylesheet" href="lesson.css?v=20261025"/>
+  <link rel="icon" type="image/png" href="images/favicon.png"/>
+  <script src="metrics-config.js"></script><script src="analytics.js"></script>
+  <style>
+    .step{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin:14px 0;}
+    .step h3{margin-top:0;}
+    .step h3 span{color:var(--violet);margin-right:6px;}
+    .note{margin:18px 0;padding:14px 18px;border-radius:12px;background:#FFF8EC;border:1px solid #F5DDB0;font-size:15px;color:#5C4510;}
+    .eq{margin:18px 0;padding:14px 18px;border-radius:12px;background:#fff;border:1px solid var(--line);text-align:center;font-size:17px;overflow-x:auto;}
+    .tbl-wrap{overflow-x:auto;margin:18px 0;}
+    .tbl{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:15px;}
+    .tbl th,.tbl td{padding:11px 16px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;}
+    .tbl th{font-family:'Outfit',sans-serif;background:#F5F0FF;}
+    pre.code{white-space:pre-wrap;}
+    /* Let the lesson column shrink to the screen so wide tables scroll inside .tbl-wrap. */
+    main.content{min-width:0;}
+    /* Source descriptions are long on this page: let them wrap on narrow screens. */
+    .content .reading small{white-space:normal;text-align:right;}
+    agenticed-inf-training-vs-inference{display:block;margin:24px 0;}
+    .content p code,.content li code,.tbl code{overflow-wrap:anywhere;}
+    .term{min-width:0;overflow-wrap:anywhere;}
+    /* Inline code inside the dark notebook card: the default light code background is unreadable there. */
+    .content .nb p code{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#E9E3FF;}
+  </style>
+  <link rel="stylesheet" href="chatbot/widget/chatbot.css" />
+  <meta name="agenticed-chat-api" content="https://agenticed-api-944092189238.us-central1.run.app" />
+</head>
+<body>
+<nav class="nav" aria-label="Main">
+  <div class="nav__inner">
+    <a href="index.html" class="nav__logo"><img class="brand-mark" src="images/agenticed-mark.png" alt="" aria-hidden="true"/>Agentic<em>Ed</em></a>
+    <button class="nav__toggle" aria-label="Open menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <ul class="nav__links">
+      <li><a href="learn.html" aria-current="page">Courses</a></li>
+      <li><a href="studio/" class="nav__studio">AI Studio</a></li>
+      <li><a href="certifications/index.html">Certifications</a></li>
+      <li><a href="sessions.html">Live Sessions</a></li>
+      <li><a href="blog/index.html">Blog</a></li>
+      <li><a href="international-advisory-board/index.html">International Advisory Committee</a></li>
+      <li><a href="research.html">Research</a></li>
+      <li><a href="dashboard.html">Dashboard</a></li>
+      <li><a href="llm-course.html" class="nav__cta">Course outline</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="lhero">
+  <div class="wash wash--fade" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="crumbs"><a href="index.html">Home</a><span>/</span><a href="learn.html">Learning Paths</a><span>/</span><a href="llm-course.html">LLM Inference Course</a><span>/</span><span>Lesson 2</span></div>
+    <span class="eye">Module 2 of 11 · LLM Inference Course</span>
+    <h1>Training and <span class="grad-text">Inference</span></h1>
+    <p class="lead">Training and inference run the same network. This lesson runs GPT-2 in both modes and compares the computation, the memory each mode requires and the PyTorch settings that separate them.</p>
+    <div class="chips">
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>About 15 min</span>
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M5 20v-5M12 20V10M19 20V4"/></svg>Real GPT-2 output</span>
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Interactive incident switchboard</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap lesson">
+  <aside class="toc"><div class="toc__lbl">On this page</div><nav id="toc-links"></nav></aside>
+  <main class="content">
+
+    <section id="objectives" data-toc="Learning objectives">
+      <div class="objectives">
+        <h3>Learning objectives</h3>
+        <p style="margin:0 0 12px;">After this lesson, you will be able to:</p>
+        <ul>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Explain why the weights change during training and stay frozen during inference.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>List the four stages of a training step: forward pass, loss, backward pass and weight update.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Identify which memory buffers training requires and which of them inference omits.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Distinguish <code>model.eval()</code>, which changes how dropout layers behave, from <code>torch.no_grad()</code>, which disables gradient tracking.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Predict what happens to the trainable parameter count and to the backward pass when <code>requires_grad</code> is set to <code>False</code>.</span></li>
+        </ul>
+      </div>
+      <p style="margin-top:18px;">Lesson 1 introduced training and inference as two phases in the life of a language model. Both phases run the same network on the same kind of input. They differ in what happens after the network produces its output, and in what the computer must hold in memory while it works.</p>
+      <p>This lesson runs GPT-2 once in each mode and compares the results. It reports the loss, the shape of the logits and whether gradients were allocated. The <a href="#notebook">companion notebook</a> repeats each measurement so that you can check it yourself.</p>
+    </section>
+
+    <section id="model" data-toc="The model used">
+      <h2>The model used in this lesson</h2>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Property</th><th>Value</th></tr></thead>
+          <tbody>
+            <tr><td>Model</td><td><code>openai-community/gpt2</code></td></tr>
+            <tr><td>Total parameters</td><td>124,439,808</td></tr>
+            <tr><td>Trainable parameters (default)</td><td>124,439,808</td></tr>
+            <tr><td>Prompt</td><td><code>"Write a birthday wish for my friend"</code></td></tr>
+            <tr><td>Input shape</td><td><code>input_ids</code> has shape <code>(1, 7)</code>: one sequence of seven tokens</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>A parameter is <strong>trainable</strong> when PyTorch is allowed to compute a gradient for it. A model loaded from Hugging Face is trainable by default, so the two counts in the table are equal. Loading a model for inference does not change this. The program must switch gradient tracking off explicitly.</p>
+    </section>
+
+    <section id="weights" data-toc="Weight updates, frozen weights">
+      <p class="sec-n">Concept 1</p>
+      <h2>Weight updates and frozen weights</h2>
+      <p>Training is a loop of <strong>training steps</strong>. Each step measures how well the current weights predict a batch of text, then changes the weights to reduce the error. After many steps, the weights encode the patterns of the training data. The output of training is the set of weights itself.</p>
+      <p>Inference starts where training ends. It loads the finished weights and reads them to compute an output. No stage of inference writes to the weights, so they are frozen: the model gives the same logits for the same input before and after serving any number of requests.</p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th></th><th>Training step</th><th>Inference request</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Input</strong></td><td>Text whose next tokens are known</td><td>A prompt whose continuation is unknown</td></tr>
+            <tr><td><strong>Computation</strong></td><td>Forward pass, loss, backward pass, weight update</td><td>Forward pass only</td></tr>
+            <tr><td><strong>Weights</strong></td><td>Read, then written</td><td>Read only</td></tr>
+            <tr><td><strong>Result</strong></td><td>Slightly different weights</td><td>Logits, from which the next token is chosen</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="forward" data-toc="Forward pass and loss">
+      <p class="sec-n">Concept 2</p>
+      <h2>The forward pass and the loss</h2>
+      <p>Both modes begin with a forward pass, which turns token IDs into logits. For the seven-token prompt, the logits have shape <code>(1, 7, 50257)</code>: one score for each vocabulary token at each of the seven positions. Inference uses the logits at the last position to choose the next token.</p>
+      <p>Training uses the logits differently. The training text already contains the correct next token at every position except the last. The <strong>loss</strong> is a single number that measures how far the predictions are from those correct tokens. Language models use the <strong>cross-entropy loss</strong>: the average of −log(<em>p</em>), where <em>p</em> is the probability the model assigned to the correct next token.</p>
+      <p>A lower loss means that the model assigned higher probability to the text that actually followed. A seven-token sequence supplies six predictions to score, because the seventh token has no successor in the text. During inference there is no correct answer to compare with, so there is no loss.</p>
+    </section>
+
+    <section id="backward" data-toc="Backward pass, weight update">
+      <p class="sec-n">Concept 3</p>
+      <h2>The backward pass and the weight update</h2>
+      <p>The loss states how large the error is, but not how to reduce it. The <strong>backward pass</strong> supplies that information. It works from the loss back to the first layer and computes a <strong>gradient</strong> for every trainable parameter. A gradient states how the loss would change if that parameter increased slightly.</p>
+      <p>PyTorch runs the backward pass when the program calls <code>loss.backward()</code>. To make this possible, it records each operation of the forward pass in a structure called the <strong>autograd graph</strong>. The backward pass follows this record in reverse order.</p>
+      <p>The backward pass does not change the weights. That is the task of the <strong>optimizer</strong>, which reads the gradients and adjusts each parameter by a small amount in the direction that reduces the loss. In PyTorch, this happens when the program calls <code>optimizer.step()</code>. The gradients are then cleared, and the next training step begins.</p>
+    </section>
+
+    <section id="memory" data-toc="Memory in each mode">
+      <p class="sec-n">Concept 4</p>
+      <h2>Memory in training and in inference</h2>
+      <p>The additional stages of training require additional memory. The table lists the main buffers.</p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Buffer</th><th>Training</th><th>Inference</th></tr></thead>
+          <tbody>
+            <tr><td>Weights</td><td>Held; written at each update</td><td>Held; read only</td></tr>
+            <tr><td><strong>Activations</strong> (the outputs of each layer)</td><td>Many are saved until the backward pass has used them</td><td>Released as soon as later layers no longer need them</td></tr>
+            <tr><td>Gradients</td><td>One value per trainable parameter</td><td>Not allocated</td></tr>
+            <tr><td><strong>Optimizer state</strong></td><td>Depends on the optimizer; Adam keeps two values per trainable parameter</td><td>Not allocated</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Two of these buffers grow with the size of the model. When all of GPT-2 is trainable, the gradients add 124,439,808 values, as many as the weights themselves. The Adam optimizer adds twice that number again. The saved activations grow instead with the batch size and the sequence length.</p>
+      <p>Inference holds the weights and a small working set of activations. This is the main reason that a model can be served on hardware that could not train it. Inference does introduce one buffer of its own, the KV cache, which Module 3 explains. Module 5 calculates how much GPU memory each component requires.</p>
+    </section>
+
+    <section id="switches" data-toc="eval() and no_grad()">
+      <p class="sec-n">Concept 5</p>
+      <h2>Two separate switches: <code>model.eval()</code> and <code>torch.no_grad()</code></h2>
+      <p>PyTorch does not have a single inference switch. It has two independent settings, and a program that serves a model needs both.</p>
+      <ul>
+        <li><strong><code>model.eval()</code></strong> changes how certain layers behave. <strong>Dropout</strong> layers set a random fraction of activations to zero during training, which reduces overfitting. In evaluation mode they pass every activation through unchanged, so repeated runs give the same logits. <code>model.train()</code> restores the training behaviour.</li>
+        <li><strong><code>torch.no_grad()</code></strong> changes what PyTorch records. Inside a <code>with torch.no_grad():</code> block, no autograd graph is built and no activations are saved for a backward pass. As a result, no gradients can be computed or allocated.</li>
+      </ul>
+      <p>Neither setting replaces the other. The table shows what each combination does to a forward pass.</p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Model mode</th><th>Gradient tracking</th><th>Dropout</th><th>Autograd graph</th><th>Typical use</th></tr></thead>
+          <tbody>
+            <tr><td><code>model.train()</code></td><td>On (default)</td><td>Active</td><td>Recorded</td><td>Training</td></tr>
+            <tr><td><code>model.eval()</code></td><td>On (default)</td><td>Inactive</td><td>Recorded</td><td>Correct logits, but memory is spent on a graph that is never used</td></tr>
+            <tr><td><code>model.train()</code></td><td>Off, <code>torch.no_grad()</code></td><td>Active</td><td>Not recorded</td><td>Usually a mistake: the logits vary at random</td></tr>
+            <tr><td><code>model.eval()</code></td><td>Off, <code>torch.no_grad()</code></td><td>Inactive</td><td>Not recorded</td><td>Inference</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The second row describes a common error. The program calls <code>model.eval()</code>, observes correct output, and assumes that gradient tracking is off. The output is correct, but each forward pass still saves activations for a backward pass that never happens.</p>
+    </section>
+
+    <section id="worked" data-toc="Worked example">
+      <p class="sec-n">Worked example</p>
+      <h2>GPT-2 in both modes</h2>
+      <p>The following steps run <code>openai-community/gpt2</code> on the prompt <em>"Write a birthday wish for my friend"</em>, first in training mode and then in inference mode. All reported values come from a run in Google Colab. The interactive switchboard applies the same PyTorch settings to a simulated server that has run out of memory.</p>
+      <agenticed-inf-training-vs-inference></agenticed-inf-training-vs-inference>
+
+      <div class="step">
+        <h3><span>Step 1</span>Count the parameters</h3>
+        <p>Summing the size of every parameter tensor gives 124,439,808 values. Counting only the tensors with <code>requires_grad=True</code> gives the same number, 124,439,808. Every parameter of the freshly loaded model is trainable.</p>
+      </div>
+
+      <div class="step">
+        <h3><span>Step 2</span>Run the forward pass and compute the loss in training mode</h3>
+        <p>The program calls <code>model.train()</code> and passes the token IDs as both the input and the labels. The model shifts the labels by one position internally, so each position is scored against the token that follows it. The loss is <strong>4.7544</strong>.</p>
+        <p>Dropout is active in training mode, and it removes activations at random. The loss therefore differs from run to run unless the random seed is fixed. A repeated run is not expected to match 4.7544 exactly.</p>
+      </div>
+
+      <div class="step">
+        <h3><span>Step 3</span>Run the backward pass</h3>
+        <p>The program calls <code>loss.backward()</code>. Before the call, the <code>grad</code> attribute of each parameter is <code>None</code>. After it, gradients are allocated: <strong>True</strong>. Every trainable parameter now has a gradient tensor of its own shape.</p>
+        <p>The weights have not changed at this point. They would change only when an optimizer applied the gradients.</p>
+      </div>
+
+      <div class="step">
+        <h3><span>Step 4</span>Run the forward pass in inference mode</h3>
+        <p>The program clears the gradients, calls <code>model.eval()</code>, and runs the forward pass inside <code>with torch.no_grad():</code>. The logits have shape <code>(1, 7, 50257)</code>. Gradients allocated: <strong>False</strong>.</p>
+        <p>Clearing the gradients first is necessary for a fair check. Gradient tensors from an earlier backward pass remain in memory until the program removes them. Neither <code>model.eval()</code> nor <code>torch.no_grad()</code> deletes them.</p>
+      </div>
+
+      <div class="step">
+        <h3><span>Step 5</span>Compare the two runs</h3>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead><tr><th></th><th>Training mode</th><th>Inference mode</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Calls</strong></td><td><code>model.train()</code>, <code>loss.backward()</code></td><td><code>model.eval()</code>, <code>with torch.no_grad():</code></td></tr>
+              <tr><td><strong>Stages run</strong></td><td>Forward pass, loss, backward pass</td><td>Forward pass</td></tr>
+              <tr><td><strong>Output</strong></td><td>Loss: 4.7544</td><td>Logits: shape <code>(1, 7, 50257)</code></td></tr>
+              <tr><td><strong>Gradients allocated</strong></td><td>True</td><td>False</td></tr>
+              <tr><td><strong>Dropout</strong></td><td>Active</td><td>Inactive</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>The forward pass is common to both columns. Everything else in the training column exists to change the weights, and inference omits it.</p>
+      </div>
+    </section>
+
+    <section id="requires-grad" data-toc="Changing one input">
+      <p class="sec-n">Comparison</p>
+      <h2>Changing one input: <code>requires_grad=False</code></h2>
+      <p>The previous steps switched gradient tracking off for a block of code. It can also be switched off for individual parameters. This experiment keeps the model and prompt and changes one property: it sets <code>requires_grad = False</code> on every parameter.</p>
+      <p>The total number of parameters remains 124,439,808, because no weight has been removed. The number of trainable parameters falls to 0. The forward pass and the loss still work, because neither depends on gradients. Calling <code>loss.backward()</code> now raises a <code>RuntimeError</code>, because the loss is not connected to any parameter that requires a gradient.</p>
+      <p>The two methods suit different tasks. <code>torch.no_grad()</code> applies to every operation inside a block and suits inference. <code>requires_grad=False</code> applies to chosen parameters and suits <strong>fine-tuning</strong>, in which some layers are frozen while others continue to train. The notebook exercise uses the second method to train only the last block of GPT-2.</p>
+    </section>
+
+    <section id="notebook" data-toc="Companion notebook">
+      <p class="sec-n">Lab · For developers</p>
+      <h2>Reproduce the worked example in Python</h2>
+      <div class="nb">
+        <div class="nb__main">
+          <span class="nb__tag">Jupyter notebook · 30–40 min</span>
+          <h3>Training and inference with GPT-2</h3>
+          <p>Run <code>openai-community/gpt2</code> in both modes: count its parameters, compute a loss, allocate gradients with a backward pass, and confirm that inference allocates none.</p>
+          <ol><li>Total and trainable parameters</li><li>Loss, backward pass and weight update</li><li><code>model.eval()</code> and <code>torch.no_grad()</code> tested separately</li><li>Freezing parameters with <code>requires_grad=False</code></li></ol>
+        </div>
+        <div class="nb__side">
+          <a class="btn btn--light" href="https://colab.research.google.com/github/AgenticEdOrg/AgenticEd/blob/main/labs/llm_inference_02_training_vs_inference.ipynb" target="_blank" rel="noopener">Open in Colab <span class="arrow">→</span></a>
+          <a class="btn btn--outline-light" href="https://github.com/AgenticEdOrg/AgenticEd/blob/main/labs/llm_inference_02_training_vs_inference.ipynb" target="_blank" rel="noopener">View on GitHub</a>
+          <p class="nb__fine">Python on CPU, in Colab or locally. No API key needed; the first run downloads about 550 MB of model weights.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="deployment" data-toc="Consequences for deployment">
+      <h2>Consequences for deployment</h2>
+      <p>A deployed model runs the forward pass and nothing else. Three practical consequences follow:</p>
+      <ul>
+        <li><strong>Memory:</strong> the server needs room for the weights and for working memory, but not for gradients or optimizer state.</li>
+        <li><strong>Consistency:</strong> with dropout inactive, randomness in the output comes only from the decoding strategy, such as temperature sampling.</li>
+        <li><strong>Learning:</strong> requests do not improve the model. New behaviour requires a new training run, or additional text in the prompt.</li>
+      </ul>
+      <p>The next question is what the forward pass itself costs. During inference it runs once for the whole prompt and then once for every generated token. Module 3 examines these two phases.</p>
+    </section>
+
+    <section id="recap" data-toc="Recap">
+      <h2>Recap</h2>
+      <div class="key"><div class="key__lbl">Remember</div>
+        <ul style="margin:0;">
+          <li>A <strong>training step</strong> has four stages: forward pass, <strong>loss</strong>, <strong>backward pass</strong> and weight update. An inference request runs only the forward pass.</li>
+          <li><code>loss.backward()</code> computes <strong>gradients</strong>; <code>optimizer.step()</code> changes the weights.</li>
+          <li>Training holds saved <strong>activations</strong>, gradients and <strong>optimizer state</strong> in addition to the weights. Inference omits all three.</li>
+          <li><strong><code>model.eval()</code></strong> switches dropout layers to inference behaviour. <strong><code>torch.no_grad()</code></strong> disables autograd tracking and gradient allocation. Inference needs both.</li>
+          <li>For GPT-2, the training run gave a loss of 4.7544 with gradients allocated; the inference run gave logits of shape <code>(1, 7, 50257)</code> with none.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="terms" data-toc="Key terms">
+      <h2>Key terms</h2>
+      <div class="terms">
+        <div class="term"><b>Training step</b><span>One cycle of forward pass, loss, backward pass and weight update.</span></div>
+        <div class="term"><b>Trainable parameter</b><span>A parameter for which PyTorch computes a gradient; requires_grad is True.</span></div>
+        <div class="term"><b>Loss</b><span>A single number that measures the error of the model's predictions.</span></div>
+        <div class="term"><b>Cross-entropy loss</b><span>The average of −log(p), where p is the probability assigned to the correct next token.</span></div>
+        <div class="term"><b>Backward pass</b><span>The computation of gradients from the loss back to the first layer.</span></div>
+        <div class="term"><b>Gradient</b><span>The rate at which the loss changes as one parameter increases.</span></div>
+        <div class="term"><b>Autograd graph</b><span>PyTorch's record of the forward pass, used to compute gradients.</span></div>
+        <div class="term"><b>Optimizer</b><span>The algorithm that uses gradients to update the weights.</span></div>
+        <div class="term"><b>Optimizer state</b><span>Values that an optimizer keeps between steps; Adam keeps two per trainable parameter.</span></div>
+        <div class="term"><b>Activations</b><span>The intermediate outputs of a model's layers.</span></div>
+        <div class="term"><b>Dropout</b><span>A training technique that sets a random fraction of activations to zero.</span></div>
+        <div class="term"><b>model.train()</b><span>Selects training behaviour for layers such as dropout.</span></div>
+        <div class="term"><b>model.eval()</b><span>Selects inference behaviour for layers such as dropout; does not disable gradient tracking.</span></div>
+        <div class="term"><b>torch.no_grad()</b><span>Disables autograd tracking and gradient allocation inside a block of code.</span></div>
+        <div class="term"><b>requires_grad</b><span>The property that marks a parameter as trainable or frozen.</span></div>
+        <div class="term"><b>Fine-tuning</b><span>Further training of an already trained model, often with some layers frozen.</span></div>
+      </div>
+    </section>
+
+    <section id="sources" data-toc="Sources">
+      <h2>Sources</h2>
+      <ul class="reading">
+        <li><a href="https://docs.pytorch.org/docs/stable/notes/autograd.html" target="_blank" rel="noopener">Autograd mechanics <small>PyTorch documentation · autograd graph, no-grad mode and evaluation mode</small></a></li>
+        <li><a href="https://docs.pytorch.org/docs/stable/generated/torch.no_grad.html" target="_blank" rel="noopener">torch.no_grad <small>PyTorch documentation · disabling gradient calculation</small></a></li>
+        <li><a href="https://huggingface.co/docs/transformers/model_doc/gpt2" target="_blank" rel="noopener">GPT-2 <small>Hugging Face Transformers documentation · label shifting and dropout settings</small></a></li>
+        <li><a href="https://huggingface.co/docs/transformers/model_memory_anatomy" target="_blank" rel="noopener">GPU memory usage <small>Hugging Face Transformers documentation · weights, activations, gradients, optimizer state</small></a></li>
+        <li><a href="https://jmlr.org/papers/v15/srivastava14a.html" target="_blank" rel="noopener">Dropout: A Simple Way to Prevent Neural Networks from Overfitting <small>Srivastava et al., JMLR, 2014</small></a></li>
+      </ul>
+      <div class="next-week" style="margin-top:28px;">
+        <div><small>Up next · Module 3</small><h3>The Prefill and Decode Phases</h3><p>Why does processing the prompt differ from generating the response?</p></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;"><a class="btn btn--light" href="llm-lesson-03.html">Start Lesson 3 <span class="arrow">→</span></a><a class="btn btn--outline-light" href="llm-course.html">Course outline</a></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer class="footer"><div class="wrap">
+    <div class="footer__grid">
+      <div><a class="footer__logo" href="index.html">Agentic<em>Ed</em></a><p class="footer__about">Free, practical AI-agent education for students, educators, and everyone else.</p></div>
+      <div><h4>Learn</h4><ul><li><a href="learn.html">Learning Paths</a></li><li><a href="week1.html">Start Week 1</a></li><li><a href="certifications/index.html">Certifications</a></li><li><a href="glossary.html">Glossary</a></li></ul></div>
+      <div><h4>Community</h4><ul><li><a href="sessions.html">Live Sessions</a></li><li><a href="blog/index.html">Blog</a></li><li><a href="international-advisory-board/index.html">Advisory Board</a></li><li><a href="feedback.html">Feedback</a></li></ul></div>
+      <div><h4>About</h4><ul><li><a href="approach.html">Our Approach</a></li><li><a href="faq.html">FAQ</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="mailto:hello@agenticed.org">Contact</a></li></ul></div>
+    </div>
+    <div class="footer__copy"><span>© 2026 AgenticEd · CC BY 4.0</span><span><a href="glossary.html">Glossary</a> · <a href="portfolio.html">Portfolio</a> · <a href="mailto:hello@agenticed.org">Contact</a></span></div></div></footer>
+
+<script src="animations/LLM%20Inference/Lecture%202/inf-training-vs-inference.js?v=20261222b" defer></script>
+<script src="site.js?v=20261025"></script>
+<script src="lesson.js?v=20261110"></script>
+<script src="chatbot/widget/chatbot.js" defer></script>
+</body>
+</html>

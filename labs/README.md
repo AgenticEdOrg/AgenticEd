@@ -17,8 +17,10 @@ Hands-on notebooks for developers who want to **build, evaluate, and govern LLM 
 | Lesson | Notebook | You build | Frameworks |
 |---|---|---|---|
 | 1 | [Introduction to LLM inference](llm_inference_01_introduction.ipynb) | Tokenization into token IDs, a prefill forward pass, softmax over logits, a hand-written greedy decoding loop with stopping criteria, temperature sampling | transformers, PyTorch |
+| 2 | [Training and inference](llm_inference_02_training_vs_inference.ipynb) | Parameter counts, a loss and backward pass that allocates gradients, an inference pass that allocates none, `model.eval()` and `torch.no_grad()` tested separately, parameters frozen with `requires_grad=False` | transformers, PyTorch |
+| 3 | [The prefill and decode phases](llm_inference_03_prefill_vs_decode.ipynb) | Prefill latency (TTFT), KV cache shape in any transformers version, decoding timed with and without the cache (TPOT), the effect of prompt length | transformers, PyTorch |
 
-Each notebook has an **Open in Colab** badge, exercises with automatic checks, a hidden solution, a governance note, and further reading.
+Each notebook has an **Open in Colab** badge, exercises with automatic checks, a hidden solution, a governance note, and further reading. The exercises in LLM Inference Lessons 2 and 3 intentionally omit the hidden solution; the check cell confirms a correct answer.
 
 ## Setup
 
