@@ -1,5 +1,17 @@
 # AI Studio implementation tracker
 
+## ResearchLab local writing workflow (2026-12-25)
+
+Implemented the first offline slice in apps/studio/researchlab, src/labs/researchlab,
+the Studio shell, registry, Vite and publish route lists. The browser imports the
+repository skill as text so writing requests and Codex share one instruction set.
+No provider, project storage, execution or submission permissions are added.
+
+Skill validation and check:studio passed (124 unit, 3 integration, published
+preview skipped). Both researchlab.spec.mjs browser cases reported success.
+Full browser regression and scientific review remain pending. Next evaluate
+manuscript quality with reviewed evidence before adding hosted generation.
+
 ## InferenceLab learning aids from mentor feedback on PR #20 (2026-12-07)
 
 The mentor suggested these for ConceptLab on PR #20; the student asked for the

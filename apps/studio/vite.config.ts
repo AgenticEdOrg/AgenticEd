@@ -57,7 +57,7 @@ export default defineConfig({
     rolldownOptions: {
       input: Object.fromEntries([
         'index.html', 'conceptlab/index.html', 'inferencelab/index.html',
-        'paper2lab/index.html', 'conceptlab/softmax/index.html',
+        'paper2lab/index.html', 'researchlab/index.html', 'conceptlab/softmax/index.html',
         'conceptlab/attention/index.html', 'conceptlab/tokenizers/index.html',
         'conceptlab/sampling/index.html',
         'conceptlab/embeddings/index.html',

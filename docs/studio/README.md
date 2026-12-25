@@ -1,5 +1,14 @@
 # AgenticEd AI Studio development plans
 
+## ResearchLab local paper writer
+
+Open /studio/researchlab/ from Studio after building and starting the preview.
+Try the illustrative RAEval proposal or enter your notes. Download before
+refreshing. Markdown is an unverified local draft. For full prose, attach the
+writing request and approved evidence in Codex or invoke
+[$research-paper-writer](../../.agents/skills/research-paper-writer/SKILL.md)
+in this repository. Review sources, claims and venue policy before use.
+
 Status: proposed for maintainer review, 2026-12-02. Documentation only; this does
 not authorize product implementation, infrastructure spending or deployment.
 

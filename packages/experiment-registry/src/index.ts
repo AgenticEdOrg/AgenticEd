@@ -181,7 +181,10 @@ export const labs = [
   { id: 'paper2lab', name: 'Paper2Lab', verb: 'Connect', number: '03',
     description: 'Connect research to understanding: inspect evidence, revisit prerequisites and explore the relevant experiments.',
     topics: ['Source inspection', 'Grounded Q&A', 'Cross-lab research', 'Illustrative notebooks'],
-    status: 'Research workspace planned' }
+    status: 'Research workspace planned' },
+  { id: 'researchlab', name: 'ResearchLab', verb: 'Write', number: '04',
+    description: 'Turn research notes into a paper draft and see which sections still need evidence.',
+    topics: [], status: 'Local paper writer' }
 ] as const;
 export type LabId = typeof labs[number]['id'];
 

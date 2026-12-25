@@ -60,7 +60,7 @@ function Home() {
   const matches = experiments.filter(experiment => (labFilter === 'all' || experiment.lab === labFilter) && `${experiment.title} ${experiment.description} ${experiment.conceptIds.join(' ')}`.toLowerCase().includes(query.trim().toLowerCase()));
   return <>
     <header className="page-heading"><p className="eyebrow">AGENTICED / AI STUDIO</p><h1>Turn curiosity into<br /><em>understanding.</em></h1><p className="lead">Change an input. Follow the math. Connect what you learn to how AI works—and the research behind it.</p><div className="hero-facts"><span><span className="available-dot" /> {experiments.length} experiments</span><span>Runs in your browser</span><span>Open learning</span></div></header>
-    <section aria-labelledby="labs-heading"><div className="section-top"><h2 id="labs-heading">Three labs. One learning journey.</h2><span className="muted small">UNDERSTAND → INVESTIGATE → CONNECT</span></div><div className="lab-grid">{labs.map(lab => <a className={`lab-card ${lab.id}`} href={`/studio/${lab.id}/`} key={lab.id}><div className="lab-card-top"><span className="lab-number">{lab.number}</span><span aria-hidden="true">↗</span></div><p className="small-label">{lab.verb}</p><h3>{lab.name}</h3><p>{lab.description}</p><span className="lab-status">{lab.status}</span></a>)}</div></section>
+    <section aria-labelledby="labs-heading"><div className="section-top"><h2 id="labs-heading">Four labs. One learning journey.</h2><span className="muted small">UNDERSTAND → INVESTIGATE → CONNECT ? WRITE</span></div><div className="lab-grid">{labs.map(lab => <a className={`lab-card ${lab.id}`} href={`/studio/${lab.id}/`} key={lab.id}><div className="lab-card-top"><span className="lab-number">{lab.number}</span><span aria-hidden="true">↗</span></div><p className="small-label">{lab.verb}</p><h3>{lab.name}</h3><p>{lab.description}</p><span className="lab-status">{lab.status}</span></a>)}</div></section>
     <section className="catalog" aria-labelledby="catalog-heading"><div className="section-top"><div><p className="eyebrow">START WITH ONE IDEA</p><h2 id="catalog-heading">Explore an experiment</h2></div><label className="catalog-search">Search experiments<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Try “softmax”" /></label></div>
       <div className="button-row lab-filter" role="group" aria-label="Filter by lab">{[{ id: 'all' as const, name: 'All labs' }, ...labsWithExperiments].map(lab => <button key={lab.id} aria-pressed={labFilter === lab.id} onClick={() => setLabFilter(lab.id)}>{lab.name}</button>)}</div>
       <p className="sr-only" role="status">{matches.length} available {matches.length === 1 ? 'experiment' : 'experiments'}</p>
@@ -69,6 +69,8 @@ function Home() {
       </div></section>
   </>;
 }
+
+const ResearchLab = lazy(() => import('../labs/researchlab/ResearchLab'));
 
 function LabPage({ id }: { id: LabId }) {
   const lab = labs.find(item => item.id === id)!;
@@ -81,6 +83,7 @@ function LabPage({ id }: { id: LabId }) {
         <div className="section-top"><h2 id="available-heading">Suggested order</h2><span className="muted">No GPU or API key needed</span></div>
         <p className="muted">New here? Start with GPU memory; each experiment builds on the one before. Coming from ConceptLab? <a href={attentionExperiment.route}>{attentionExperiment.title}</a> explains the keys and values that the KV cache stores.</p>
         <ol className="lab-path">{experiments.filter(experiment => experiment.lab === 'inferencelab').map((experiment, i) => <li key={experiment.id}><span className="step-label">{i === 0 ? 'Step 1 · Start here' : `Step ${i + 1}`}</span><ExperimentCard experiment={experiment} /></li>)}</ol></section>
+      : id === 'researchlab' ? <Suspense fallback={<p role="status">Loading writer...</p>}><ResearchLab /></Suspense>
       : <section className="planned-state" aria-labelledby="planned-heading"><span className="lab-number">{lab.number}</span><div><p className="eyebrow">IN DEVELOPMENT</p><h2 id="planned-heading">Research begins with evidence.</h2><p>Private uploads, source-linked explanations and paper Q&A are planned. Uploads are not enabled yet; there is no document-processing service connected.</p><a className="primary-link" href={softmaxExperiment.route}>Explore scores to probabilities <span aria-hidden="true">↗</span></a></div></section>}
     {lab.topics.length > 0 && <section className="roadmap" aria-labelledby="roadmap-heading"><h2 id="roadmap-heading">What’s planned</h2><p className="muted">These capabilities are not available yet.</p><ul>{lab.topics.map((topic, i) => <li key={topic}><span className="roadmap-index">{String(i + 1).padStart(2, '0')}</span><strong>{topic}</strong><span className="planned-badge">Planned</span></li>)}</ul></section>}
   </>;
