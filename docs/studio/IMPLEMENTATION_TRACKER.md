@@ -2023,3 +2023,120 @@ provide the independent process timeout.
 
 Next action: submit execution deadline improvements for mentor
 review, then continue mandatory local acceptance requirements.
+
+
+### ST-03 migration lifecycle and logical backup recovery - 2026-12-25
+
+Status: Verified local migration execution, atomic failure recovery,
+logical backup restoration, and restored workspace isolation.
+Destructive CLI rollback remains unsupported by the tested sequence.
+
+#### Test environment
+
+- Supabase CLI 3.6.0, pinned and executed offline.
+- PostgreSQL 17.12.
+- Dedicated disposable migration project and database volume.
+- Separate database port 55322.
+- All 33 original SQL migrations copied and SHA-256 verified.
+- Original development database and migration files preserved.
+- No production migrations or paid provider execution.
+
+#### Fresh migration execution
+
+- All 33 migrations applied successfully using the Supabase CLI.
+- Migration history matched all 33 source migration versions.
+- All five Studio tables had row-level security enabled.
+- Four restricted Studio roles had LOGIN, SUPERUSER, BYPASSRLS,
+  CREATEDB and CREATEROLE disabled.
+- Workspace owner foreign key used validated ON DELETE RESTRICT.
+- Local CLI migration history connectivity succeeded.
+
+#### Atomic migration failure and recovery
+
+- Added a temporary migration outside the original repository.
+- Created a probe table and inserted a synthetic record.
+- Raised an intentional PostgreSQL exception.
+- CLI returned exit code 1 with the expected SQLSTATE P0001.
+- Probe table and failed migration history entry were absent.
+- Original 33 migration history entries remained intact.
+- Corrected the temporary migration and reapplied successfully.
+- Migration history increased to 34 entries.
+- Repeated migration execution did not duplicate the record.
+
+#### Destructive CLI rollback limitation
+
+- Tested migration down --last 1 on the disposable database.
+- CLI reset and replay failed at the private storage migration.
+- PostgreSQL reported duplicate bucket ID with SQLSTATE 23505.
+- The existing studio-private bucket survived the reset.
+- Only five migration history entries and two Studio tables remained.
+- Storage policies were absent after the failed reset.
+- Four custom PostgreSQL roles also survived the reset.
+- Duplicate role creation is a potential additional replay conflict,
+  not an independently observed failure.
+- Do not use destructive CLI rollback as a data-preserving recovery
+  procedure for this migration sequence.
+- Previously merged migration files were not modified.
+- The empty disposable database was explicitly recreated.
+- All 33 original migrations then applied successfully again.
+
+#### Logical backup and restoration
+
+- Created two synthetic Auth users using SQL fixtures.
+- Automatic provisioning produced two active personal workspaces
+  and two owner memberships.
+- Created two synthetic saved experiment records.
+- Captured ordered JSONB snapshots of users, workspaces, memberships,
+  saved runs, retention policies, deletion jobs and migration history.
+- Generated a PostgreSQL custom-format backup using pg_dump.
+- Backup size: 434755 bytes.
+- Verified archive readability and SHA-256 integrity.
+- Restored using pg_restore with exit-on-error and single-transaction
+  into a separate database within the same disposable instance.
+- Restored snapshot exactly matched the captured baseline.
+- Source database snapshot remained unchanged.
+- Both databases retained two users, two workspaces, two memberships,
+  two saved runs and all 33 migration history entries.
+
+#### Restored security verification
+
+- Compared Studio table metadata, Studio and Storage policies,
+  Studio constraints and Studio function definitions and ACLs.
+- Compared security configuration matched exactly.
+- All five Studio tables retained row-level security.
+- SQL role simulation confirmed workspace A could access its own
+  saved run but not workspace B's run.
+- Equivalent workspace B isolation checks passed.
+- Direct Auth user deletion was rejected by a foreign key violation.
+- Both source and restored data snapshots remained unchanged.
+
+#### Regression and environment shutdown
+
+- Full Studio backend regression suite: 963 passed.
+- One existing Starlette deprecation warning.
+- Execution time: 15.52 seconds.
+- Python socket connection guard used during regression testing.
+- Original 33 migration files remained unchanged.
+- Disposable containers stopped successfully.
+- Disposable database volume and verified backup preserved locally.
+- No active listener detected on temporary port 55322.
+- Original six Supabase services remained running.
+- Backup archives and synthetic data snapshots excluded from Git.
+
+#### Remaining limitations
+
+- Destructive CLI rollback failed and is not considered verified.
+- Logical restoration used the same PostgreSQL instance and shared
+  cluster roles and installed extension binaries.
+- Independent-server disaster recovery remains unverified.
+- Physical storage-file backup and restoration remain unverified.
+- Synthetic users and saved runs were created directly through SQL.
+- Restored isolation was tested through SQL role simulation, not
+  through a complete authenticated API flow.
+- Docker published the temporary database port on IPv4 and IPv6.
+- Active inbound firewall protection was inspected, but external
+  network isolation was not independently verified.
+- Python socket guarding is not a complete network sandbox.
+- Production activation and broader account recovery and deletion
+  requirements remain separate outstanding work.
+- ST-03 is not marked fully complete by this verification milestone.
