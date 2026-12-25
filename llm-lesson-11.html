@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Lesson 11: Model Serving and Deployment · AgenticEd</title>
+  <meta name="description" content="LLM Inference Course, Lesson 11: service-level objectives, capacity planning, queues, routing, autoscaling, reliability, monitoring and security for a language model in production."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="site.css?v=20261204"/>
+  <link rel="stylesheet" href="lesson.css?v=20261025"/>
+  <link rel="icon" type="image/png" href="images/favicon.png"/>
+  <script src="metrics-config.js"></script><script src="analytics.js"></script>
+  <style>
+    .step{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin:14px 0;}
+    .step h3{margin-top:0;}
+    .step h3 span{color:var(--violet);margin-right:6px;}
+    .note{margin:18px 0;padding:14px 18px;border-radius:12px;background:#FFF8EC;border:1px solid #F5DDB0;font-size:15px;color:#5C4510;}
+    .eq{margin:18px 0;padding:14px 18px;border-radius:12px;background:#fff;border:1px solid var(--line);text-align:center;font-size:17px;overflow-x:auto;}
+    .tbl-wrap{overflow-x:auto;margin:18px 0;}
+    .tbl{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:15px;}
+    .tbl th,.tbl td{padding:11px 16px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;}
+    .tbl th{font-family:'Outfit',sans-serif;background:#F5F0FF;}
+    pre.code{white-space:pre-wrap;}
+    /* Let the lesson column shrink to the screen so wide tables scroll inside .tbl-wrap. */
+    main.content{min-width:0;}
+    /* Source descriptions are long on this page: let them wrap on narrow screens. */
+    .content .reading small{white-space:normal;text-align:right;}
+    agenticed-inf-sla-sandbox{display:block;margin:24px 0;}
+    .content p code,.content li code,.tbl code{overflow-wrap:anywhere;}
+    .term{min-width:0;overflow-wrap:anywhere;}
+    .content .reading a>*{min-width:0;}
+    .content sub,.content sup{font-size:.72em;line-height:0;}
+    /* Inline code anywhere in the dark notebook card (paragraphs, list items, spans). The id outranks
+       the light .content li code and .content p code rules in lesson.css. */
+    #notebook .nb code{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#E9E3FF;}
+  </style>
+  <link rel="stylesheet" href="chatbot/widget/chatbot.css" />
+  <meta name="agenticed-chat-api" content="https://agenticed-api-944092189238.us-central1.run.app" />
+</head>
+<body>
+<nav class="nav" aria-label="Main">
+  <div class="nav__inner">
+    <a href="index.html" class="nav__logo"><img class="brand-mark" src="images/agenticed-mark.png" alt="" aria-hidden="true"/>Agentic<em>Ed</em></a>
+    <button class="nav__toggle" aria-label="Open menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <ul class="nav__links">
+      <li><a href="learn.html" aria-current="page">Courses</a></li>
+      <li><a href="studio/" class="nav__studio">AI Studio</a></li>
+      <li><a href="certifications/index.html">Certifications</a></li>
+      <li><a href="sessions.html">Live Sessions</a></li>
+      <li><a href="blog/index.html">Blog</a></li>
+      <li><a href="international-advisory-board/index.html">International Advisory Committee</a></li>
+      <li><a href="research.html">Research</a></li>
+      <li><a href="dashboard.html">Dashboard</a></li>
+      <li><a href="llm-course.html" class="nav__cta">Course outline</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="lhero">
+  <div class="wash wash--fade" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="crumbs"><a href="index.html">Home</a><span>/</span><a href="learn.html">Learning Paths</a><span>/</span><a href="llm-course.html">LLM Inference Course</a><span>/</span><span>Lesson 11</span></div>
+    <span class="eye">Module 11 of 11 · LLM Inference Course</span>
+    <h1>Model Serving and <span class="grad-text">Deployment</span></h1>
+    <p class="lead">A production service must remain fast when demand rises and available when hardware fails. This final lesson combines the results of the course into a deployment plan.</p>
+    <div class="chips">
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>About 22 min</span>
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M5 20v-5M12 20V10M19 20V4"/></svg>Illustrative planning values</span>
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Interactive serving sandbox</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap lesson">
+  <aside class="toc"><div class="toc__lbl">On this page</div><nav id="toc-links"></nav></aside>
+  <main class="content">
+
+    <section id="objectives" data-toc="Learning objectives">
+      <div class="objectives">
+        <h3>Learning objectives</h3>
+        <p style="margin:0 0 12px;">After this lesson, you will be able to:</p>
+        <ul>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Trace a request from the client through the gateway and load balancer to a replica.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Define service-level indicators, objectives and agreements.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Calculate the number of replicas for a given demand, with a reserve for failures.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Explain why waiting time rises sharply when utilization approaches 100%.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Compare routing strategies, and plan autoscaling, monitoring and security.</span></li>
+        </ul>
+      </div>
+      <p style="margin-top:18px;">An inference engine on one GPU can answer requests, but a public service has to meet stricter conditions. Demand changes during the day, hardware fails, new model versions are released, and some users send harmful input. <strong>Model serving</strong> covers the complete system that keeps a model available, fast and safe under these conditions.</p>
+      <p>This final lesson combines the results of the course. It describes the path of a request through a production system and calculates the number of GPUs that a given demand requires. It then examines what happens when demand rises or a server fails. The <a href="#notebook">companion notebook</a> implements the calculations and a small simulation of a request queue.</p>
+    </section>
+
+    <section id="service" data-toc="The service used">
+      <h2>The service used in this lesson</h2>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Property</th><th>Value</th></tr></thead>
+          <tbody>
+            <tr><td>Model</td><td><code>meta-llama/Llama-3.1-8B</code> in FP16</td></tr>
+            <tr><td>Size of the weights</td><td>16.06 GB</td></tr>
+            <tr><td>Demand</td><td>12 requests per second</td></tr>
+            <tr><td>Average output</td><td>200 tokens per request</td></tr>
+            <tr><td>Throughput of one replica</td><td>1,000 tokens per second</td></tr>
+            <tr><td>Cost of one replica</td><td>2 US dollars per hour</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The demand, throughput and cost are <strong>illustrative planning values, not measurements</strong>. In a real project, the throughput comes from a benchmark of the kind described in Module 10.</p>
+    </section>
+
+    <section id="path" data-toc="Path of a request">
+      <p class="sec-n">Concept 1</p>
+      <h2>The path of a request</h2>
+      <p>A production system adds several components around the inference engine:</p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Component</th><th>Responsibility</th></tr></thead>
+          <tbody>
+            <tr><td>Client</td><td>Sends the request and displays the streamed tokens</td></tr>
+            <tr><td>Gateway</td><td>Checks identity, applies limits per user and validates the input</td></tr>
+            <tr><td>Load balancer</td><td>Selects the replica that will process the request</td></tr>
+            <tr><td>Replica</td><td>One running copy of the model with its inference engine and GPU</td></tr>
+            <tr><td>Monitoring</td><td>Collects metrics, logs and alerts from every component</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>A <strong>replica</strong> may use one GPU or, for a large model, several. Replicas are independent, so the failure of one does not stop the others. The response is usually <strong>streamed</strong>, which means that each token is sent as soon as it is generated. Users then experience the time to first token as the response time, rather than the time to the complete answer.</p>
+    </section>
+
+    <section id="service-levels" data-toc="Defining the service">
+      <p class="sec-n">Concept 2</p>
+      <h2>Defining the required service</h2>
+      <p>"Fast enough" must be expressed as a number before a system can be planned. Three terms are used for this purpose:</p>
+      <ul>
+        <li>A <strong>service-level indicator (SLI)</strong> is a measured value, such as the time to first token.</li>
+        <li>A <strong>service-level objective (SLO)</strong> is the internal target, such as "95% of requests receive the first token within 1 second".</li>
+        <li>A <strong>service-level agreement (SLA)</strong> is a contract with the customer. It states the consequences, such as a refund, if the service misses the agreed level.</li>
+      </ul>
+      <p>The SLO should be stricter than the SLA, so that the team can react before the contract is broken. Availability is described in the same way. An availability of 99.9% permits 43 minutes of interruption in a month of 30 days.</p>
+    </section>
+
+    <section id="capacity" data-toc="Planning capacity">
+      <p class="sec-n">Concept 3</p>
+      <h2>Planning the capacity</h2>
+      <p>The demand is expressed in tokens per second and compared with the throughput of one replica:</p>
+      <div class="eq">replicas = ⌈ requests per second × tokens per request / (throughput per replica × target utilization) ⌉</div>
+      <p>The <strong>target utilization</strong> is the share of the capacity that is planned for normal operation. It must be below 100%, because requests do not arrive at even intervals. A further replica is usually added so that the service continues to meet its objective when one fails. This rule is called <strong>N + 1 redundancy</strong>.</p>
+    </section>
+
+    <section id="queues" data-toc="Utilization and queues">
+      <p class="sec-n">Concept 4</p>
+      <h2>Why full utilization causes long queues</h2>
+      <p>Requests arrive at irregular times. When a replica has little spare capacity, a short group of arrivals forms a queue that dissolves slowly. A basic result from queueing theory describes the effect for a single server with random arrivals. The average time in the system, compared with the pure processing time, is:</p>
+      <div class="eq">time factor = 1 / (1 − <em>ρ</em>)</div>
+      <p>The symbol <em>ρ</em> is the utilization, written as a value between 0 and 1.</p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Utilization <em>ρ</em></th><th>50%</th><th>70%</th><th>80%</th><th>90%</th><th>95%</th></tr></thead>
+          <tbody>
+            <tr><td>Time factor</td><td>2.0</td><td>3.3</td><td>5.0</td><td>10.0</td><td>20.0</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>A real inference engine processes many requests at once, so the exact values differ. The shape of the relationship remains: the last few percent of utilization cost much more latency than the first.</p>
+    </section>
+
+    <section id="routing" data-toc="Routing requests">
+      <p class="sec-n">Concept 5</p>
+      <h2>Routing requests to replicas</h2>
+      <p>The load balancer can choose a replica in several ways:</p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Strategy</th><th>Rule</th><th>Property</th></tr></thead>
+          <tbody>
+            <tr><td>Round robin</td><td>Each replica in turn</td><td>Simple; ignores that some requests are much longer</td></tr>
+            <tr><td>Least busy</td><td>The replica with the fewest active and waiting requests</td><td>Balances requests of different lengths</td></tr>
+            <tr><td>Prefix-aware</td><td>A replica that probably holds the prefix in its KV cache, unless it is overloaded</td><td>Shortens prefill; needs information about the caches</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Round robin works well for ordinary web requests, which take similar times. LLM requests differ much more, because one answer may contain ten tokens and another a thousand. Prefix-aware routing extends the prefix caching of Module 9 from one replica to a group.</p>
+    </section>
+
+    <section id="scaling" data-toc="Changing demand">
+      <p class="sec-n">Concept 6</p>
+      <h2>Reacting to changing demand</h2>
+      <p><strong>Autoscaling</strong> changes the number of replicas automatically. Suitable signals are the number of waiting requests and the use of the KV cache. The utilization reported by the GPU is a weaker signal, because it can be high even with a small batch.</p>
+      <p>A new replica is not available immediately. The <strong>cold start</strong> includes obtaining a GPU, starting the software and loading the weights. Loading alone takes 16.06 GB / 2 GB per second = <strong>8.0 seconds</strong> at an assumed read rate of 2 GB per second, and the other steps are often longer. Autoscaling can therefore follow the daily pattern of demand, but it is too slow for a sudden burst.</p>
+      <p>For the period until new capacity is ready, a system needs <strong>admission control</strong>. The gateway limits the length of the queue and rejects further requests with a clear error, usually HTTP status 429 or 503. Rejecting a few requests quickly is better than letting every request exceed its target.</p>
+    </section>
+
+    <section id="operations" data-toc="Reliability and security">
+      <p class="sec-n">Concept 7</p>
+      <h2>Reliability, monitoring and security</h2>
+      <p><strong>Reliability</strong> depends on preparation for failure:</p>
+      <ul>
+        <li><strong>Health checks</strong> remove a replica from the load balancer when it does not respond. A separate readiness check keeps a new replica out until its weights are loaded.</li>
+        <li><strong>Retries</strong> send a failed request to another replica. They need a limit, because unlimited retries increase the load on a system that is already overloaded.</li>
+        <li><strong>Gradual releases</strong> send a small share of the traffic to a new version first. The old version remains available for a quick return.</li>
+      </ul>
+      <p><strong>Monitoring</strong> should cover the metrics of Module 10 as percentiles, together with queue length, KV cache use, preemptions, errors and cost. An alert should refer to the SLO, because users notice slow answers and not a busy processor.</p>
+      <p><strong>Security</strong> has requirements that are specific to language models. Every request needs authentication and a limit on tokens as well as on the number of requests. Text from users or documents can contain instructions that try to change the behaviour of the model, which is called <strong>prompt injection</strong>. The output must therefore not be trusted automatically, especially when it controls other programs. Prompts can contain personal data, so logs need restricted access and a defined deletion period.</p>
+    </section>
+
+    <section id="worked" data-toc="Worked example">
+      <p class="sec-n">Worked example</p>
+      <h2>Capacity and cost</h2>
+      <p>The sandbox below runs a complete service for 60 simulated seconds. The learner chooses the traffic, model, routing and number of replicas, can stop a replica during the run, and sees whether the SLO is met.</p>
+      <agenticed-inf-sla-sandbox></agenticed-inf-sla-sandbox>
+      <p>The default run contains a burst of 24 requests per second. In this simulation, four replicas meet the target for 73.4% of the requests and five replicas for 99.6%. Both configurations have enough capacity on average, but only the second can follow the burst.</p>
+
+      <div class="step">
+        <h3><span>Step 1</span>Calculate the demand</h3>
+        <p>12 requests per second × 200 tokens = <strong>2,400 tokens per second</strong>.</p>
+      </div>
+
+      <div class="step">
+        <h3><span>Step 2</span>Calculate the number of replicas</h3>
+        <p>With a target utilization of 70%, one replica provides 1,000 × 0.7 = 700 tokens per second for normal operation. The service needs ⌈2,400 / 700⌉ = ⌈3.43⌉ = <strong>4 replicas</strong>.</p>
+      </div>
+
+      <div class="step">
+        <h3><span>Step 3</span>Add the reserve</h3>
+        <p>One additional replica for failures gives <strong>5 replicas</strong>. Normal utilization is 2,400 / 5,000 = 48%. If one replica fails, the remaining four operate at 60%, which is still below the target utilization.</p>
+      </div>
+
+      <div class="step">
+        <h3><span>Step 4</span>Calculate the cost</h3>
+        <p>Five replicas cost 5 × 2 = 10 dollars per hour. The service generates 2,400 × 3,600 = 8.64 million tokens per hour, so the cost is 10 / 8.64 = <strong>1.16 dollars per million tokens</strong>. A replica that was always fully used would cost only 2 / 3.6 = 0.56 dollars per million tokens. The difference is the price of short queues and of tolerance for failures.</p>
+      </div>
+    </section>
+
+    <section id="utilization" data-toc="Changing one input">
+      <p class="sec-n">Comparison</p>
+      <h2>Changing one input: the target utilization</h2>
+      <p>The next table keeps the demand of 2,400 tokens per second and changes only the target utilization. The reserve for failures is not included.</p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Target utilization</th><th>Replicas</th><th>Actual utilization</th><th>Time factor</th><th>Cost per million tokens</th></tr></thead>
+          <tbody>
+            <tr><td>50%</td><td>5</td><td>48%</td><td>1.9</td><td>$1.16</td></tr>
+            <tr><td>70%</td><td>4</td><td>60%</td><td>2.5</td><td>$0.93</td></tr>
+            <tr><td>90%</td><td>3</td><td>80%</td><td>5.0</td><td>$0.69</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The highest target saves 40% of the cost compared with the lowest, but the time factor is 2.6 times as high. The system also has less capacity for bursts: if one of three replicas fails, the remaining two would need to operate at 120%, and the queue would grow without limit.</p>
+    </section>
+
+    <section id="notebook" data-toc="Companion notebook">
+      <p class="sec-n">Lab · For developers</p>
+      <h2>Reproduce the worked example in Python</h2>
+      <div class="nb">
+        <div class="nb__main">
+          <span class="nb__tag">Jupyter notebook · 35–45 min</span>
+          <h3>From demand to a deployment plan</h3>
+          <p>Stream tokens from <code>openai-community/gpt2</code>, then calculate the capacity and cost of a service and simulate the queue in front of its replicas.</p>
+          <ol><li><span>Tokens streamed one at a time</span></li><li><span>Replicas, utilization and cost</span></li><li><span>A queue at 50%, 80% and 95% utilization</span></li><li><span>Admission control during a burst</span></li></ol>
+        </div>
+        <div class="nb__side">
+          <a class="btn btn--light" href="https://colab.research.google.com/github/AgenticEdOrg/AgenticEd/blob/main/labs/llm_inference_11_serving.ipynb" target="_blank" rel="noopener">Open in Colab <span class="arrow">→</span></a>
+          <a class="btn btn--outline-light" href="https://github.com/AgenticEdOrg/AgenticEd/blob/main/labs/llm_inference_11_serving.ipynb" target="_blank" rel="noopener">View on GitHub</a>
+          <p class="nb__fine">Python on CPU, in Colab or locally. No API key needed; the first run downloads about 550 MB of model weights.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="deployment" data-toc="Consequences">
+      <h2>Consequences for deployment</h2>
+      <p>A new service can be planned in the following order:</p>
+      <ol>
+        <li>Define the SLO and collect realistic prompt and output lengths.</li>
+        <li>Choose a model and precision that meet the quality requirement and fit in memory.</li>
+        <li>Measure the throughput of one replica at which the SLO is still met.</li>
+        <li>Calculate the number of replicas and add the reserve.</li>
+        <li>Set limits for context length, output length, queue length and tokens per user.</li>
+        <li>Test the service with increasing load, and stop a replica during the test.</li>
+        <li>Release gradually, monitor the SLO and repeat the calculation when the demand changes.</li>
+      </ol>
+      <p>Each step uses results from earlier modules. Memory calculation, quantization, paged KV caches, continuous batching and benchmarking all determine the throughput of one replica. The number of replicas then determines what the service costs.</p>
+    </section>
+
+    <section id="recap" data-toc="Recap">
+      <h2>Recap</h2>
+      <div class="key"><div class="key__lbl">Remember</div>
+        <ul style="margin:0;">
+          <li>A production service consists of a <strong>gateway</strong>, a <strong>load balancer</strong>, several <strong>replicas</strong> and <strong>monitoring</strong>.</li>
+          <li>An <strong>SLO</strong> turns "fast enough" into a measurable target. An <strong>SLA</strong> adds contractual consequences.</li>
+          <li>In the worked example, 2,400 tokens per second need 4 replicas at a target utilization of 70%, and 5 with <strong>N + 1 redundancy</strong>.</li>
+          <li>Waiting time rises sharply as utilization approaches 100%, so spare capacity is part of the plan.</li>
+          <li><strong>Autoscaling</strong> follows slow changes in demand. <strong>Admission control</strong> protects the service during sudden bursts.</li>
+          <li>Authentication, token limits, careful treatment of model output and protected logs are part of the deployment.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="terms" data-toc="Key terms">
+      <h2>Key terms</h2>
+      <div class="terms">
+        <div class="term"><b>Model serving</b><span>Operating a model as an available, reliable and secure service.</span></div>
+        <div class="term"><b>Gateway</b><span>The component that authenticates requests and applies limits.</span></div>
+        <div class="term"><b>Load balancer</b><span>The component that assigns each request to a replica.</span></div>
+        <div class="term"><b>Replica</b><span>One running copy of the model with its engine and hardware.</span></div>
+        <div class="term"><b>Streaming</b><span>Sending each token to the client as soon as it is generated.</span></div>
+        <div class="term"><b>Service-level indicator (SLI)</b><span>A measured value that describes the quality of the service.</span></div>
+        <div class="term"><b>Service-level objective (SLO)</b><span>The internal target for an indicator.</span></div>
+        <div class="term"><b>Service-level agreement (SLA)</b><span>A contract that defines consequences for missing the agreed level.</span></div>
+        <div class="term"><b>Target utilization</b><span>The share of the capacity planned for normal operation.</span></div>
+        <div class="term"><b>N + 1 redundancy</b><span>Providing one more replica than normal operation requires.</span></div>
+        <div class="term"><b>Autoscaling</b><span>Changing the number of replicas automatically with the demand.</span></div>
+        <div class="term"><b>Cold start</b><span>The time until a new replica can accept requests.</span></div>
+        <div class="term"><b>Admission control</b><span>Limiting or rejecting requests when the system is overloaded.</span></div>
+        <div class="term"><b>Prompt injection</b><span>Input that contains instructions intended to change the behaviour of the model.</span></div>
+      </div>
+    </section>
+
+    <section id="sources" data-toc="Sources">
+      <h2>Sources</h2>
+      <ul class="reading">
+        <li><a href="https://sre.google/sre-book/service-level-objectives/" target="_blank" rel="noopener"><span>Service level objectives</span> <small>Google, Site Reliability Engineering · indicators, objectives and agreements</small></a></li>
+        <li><a href="https://sre.google/sre-book/handling-overload/" target="_blank" rel="noopener"><span>Handling overload</span> <small>Google, Site Reliability Engineering · limits, rejection and retries</small></a></li>
+        <li><a href="https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/" target="_blank" rel="noopener"><span>Horizontal Pod Autoscaling</span> <small>Kubernetes documentation · changing the number of replicas automatically</small></a></li>
+        <li><a href="https://docs.vllm.ai/en/latest/usage/metrics.html" target="_blank" rel="noopener"><span>Production metrics</span> <small>vLLM documentation · metrics for latency, queue length, KV cache use and preemption</small></a></li>
+        <li><a href="https://genai.owasp.org/llm-top-10/" target="_blank" rel="noopener"><span>OWASP Top 10 for LLM Applications</span> <small>OWASP · prompt injection and other security risks</small></a></li>
+        <li><a href="https://huggingface.co/meta-llama/Llama-3.1-8B" target="_blank" rel="noopener"><span>meta-llama/Llama-3.1-8B model card</span> <small>Hugging Face · the model used in the calculations</small></a></li>
+      </ul>
+      <div class="next-week" style="margin-top:28px;">
+        <div><small>Course complete · 11 of 11 modules</small><h3>LLM Inference</h3><p>All modules are available in the course outline for review.</p></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;"><a class="btn btn--light" href="llm-course.html">Course outline <span class="arrow">→</span></a><a class="btn btn--outline-light" href="llm-lesson-10.html">Review Lesson 10</a></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer class="footer"><div class="wrap">
+    <div class="footer__grid">
+      <div><a class="footer__logo" href="index.html">Agentic<em>Ed</em></a><p class="footer__about">Free, practical AI-agent education for students, educators, and everyone else.</p></div>
+      <div><h4>Learn</h4><ul><li><a href="learn.html">Learning Paths</a></li><li><a href="week1.html">Start Week 1</a></li><li><a href="certifications/index.html">Certifications</a></li><li><a href="glossary.html">Glossary</a></li></ul></div>
+      <div><h4>Community</h4><ul><li><a href="sessions.html">Live Sessions</a></li><li><a href="blog/index.html">Blog</a></li><li><a href="international-advisory-board/index.html">Advisory Board</a></li><li><a href="feedback.html">Feedback</a></li></ul></div>
+      <div><h4>About</h4><ul><li><a href="approach.html">Our Approach</a></li><li><a href="faq.html">FAQ</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="mailto:hello@agenticed.org">Contact</a></li></ul></div>
+    </div>
+    <div class="footer__copy"><span>© 2026 AgenticEd · CC BY 4.0</span><span><a href="glossary.html">Glossary</a> · <a href="portfolio.html">Portfolio</a> · <a href="mailto:hello@agenticed.org">Contact</a></span></div></div></footer>
+
+<script src="animations/LLM%20Inference/Lecture%2011/inf-sla-sandbox.js?v=20261225" defer></script>
+<script src="site.js?v=20261025"></script>
+<script src="lesson.js?v=20261110"></script>
+<script src="chatbot/widget/chatbot.js" defer></script>
+</body>
+</html>
