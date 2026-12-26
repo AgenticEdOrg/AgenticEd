@@ -23,3 +23,6 @@
 .writer .live-text{margin-top:16px;padding:16px;background:var(--surface);border-radius:10px;overflow-wrap:anywhere}
 .writer .live-text strong{font-size:13px;color:var(--accent)}
 .writer .live-text p{margin:8px 0 0;white-space:pre-wrap;line-height:1.65}
+.writer .conference{padding:16px;background:var(--accent-soft);border-radius:12px;margin:16px 0}
+.writer article .conference p,.writer .conference label{font:inherit;color:var(--ink)}
+.writer .conference input{display:block;max-width:100%;margin:10px 0}

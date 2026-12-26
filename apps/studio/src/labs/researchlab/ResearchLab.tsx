@@ -3,6 +3,57 @@ import { generate, topic } from './paper';
 import type { Preview, Result } from './paper';
 import workflow from '../../../../../.agents/skills/research-paper-writer/references/workflow.json';
 import './writer.css';
+import { manuscript, wordFile } from './conference';
+import { pairedAnalysis, retrievalCheck } from './experiment';
+
+function Conference({result}: {result: Result}) {
+  const [analysis,setAnalysis] = useState('');
+  const [error,setError] = useState('');
+  const check = retrievalCheck(result.sources);
+  const ready = !!result.paper.Abstract && !result.completed;
+  const paper = {...result.paper};
+  if (analysis) {
+    const end = ['Discussion','Conclusion','References'];
+    paper['Exploratory results from imported data'] = analysis;
+    for (const key of end) {
+      const text = paper[key];
+      delete paper[key];
+      if (text) paper[key] = text;
+    }
+  }
+  const count = manuscript(paper).reduce((n,[,body]) => n + body.trim().split(/\s+/).length,0);
+  function exportWord() {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([new Uint8Array(wordFile(paper))],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}));
+    link.download = 'conference-draft.docx';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href),30000);
+  }
+  return <section className="conference">
+    <strong>{ready || result.completed ? 'Browser LLM used' : 'No LLM manuscript yet'}</strong>
+    {ready && <><p>IEEE-style draft · {count.toLocaleString()} words · Six-page target. Check pagination and venue rules in Word.</p>
+      <button onClick={exportWord}>Download Word draft</button></>}
+    <details open={!!check}>
+      <summary>Experiment status</summary>
+      {check ? <p>Literature retrieval check ran on {check.pairs} title–abstract pairs. Top match accuracy was {(check.accuracy*100).toFixed(1)}% versus {(check.chance*100).toFixed(1)}% for random selection. We compare unique words of four or more characters by Jaccard similarity and divide credit across ties. This checks record matching only.</p>
+        : <p>Retrieval check needs at least two usable title–abstract pairs.</p>}
+      <p>The proposed study has not run. You can analyze matched observations locally. Use one independent pair per row and the CSV header <code>id,baseline,candidate,unit</code>.</p>
+      <label>Analyze paired CSV
+        <input type="file" accept=".csv" onChange={async e => {
+          const file = e.target.files?.[0];
+          setAnalysis(''); setError('');
+          if (!file) return;
+          try {
+            if (file.size > 1000000) throw Error('Choose a CSV up to 1 MB.');
+            setAnalysis(pairedAnalysis(await file.text()));
+          } catch (err) {setError(err instanceof Error ? err.message : 'Cannot read file.');}
+        }}/>
+      </label>
+      {error && <p role="alert">{error}</p>}
+      {analysis && <p>{analysis} {ready && 'Included in Word. Reconcile the discussion and conclusion before submission.'}</p>}
+    </details>
+  </section>;
+}
 
 function download(result: Result) {
   const text = ['DRAFT · ' + result.mode, 'No measured results · ' + result.search,
@@ -105,7 +156,8 @@ export default function ResearchLab() {
     {result && <article ref={preview} tabIndex={-1} aria-label="Research draft">
       <div className="button-row"><span className="eyebrow">{result.mode}</span><button onClick={() => download(result)}>Download Markdown</button></div>
       <h2>{result.paper.Title}</h2>
-      <div className="record">{result.search} · No experiments run · Human review pending</div>
+      <div className="record">{result.search} · Human review pending</div>
+      {!stage && <Conference result={result} />}
       {!stage && result.download && <button onClick={() => void write(true,result)}>Download browser model and write paper</button>}
       {!stage && !result.download && (result.completed || result.mode === 'Literature search') && <button onClick={() => void write(false,result)}>Resume writing</button>}
       {result.sources.length > 0 && <details><summary>Crossref candidates · Relevance unverified</summary>

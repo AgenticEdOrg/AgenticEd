@@ -54,6 +54,15 @@ test('optional search supplies abstracts to local writing stages', async ({page}
   await page.getByText('Start research').click();
   await expect(page.locator('article')).toContainText('Model draft Conclusion');
   await expect(page.locator('article')).toContainText('10.1234/example');
+  await page.getByText('Experiment status').click();
+  await page.locator('input[type=file]').setInputFiles({name:'pairs.csv', mimeType:'text/csv',
+    buffer:Buffer.from('id,baseline,candidate,unit\na,1,2,ms\nb,2,5,ms')});
+  await expect(page.locator('.conference')).toContainText('2 ms with standard error 1 ms');
+  const pendingWord = page.waitForEvent('download');
+  await page.getByText('Download Word draft').click();
+  const word = await pendingWord;
+  expect(word.suggestedFilename()).toBe('conference-draft.docx');
+  expect((await readFile(await word.path())).subarray(0,2).toString()).toBe('PK');
 });
 
 test('unavailable services do not fabricate a paper', async ({page}) => {

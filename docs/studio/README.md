@@ -20,7 +20,13 @@ Crossref, set STUDIO_CROSSREF=1 before starting preview:studio. Only the
 ResearchLab page gains this permission. Checking the search box sends the
 displayed query on submission. Up to three abstract excerpts can inform
 the draft. Records and AI interpretations require human verification.
-No live experiments or submission. Download Markdown before leaving.
+With two usable abstracts, ResearchLab automatically checks title-to-abstract
+matching by Jaccard similarity. This diagnostic does not evaluate the study
+hypothesis. Optional local CSV analysis takes id,baseline,candidate,unit
+with unique IDs and independent pairs. Imported results enter the Word draft
+only and need provenance review. Download before leaving. Complete model
+drafts support editable two-column Word export targeting six pages. Actual
+pagination and conference requirements need review. No submission automation.
 
 Status: proposed for maintainer review, 2026-12-02. Documentation only; this does
 not authorize product implementation, infrastructure spending or deployment.

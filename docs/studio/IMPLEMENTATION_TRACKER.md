@@ -1,5 +1,18 @@
 # AI Studio implementation tracker
 
+## ResearchLab conference drafting and analysis
+
+Added conference.ts and experiment.ts, updated ResearchLab.tsx, paper.ts,
+writer.css, the Studio dependency manifest and lockfile (fflate for DOCX),
+tests and static output. Word measured 6 pages and two columns for a 5,204
+word layout fixture. The template is approximate. No research study ran.
+Three selected abstract excerpts matched their titles in a development
+check with name overlap. No benchmark inference is supported. Synthetic
+matched pairs tested the independent-pair standard error calculation.
+127 unit checks, build and four route checks passed. Browser tests reported
+success including desktop/mobile Word downloads with a mocked model.
+Long-form real-model output and conference compliance remain unverified.
+
 ## ResearchLab live writing
 
 Updated paper.ts, ResearchLab.tsx, writer.css, browser tests, README and
