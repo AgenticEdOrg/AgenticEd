@@ -1,5 +1,17 @@
 # AI Studio implementation tracker
 
+## ResearchLab reusable workflow (2026-12-25)
+
+Replaced topic templates with a shared workflow under .agents/skills/research-paper-writer.
+Updated the ResearchLab generator, view, styles, preview policy, static output,
+tests and README. Optional Crossref discovery uses a user-visible query.
+The same six stages apply to every topic. No hosted provider or execution.
+Skill validation, typecheck, 124 unit cases, build and four static-preview
+checks passed. The original network mock failed under the offline preview
+policy. After moving the mock to fetch, all eight desktop/mobile cases
+reported success. Real headless Chrome returned model unavailable and the
+brief appeared. Live model quality and external retrieval are unverified.
+
 ## ResearchLab single problem statement (2026-12-25)
 
 Supersedes the notes and handoff UI below. Updated the ResearchLab component,

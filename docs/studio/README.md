@@ -2,10 +2,18 @@
 
 ## ResearchLab local paper writer
 
-Open /studio/researchlab/ and enter one problem statement. Generate paper
-uses a locally available browser language model or falls back to a labeled
-rule-based proposal if unavailable, incomplete or timed out. No source search
-or experiments run. Review all claims and download Markdown before leaving.
+Open /studio/researchlab/ and enter one problem statement. Start research
+uses the shared [skill workflow](../../.agents/skills/research-paper-writer/references/workflow.json).
+The browser model frames the question, reviews evidence, designs a study,
+plans validation, drafts the paper and reviews it. A downloadable model
+requires a separate click. Unsupported browsers get a research brief.
+
+External search is off by default. To enable the local preview to contact
+Crossref, set STUDIO_CROSSREF=1 before starting preview:studio. Only the
+ResearchLab page gains this permission. Checking the search box sends the
+displayed query on submission. Up to three abstract excerpts can inform
+the draft. Records and AI interpretations require human verification.
+No live experiments or submission. Download Markdown before leaving.
 
 Status: proposed for maintainer review, 2026-12-02. Documentation only; this does
 not authorize product implementation, infrastructure spending or deployment.

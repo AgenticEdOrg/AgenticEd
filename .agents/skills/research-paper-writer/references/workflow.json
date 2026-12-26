@@ -1,0 +1,58 @@
+[
+  {
+    "stage": "Framing the question",
+    "sections": [
+      "Title",
+      "Keywords",
+      "Research question",
+      "Scope and assumptions"
+    ],
+    "instruction": "Infer the field and the actual research object. Strip request language. Preserve constraints. Frame a focused question with an observable outcome or a defensible analytical criterion. Supply a concise scholarly title and 4–6 subject terms."
+  },
+  {
+    "stage": "Reviewing the evidence",
+    "sections": [
+      "Related work",
+      "Research gap",
+      "Proposed contribution"
+    ],
+    "instruction": "Use only relevant supplied abstracts with inline numeric citations [1] etc, preserve qualifications and contrast assumptions. Distinguish an unanswered question from proven novelty. Without relevant abstracts provide a reproducible search plan, no claims about the literature."
+  },
+  {
+    "stage": "Designing the study",
+    "sections": [
+      "Methodology",
+      "Materials and selection",
+      "Evaluation criteria"
+    ],
+    "instruction": "Choose a method that fits this question. Detail the unit of analysis, sampling or corpus, comparison and assumptions. For metric development define each measure, numerator, denominator, units, exclusions and a worked hypothetical failure. For theory give definitions and proof obligations. For qualitative work specify coding and triangulation."
+  },
+  {
+    "stage": "Planning validation",
+    "sections": [
+      "Validation protocol",
+      "Analysis plan",
+      "Limitations and ethics"
+    ],
+    "instruction": "Give a reproducible protocol. Specify a meaningful baseline or competing explanation, a falsification test, a sensitivity check, uncertainty, confounders and what would change the conclusion. Cover rights and reproducibility. Do not invent results."
+  },
+  {
+    "stage": "Writing the paper",
+    "sections": [
+      "Introduction",
+      "Discussion",
+      "Conclusion",
+      "Abstract"
+    ],
+    "instruction": "Write connected academic paragraphs. Explain motivation, interpret competing possible outcomes conditionally and answer the question within available evidence. Write a standalone abstract last. Use concrete nouns and decisions from this study."
+  },
+  {
+    "stage": "Reviewing the draft",
+    "sections": [
+      "Evidence checks",
+      "Method review",
+      "Author review"
+    ],
+    "instruction": "Audit the draft against available abstracts and the original question. Identify unsupported claims, mismatched units or comparisons, missing evidence and the most consequential design weakness. Give specific corrections. Never certify approval."
+  }
+]

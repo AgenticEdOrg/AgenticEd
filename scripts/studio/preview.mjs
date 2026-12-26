@@ -27,6 +27,11 @@ export function createPreviewServer() {
     };
     try {
       const path = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
+      // Explicit research preview only. The default preview stays offline.
+      if (process.env.STUDIO_CROSSREF === '1' && /^\/studio\/researchlab\/(index\.html)?$/.test(path)) {
+        const policy = String(res.getHeader('Content-Security-Policy'));
+        res.setHeader('Content-Security-Policy', policy.replace("connect-src 'self';", "connect-src 'self' https://api.crossref.org;"));
+      }
       if (path === '/__baseline/health') return send(200, '{"baseline":true}');
       if (path === '/metrics-config.js' || path === '/certifications/config.js') {
         return send(200, 'window.AGENTICED_SUPABASE={url:location.origin+"/__mock/supabase",key:"local-test-only"};', 'text/javascript');
