@@ -1,0 +1,12 @@
+/*!
+ * <agenticed-llm-transformer-3d>  AgenticEd, LLM Fundamentals course, Lesson 3
+ * GPT-2 Small as an interactive 3D model: eight tokens pass through 12 transformer blocks together.
+ * Open a block to see its layer normalisations, self-attention, feed-forward network and residual connections.
+ *
+ * Embed:
+ *   <script src="llm-transformer-3d.js" defer></script>
+ *   <agenticed-llm-transformer-3d></agenticed-llm-transformer-3d>
+ *
+ * One self-contained file: a web component (Shadow DOM) with three.js r160 bundled in (MIT licence,
+ * https://github.com/mrdoob/three.js). Readable source: src/ in this folder. Rebuild with: node build.mjs (see README.md).
+ */
