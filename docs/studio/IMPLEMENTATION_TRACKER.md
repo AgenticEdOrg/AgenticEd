@@ -8,7 +8,10 @@ repository skill as text so writing requests and Codex share one instruction set
 No provider, project storage, execution or submission permissions are added.
 
 Skill validation and check:studio passed (124 unit, 3 integration, published
-preview skipped). Both researchlab.spec.mjs browser cases reported success.
+preview initially skipped). Both researchlab.spec.mjs browser cases reported success.
+Follow-up: regenerated the tracked studio/ HTML and assets with prepare:studio.
+All four published-preview checks passed locally, including byte equality.
+The public ResearchLab route returned HTTP 404. Deployment remains pending.
 Full browser regression and scientific review remain pending. Next evaluate
 manuscript quality with reviewed evidence before adding hosted generation.
 
