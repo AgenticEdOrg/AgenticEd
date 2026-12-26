@@ -1,16 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { draft, example } from '../../../apps/studio/src/labs/researchlab/paper.ts';
+import { proposal, example } from '../../../apps/studio/src/labs/researchlab/paper.ts';
 
-test('proposal preserves gaps and illustrative status across exports', () => {
-  const paper = draft(example, true);
-  assert.match(paper.text, /## Results\n\n\[Needed:/);
-  assert.match(JSON.parse(paper.brief).status, /Illustrative/);
-  assert.ok(paper.missing.includes('references'));
+test('one statement yields a proposal without claiming evidence', () => {
+  const paper = proposal(example);
+  assert.ok(paper.Abstract.includes(example));
+  assert.match(paper['Results and analysis plan'], /No measurements/);
+  assert.match(paper.References, /No sources/);
+  assert.ok(paper.Conclusion);
 });
-test('unverified results do not become abstract findings', () => {
-  const paper = draft({ results: '99 percent', title: '   ' }, false);
-  assert.doesNotMatch(paper.text.split('## Introduction')[0], /99 percent/);
-  assert.ok(paper.missing.includes('title'));
-  assert.equal(JSON.parse(paper.brief).notes.results, '99 percent');
+test('evaluation follows the problem domain', () => {
+  assert.match(proposal('Reduce latency')['Evaluation design'], /milliseconds/);
+  assert.match(proposal('Help students learn')['Evaluation design'], /assessment score/);
 });

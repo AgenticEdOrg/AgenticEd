@@ -183,7 +183,7 @@ export const labs = [
     topics: ['Source inspection', 'Grounded Q&A', 'Cross-lab research', 'Illustrative notebooks'],
     status: 'Research workspace planned' },
   { id: 'researchlab', name: 'ResearchLab', verb: 'Write', number: '04',
-    description: 'Turn research notes into a paper draft and see which sections still need evidence.',
+    description: 'Enter one problem statement to generate a research proposal from abstract to conclusion.',
     topics: [], status: 'Local paper writer' }
 ] as const;
 export type LabId = typeof labs[number]['id'];

@@ -1,5 +1,16 @@
 # AI Studio implementation tracker
 
+## ResearchLab single problem statement (2026-12-25)
+
+Supersedes the notes and handoff UI below. Updated the ResearchLab component,
+paper generator, stylesheet, registry description, tests, README and static
+studio/ output. One input generates an in-page proposal and Markdown download.
+Use only an already available on-device model, with a labeled template fallback.
+No hosted calls, automatic literature verification or measurements.
+check:studio passed (124 unit cases), all four published-preview checks passed,
+and four targeted desktop/mobile cases reported success with mocked browser
+capabilities. Real model quality and public deployment remain unverified.
+
 ## ResearchLab local writing workflow (2026-12-25)
 
 Implemented the first offline slice in apps/studio/researchlab, src/labs/researchlab,

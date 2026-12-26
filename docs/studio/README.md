@@ -2,12 +2,10 @@
 
 ## ResearchLab local paper writer
 
-Open /studio/researchlab/ from Studio after building and starting the preview.
-Try the illustrative RAEval proposal or enter your notes. Download before
-refreshing. Markdown is an unverified local draft. For full prose, attach the
-writing request and approved evidence in Codex or invoke
-[$research-paper-writer](../../.agents/skills/research-paper-writer/SKILL.md)
-in this repository. Review sources, claims and venue policy before use.
+Open /studio/researchlab/ and enter one problem statement. Generate paper
+uses a locally available browser language model or falls back to a labeled
+rule-based proposal if unavailable, incomplete or timed out. No source search
+or experiments run. Review all claims and download Markdown before leaving.
 
 Status: proposed for maintainer review, 2026-12-02. Documentation only; this does
 not authorize product implementation, infrastructure spending or deployment.
