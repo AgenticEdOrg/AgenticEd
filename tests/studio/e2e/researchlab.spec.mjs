@@ -66,3 +66,73 @@ test('unavailable services do not fabricate a paper', async ({page}) => {
   await expect(page.locator('article')).toContainText('Manuscript unavailable');
   await expect(page.locator('article')).toContainText('Crossref unavailable');
 });
+
+test('timeout keeps Crossref and completed stages, then resumes without repeating them', async ({page}) => {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    let calls = 0;
+    let searches = 0;
+    const native = window.fetch;
+    window.fetch = (url, options) => {
+      if (!String(url).startsWith('https://api.crossref.org/')) return native(url,options);
+      if (++searches > 1) throw Error();
+      return Promise.resolve(Response.json({message:{items:[{title:['Saved source'], DOI:'10.1234/kept'}]}}));
+    };
+    Object.defineProperty(window,'LanguageModel',{value:{
+      availability: async () => 'available',
+      create: async () => ({
+        destroy() { throw Error('cleanup'); },
+        prompt: async (_, options) => {
+          if (++calls === 2) return new Promise((_,reject) => options.signal.addEventListener('abort',reject));
+          return JSON.stringify(Object.fromEntries(options.responseConstraint.required.map(k => [k,k+' stage '+calls])));
+        }
+      })
+    }});
+  });
+  await page.goto('/studio/researchlab/');
+  await page.getByRole('textbox').fill('I want to work on evals frameworks and metrics for voice agents');
+  await page.getByRole('checkbox').check();
+  await expect(page.locator('form strong')).toHaveText('evaluation frameworks and metrics for voice agents');
+  await page.getByText('Start research').click();
+  await expect(page.getByRole('status')).toContainText('Reviewing the evidence');
+  await page.clock.fastForward(181000);
+  await expect(page.getByRole('status')).toContainText('timed out');
+  await expect(page.locator('article h2')).toHaveText('Title stage 1');
+  await page.getByText('Resume writing').click();
+  await expect(page.locator('article')).toContainText('Author review stage 7');
+  await expect(page.locator('article h2')).toHaveText('Title stage 1');
+  await expect(page.locator('article')).toContainText('Saved source');
+});
+
+test('partial prose appears before a stage completes and cancellation clears it', async ({page}) => {
+  await page.addInitScript(() => Object.defineProperty(window,'LanguageModel',{value:{
+    availability: async () => 'available',
+    create: async () => ({
+      destroy() {},
+      promptStreaming(_, {responseConstraint,signal}) {
+        const keys = responseConstraint.required;
+        const raw = JSON.stringify(Object.fromEntries(keys.map(key => [key,'Streaming "study" draft'])));
+        return new ReadableStream({start(controller) {
+          const cut = raw.indexOf('study') + 3;
+          controller.enqueue(raw.slice(0,cut));
+          const finish = () => {controller.enqueue(raw.slice(cut));controller.close();};
+          if (keys.includes('Title')) window.finishStage = finish;
+          else finish();
+          signal.addEventListener('abort', () => controller.error(signal.reason));
+        }});
+      }
+    })
+  }}));
+  await page.goto('/studio/researchlab/');
+  await page.getByRole('textbox').fill('How does rainfall change soil erosion?');
+  await page.getByText('Start research').click();
+  await expect(page.locator('.live-text p')).toHaveText('Streaming "stu');
+  await expect(page.locator('.live-heading')).toContainText('Stage 1 of 6');
+  await expect(page.locator('article')).toHaveCount(0);
+  await page.evaluate(() => window.finishStage());
+  await expect(page.locator('article h2')).toHaveText('Streaming "study" draft');
+  await page.getByText('Start research').click();
+  await expect(page.locator('.live-text')).toBeVisible();
+  await page.getByText('Cancel', {exact:true}).click();
+  await expect(page.locator('.live-progress')).toHaveCount(0);
+});

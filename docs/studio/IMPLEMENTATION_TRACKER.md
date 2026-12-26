@@ -1,5 +1,24 @@
 # AI Studio implementation tracker
 
+## ResearchLab live writing
+
+Updated paper.ts, ResearchLab.tsx, writer.css, browser tests, README and
+static studio/ output. Streamed sections stay provisional until stage checks
+pass. Non-streaming sessions retain stage updates. Typecheck, build, 124
+unit cases and four static-preview checks passed. All 12 browser cases
+reported success including interrupted streams on desktop and mobile.
+Streaming used a mock model. Real model support remains unverified.
+
+## ResearchLab interrupted writing
+
+Updated paper.ts, ResearchLab.tsx, browser tests, documentation and static
+studio/ assets. Replaced the shared deadline with per-stage deadlines and
+in-memory recovery. Search precedes model startup. Cleanup errors cannot
+discard a manuscript. All 124 unit cases, build and 4 published-preview
+checks passed. All 10 browser cases reported success, including mocked
+timeout and recovery on desktop and mobile. The original browser error
+has no diagnostic trace. Live model and Crossref behavior remain unverified.
+
 ## ResearchLab reusable workflow (2026-12-25)
 
 Replaced topic templates with a shared workflow under .agents/skills/research-paper-writer.

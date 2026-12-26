@@ -7,6 +7,13 @@ uses the shared [skill workflow](../../.agents/skills/research-paper-writer/refe
 The browser model frames the question, reviews evidence, designs a study,
 plans validation, drafts the paper and reviews it. A downloadable model
 requires a separate click. Unsupported browsers get a research brief.
+Search results and completed stages stay in the current tab. After interruption,
+choose Resume writing to reuse them. Download before refreshing or changing
+the question. Each writing stage has its own three-minute timeout.
+The live panel shows elapsed time and progress through six stages. With
+promptStreaming, incoming prose appears as an unverified preview. Only
+complete stages passing structural checks enter the downloadable draft.
+Models with only prompt update the draft after each stage.
 
 External search is off by default. To enable the local preview to contact
 Crossref, set STUDIO_CROSSREF=1 before starting preview:studio. Only the
