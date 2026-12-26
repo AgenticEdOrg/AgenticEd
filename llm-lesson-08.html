@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Lesson 8: Static and Continuous Batching · AgenticEd</title>
+  <meta name="description" content="LLM Inference Course, Lesson 8: padding, attention masks, static batching, continuous batching and chunked prefill, with two complete schedules calculated by hand."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="site.css?v=20261204"/>
+  <link rel="stylesheet" href="lesson.css?v=20261025"/>
+  <link rel="icon" type="image/png" href="images/favicon.png"/>
+  <script src="metrics-config.js"></script><script src="analytics.js"></script>
+  <style>
+    .step{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin:14px 0;}
+    .step h3{margin-top:0;}
+    .step h3 span{color:var(--violet);margin-right:6px;}
+    .note{margin:18px 0;padding:14px 18px;border-radius:12px;background:#FFF8EC;border:1px solid #F5DDB0;font-size:15px;color:#5C4510;}
+    .eq{margin:18px 0;padding:14px 18px;border-radius:12px;background:#fff;border:1px solid var(--line);text-align:center;font-size:17px;overflow-x:auto;}
+    .tbl-wrap{overflow-x:auto;margin:18px 0;}
+    .tbl{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:15px;}
+    .tbl th,.tbl td{padding:11px 16px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;}
+    .tbl th{font-family:'Outfit',sans-serif;background:#F5F0FF;}
+    pre.code{white-space:pre-wrap;}
+    /* Let the lesson column shrink to the screen so wide tables scroll inside .tbl-wrap. */
+    main.content{min-width:0;}
+    /* Source descriptions are long on this page: let them wrap on narrow screens. */
+    .content .reading small{white-space:normal;text-align:right;}
+    agenticed-inf-slot-scheduler{display:block;margin:24px 0;}
+    .content p code,.content li code,.tbl code{overflow-wrap:anywhere;}
+    .term{min-width:0;overflow-wrap:anywhere;}
+    .content .reading a>*{min-width:0;}
+    .content sub,.content sup{font-size:.72em;line-height:0;}
+    /* Inline code anywhere in the dark notebook card (paragraphs, list items, spans). The id outranks
+       the light .content li code and .content p code rules in lesson.css. */
+    #notebook .nb code{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#E9E3FF;}
+  </style>
+  <link rel="stylesheet" href="chatbot/widget/chatbot.css" />
+  <meta name="agenticed-chat-api" content="https://agenticed-api-944092189238.us-central1.run.app" />
+</head>
+<body>
+<nav class="nav" aria-label="Main">
+  <div class="nav__inner">
+    <a href="index.html" class="nav__logo"><img class="brand-mark" src="images/agenticed-mark.png" alt="" aria-hidden="true"/>Agentic<em>Ed</em></a>
+    <button class="nav__toggle" aria-label="Open menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <ul class="nav__links">
+      <li><a href="learn.html" aria-current="page">Courses</a></li>
+      <li><a href="studio/" class="nav__studio">AI Studio</a></li>
+      <li><a href="certifications/index.html">Certifications</a></li>
+      <li><a href="sessions.html">Live Sessions</a></li>
+      <li><a href="blog/index.html">Blog</a></li>
+      <li><a href="international-advisory-board/index.html">International Advisory Committee</a></li>
+      <li><a href="research.html">Research</a></li>
+      <li><a href="dashboard.html">Dashboard</a></li>
+      <li><a href="llm-course.html" class="nav__cta">Course outline</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="lhero">
+  <div class="wash wash--fade" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="crumbs"><a href="index.html">Home</a><span>/</span><a href="learn.html">Learning Paths</a><span>/</span><a href="llm-course.html">LLM Inference Course</a><span>/</span><span>Lesson 8</span></div>
+    <span class="eye">Module 8 of 11 · LLM Inference Course</span>
+    <h1>Static and <span class="grad-text">Continuous Batching</span></h1>
+    <p class="lead">Processing several requests together uses the GPU more fully. This lesson compares a fixed batch with one that changes after every decode pass, and calculates both schedules.</p>
+    <div class="chips">
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>About 19 min</span>
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M5 20v-5M12 20V10M19 20V4"/></svg>Calculated by hand</span>
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Interactive slot scheduler</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap lesson">
+  <aside class="toc"><div class="toc__lbl">On this page</div><nav id="toc-links"></nav></aside>
+  <main class="content">
+
+    <section id="objectives" data-toc="Learning objectives">
+      <div class="objectives">
+        <h3>Learning objectives</h3>
+        <p style="margin:0 0 12px;">After this lesson, you will be able to:</p>
+        <ul>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Explain why batching increases throughput during decoding.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Prepare a batch of prompts with different lengths by using padding and an attention mask.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Draw the schedule of a static batch and identify its idle slots.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Calculate utilization, throughput and completion times for static and continuous batching.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Describe how prefill and decode compete for the same GPU.</span></li>
+        </ul>
+      </div>
+      <p style="margin-top:18px;">A GPU that serves one request at a time leaves most of its computing capacity unused during decoding. Each decode pass calculates a single position but still reads all the weights from memory. Processing several requests in the same pass spreads that cost over all of them, which is the purpose of <strong>batching</strong>.</p>
+      <p>Batching raises a new question, because requests differ in length and arrive at different times. This lesson compares two answers. Static batching keeps the same group of requests until the longest one ends, and continuous batching changes the group after every pass. The <a href="#notebook">companion notebook</a> calculates both schedules and runs a real batch with GPT-2.</p>
+    </section>
+
+    <section id="model" data-toc="The model used">
+      <h2>The model used in this lesson</h2>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Property</th><th>Value</th></tr></thead>
+          <tbody>
+            <tr><td>Model</td><td><code>openai-community/gpt2</code></td></tr>
+            <tr><td>KV cache per layer</td><td>Keys and Values of shape <code>(batch, 12, seq_len, 64)</code></td></tr>
+            <tr><td>Batch slots in the worked example</td><td>4</td></tr>
+            <tr><td>Requests in the worked example</td><td>8</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="why" data-toc="Why batching helps">
+      <p class="sec-n">Concept 1</p>
+      <h2>Why batching increases throughput</h2>
+      <p>A decode pass contains two kinds of work: reading the weights from GPU memory and calculating with them. For a single request the calculation is small, so the pass spends most of its time waiting for memory. Module 10 calculates this effect for a specific GPU.</p>
+      <p>With a batch, the weights are read once and used for every sequence. The time per pass therefore increases slowly at first, while the number of tokens per pass increases in proportion to the batch size. <strong>Throughput</strong> is the number of tokens generated for all users per second, and it rises.</p>
+      <p>The benefit has limits. Every additional sequence needs its own KV cache, so the batch size is bounded by memory. Very large batches also make each pass slower, which increases the inter-token latency of every user.</p>
+    </section>
+
+    <section id="padding" data-toc="Padding prompts">
+      <p class="sec-n">Concept 2</p>
+      <h2>Padding prompts of different lengths</h2>
+      <p>A batch is processed as one tensor, so all its rows must have the same length. <strong>Padding</strong> adds a special token to the shorter prompts until they match the longest. The <strong>attention mask</strong> contains 1 for real tokens and 0 for padding, and the model ignores every position marked 0.</p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Prompt</th><th>Tokens after left padding</th><th>Attention mask</th></tr></thead>
+          <tbody>
+            <tr><td><em>Hello</em></td><td><code>[PAD] [PAD] [PAD] Hello</code></td><td><code>0 0 0 1</code></td></tr>
+            <tr><td><em>The capital of France</em></td><td><code>The capital of France</code></td><td><code>1 1 1 1</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>For generation, the padding must be on the left. The model predicts the next token from the last position in each row, and this position must hold a real token. With padding on the right, the shorter prompt would continue from a padding token.</p>
+      <p>Padding uses memory and computation without producing output. Many inference engines avoid it by storing the sequences of a batch one after another and recording where each begins.</p>
+    </section>
+
+    <section id="static" data-toc="Static batching">
+      <p class="sec-n">Concept 3</p>
+      <h2>Static batching</h2>
+      <p>In <strong>static batching</strong>, the server collects a fixed number of requests, processes them together and returns the results when all have finished. The method is simple, and it suits offline jobs in which all inputs are known in advance.</p>
+      <p>Its weakness is the difference in output length. A request that ends after 2 tokens keeps its slot until the longest request in the batch ends. During this time the slot is idle, and new requests must wait although the GPU has capacity.</p>
+    </section>
+
+    <section id="continuous" data-toc="Continuous batching">
+      <p class="sec-n">Concept 4</p>
+      <h2>Continuous batching</h2>
+      <p><strong>Continuous batching</strong> makes the decision after every decode pass instead of once per batch. When a sequence ends, the scheduler returns its result, releases its KV cache and gives the slot to the next waiting request. This approach is also called <strong>iteration-level scheduling</strong>, because one decode pass is one iteration.</p>
+      <p>The method was introduced by the Orca system, and it is now standard in inference engines. It depends on flexible memory management: a request that joins at any moment needs space for its KV cache at that moment. The block-based allocation from Module 7 provides it.</p>
+    </section>
+
+    <section id="prefill" data-toc="Prefill in a running batch">
+      <p class="sec-n">Concept 5</p>
+      <h2>Prefill inside a running batch</h2>
+      <p>A request that joins the batch must first pass through prefill. A long prompt contains much more work than one decode pass. If the engine processes it in one piece, all other users wait, and their inter-token latency shows a sudden pause.</p>
+      <p><strong>Chunked prefill</strong> divides the prompt into pieces and processes one piece together with each decode pass. The active requests continue to receive tokens. The cost is a slightly longer time to first token for the new request, because its prefill is spread over several passes.</p>
+    </section>
+
+    <section id="worked" data-toc="Worked example">
+      <p class="sec-n">Worked example</p>
+      <h2>Eight requests and four slots</h2>
+      <p>The scheduler below processes the same eight requests with either method. Each row is a GPU slot and each column is one decode pass, called a step in this example.</p>
+      <agenticed-inf-slot-scheduler></agenticed-inf-slot-scheduler>
+      <p>To keep the arithmetic clear, all requests are waiting at the start, every active request generates one token per step, and prefill is not counted. The output lengths are illustrative:</p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Request</th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th><th>G</th><th>H</th></tr></thead>
+          <tbody>
+            <tr><td>Output tokens</td><td>2</td><td>8</td><td>3</td><td>5</td><td>4</td><td>2</td><td>6</td><td>3</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="step">
+        <h3><span>Step 1</span>Schedule the static batches</h3>
+        <p>The first batch contains A, B, C and D and ends when B is complete, after 8 steps. The second contains E, F, G and H and lasts 6 steps. The total is 8 + 6 = <strong>14 steps</strong>.</p>
+      </div>
+
+      <div class="step">
+        <h3><span>Step 2</span>Calculate the static utilization</h3>
+        <p><strong>Slot utilization</strong> is the share of slot-steps that produce a token. The schedule contains 14 × 4 = 56 slot-steps and generates 33 tokens, so utilization is 33 / 56 = <strong>58.9%</strong>. The remaining 23 slot-steps are idle.</p>
+      </div>
+
+      <div class="step">
+        <h3><span>Step 3</span>Schedule the same requests continuously</h3>
+        <p>Request A ends after step 2, and E takes its slot at step 3. C ends after step 3, so F starts at step 4. When D and F end after step 5, G and H start at step 6. The last request ends after <strong>11 steps</strong>.</p>
+      </div>
+
+      <div class="step">
+        <h3><span>Step 4</span>Compare the results</h3>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead><tr><th>Measure</th><th>Static</th><th>Continuous</th></tr></thead>
+            <tbody>
+              <tr><td>Total steps</td><td>14</td><td>11</td></tr>
+              <tr><td>Slot utilization</td><td>58.9%</td><td>75.0%</td></tr>
+              <tr><td>Tokens per step</td><td>2.36</td><td>3.00</td></tr>
+              <tr><td>Average completion step</td><td>11.0</td><td>6.0</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>In the static schedule, results are returned when the batch ends, so all four requests of the first batch complete at step 8. The continuous schedule returns each result as soon as it is ready. The same work finishes in 21% fewer steps, and the average request completes 45% earlier.</p>
+      </div>
+    </section>
+
+    <section id="equal" data-toc="Changing one input">
+      <p class="sec-n">Comparison</p>
+      <h2>Changing one input: equal output lengths</h2>
+      <p>Suppose that all eight requests generate 4 tokens. The two methods then produce the same schedule: two groups of four requests, 8 steps and 100% utilization.</p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Output lengths</th><th>Static steps</th><th>Continuous steps</th></tr></thead>
+          <tbody>
+            <tr><td>2, 8, 3, 5, 4, 2, 6, 3</td><td>14</td><td>11</td></tr>
+            <tr><td>4, 4, 4, 4, 4, 4, 4, 4</td><td>8</td><td>8</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Continuous batching gains nothing here, because no slot becomes free before the others. Its advantage comes from variation in the output lengths and arrival times. Real conversations vary widely, so the advantage in production is usually considerable.</p>
+    </section>
+
+    <section id="notebook" data-toc="Companion notebook">
+      <p class="sec-n">Lab · For developers</p>
+      <h2>Reproduce the worked example in Python</h2>
+      <div class="nb">
+        <div class="nb__main">
+          <span class="nb__tag">Jupyter notebook · 35–45 min</span>
+          <h3>Two schedulers and a real batch</h3>
+          <p>Run a padded batch with <code>openai-community/gpt2</code>, then simulate static and continuous batching on the same eight requests and compare the schedules.</p>
+          <ol><li><span>Left padding and the <code>attention_mask</code></span></li><li><span>A static schedule with idle slots</span></li><li><span>A continuous schedule, step by step</span></li><li><span>Utilization, tokens per step and completion times</span></li></ol>
+        </div>
+        <div class="nb__side">
+          <a class="btn btn--light" href="https://colab.research.google.com/github/AgenticEdOrg/AgenticEd/blob/main/labs/llm_inference_08_batching.ipynb" target="_blank" rel="noopener">Open in Colab <span class="arrow">→</span></a>
+          <a class="btn btn--outline-light" href="https://github.com/AgenticEdOrg/AgenticEd/blob/main/labs/llm_inference_08_batching.ipynb" target="_blank" rel="noopener">View on GitHub</a>
+          <p class="nb__fine">Python on CPU, in Colab or locally. No API key needed; the first run downloads about 550 MB of model weights.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="deployment" data-toc="Consequences">
+      <h2>Consequences for deployment</h2>
+      <ul>
+        <li><strong>Use continuous batching for interactive services.</strong> Users arrive at different times and receive answers of different lengths.</li>
+        <li><strong>Static batching remains suitable for offline work</strong> with similar output lengths, where individual completion times do not matter.</li>
+        <li><strong>Set the maximum batch size deliberately.</strong> A larger value raises throughput and memory use, and it also raises the inter-token latency.</li>
+        <li><strong>Check the effect of long prompts.</strong> If active users see pauses when long prompts arrive, chunked prefill or a lower limit on prefill tokens per pass can help.</li>
+      </ul>
+      <p>Batching, block-based memory and scheduling must work together. Module 9 examines the inference engines that combine them.</p>
+    </section>
+
+    <section id="recap" data-toc="Recap">
+      <h2>Recap</h2>
+      <div class="key"><div class="key__lbl">Remember</div>
+        <ul style="margin:0;">
+          <li><strong>Batching</strong> uses each reading of the weights for several sequences and therefore increases throughput.</li>
+          <li>Prompts of different lengths need <strong>left padding</strong> and an <strong>attention mask</strong>.</li>
+          <li><strong>Static batching</strong> keeps slots idle until the longest request in the batch ends.</li>
+          <li><strong>Continuous batching</strong> refills a slot after any decode pass. In the worked example, it reduces the schedule from 14 steps to 11 and raises utilization from 58.9% to 75.0%.</li>
+          <li><strong>Chunked prefill</strong> prevents long prompts from interrupting the active requests.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="terms" data-toc="Key terms">
+      <h2>Key terms</h2>
+      <div class="terms">
+        <div class="term"><b>Batching</b><span>Processing several sequences in the same forward pass.</span></div>
+        <div class="term"><b>Throughput</b><span>The number of tokens generated for all users per unit of time.</span></div>
+        <div class="term"><b>Slot</b><span>A place in the batch that holds one active sequence.</span></div>
+        <div class="term"><b>Padding</b><span>Special tokens added so that all rows of a batch have the same length.</span></div>
+        <div class="term"><b>Attention mask</b><span>A tensor that marks real tokens with 1 and padding with 0.</span></div>
+        <div class="term"><b>Static batching</b><span>A method in which a batch stays together until its longest request ends.</span></div>
+        <div class="term"><b>Continuous batching</b><span>A method in which requests join and leave the batch after any decode pass.</span></div>
+        <div class="term"><b>Iteration-level scheduling</b><span>Making scheduling decisions after every decode pass.</span></div>
+        <div class="term"><b>Slot utilization</b><span>The share of slot-steps that produce a token.</span></div>
+        <div class="term"><b>Chunked prefill</b><span>Dividing the prefill of a long prompt over several passes.</span></div>
+      </div>
+    </section>
+
+    <section id="sources" data-toc="Sources">
+      <h2>Sources</h2>
+      <ul class="reading">
+        <li><a href="https://www.usenix.org/conference/osdi22/presentation/yu" target="_blank" rel="noopener"><span>Orca: A Distributed Serving System for Transformer-Based Generative Models</span> <small>Yu et al., 2022 · iteration-level scheduling</small></a></li>
+        <li><a href="https://arxiv.org/abs/2403.02310" target="_blank" rel="noopener"><span>Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve</span> <small>Agrawal et al., 2024 · chunked prefill and its effect on active requests</small></a></li>
+        <li><a href="https://arxiv.org/abs/2309.06180" target="_blank" rel="noopener"><span>Efficient Memory Management for Large Language Model Serving with PagedAttention</span> <small>Kwon et al., 2023 · memory management for changing batches</small></a></li>
+        <li><a href="https://huggingface.co/blog/continuous_batching" target="_blank" rel="noopener"><span>Continuous batching from first principles</span> <small>Hugging Face · padding, attention masks and dynamic scheduling</small></a></li>
+      </ul>
+      <div class="next-week" style="margin-top:28px;">
+        <div><small>Up next · Module 9</small><h3>Inference Engines: vLLM and SGLang</h3><p>Which software combines batching, caching and scheduling?</p></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;"><a class="btn btn--light" href="llm-lesson-09.html">Start Lesson 9 <span class="arrow">→</span></a><a class="btn btn--outline-light" href="llm-course.html">Course outline</a></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer class="footer"><div class="wrap">
+    <div class="footer__grid">
+      <div><a class="footer__logo" href="index.html">Agentic<em>Ed</em></a><p class="footer__about">Free, practical AI-agent education for students, educators, and everyone else.</p></div>
+      <div><h4>Learn</h4><ul><li><a href="learn.html">Learning Paths</a></li><li><a href="week1.html">Start Week 1</a></li><li><a href="certifications/index.html">Certifications</a></li><li><a href="glossary.html">Glossary</a></li></ul></div>
+      <div><h4>Community</h4><ul><li><a href="sessions.html">Live Sessions</a></li><li><a href="blog/index.html">Blog</a></li><li><a href="international-advisory-board/index.html">Advisory Board</a></li><li><a href="feedback.html">Feedback</a></li></ul></div>
+      <div><h4>About</h4><ul><li><a href="approach.html">Our Approach</a></li><li><a href="faq.html">FAQ</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="mailto:hello@agenticed.org">Contact</a></li></ul></div>
+    </div>
+    <div class="footer__copy"><span>© 2026 AgenticEd · CC BY 4.0</span><span><a href="glossary.html">Glossary</a> · <a href="portfolio.html">Portfolio</a> · <a href="mailto:hello@agenticed.org">Contact</a></span></div></div></footer>
+
+<script src="animations/LLM%20Inference/Lecture%208/inf-slot-scheduler.js?v=20261225" defer></script>
+<script src="site.js?v=20261025"></script>
+<script src="lesson.js?v=20261110"></script>
+<script src="chatbot/widget/chatbot.js" defer></script>
+</body>
+</html>

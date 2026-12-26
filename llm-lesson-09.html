@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Lesson 9: Inference Engines: vLLM and SGLang · AgenticEd</title>
+  <meta name="description" content="LLM Inference Course, Lesson 9: the components of an inference engine, vLLM and SGLang, prefix caching, request order and multi-GPU parallelism."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="site.css?v=20261204"/>
+  <link rel="stylesheet" href="lesson.css?v=20261025"/>
+  <link rel="icon" type="image/png" href="images/favicon.png"/>
+  <script src="metrics-config.js"></script><script src="analytics.js"></script>
+  <style>
+    .step{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin:14px 0;}
+    .step h3{margin-top:0;}
+    .step h3 span{color:var(--violet);margin-right:6px;}
+    .note{margin:18px 0;padding:14px 18px;border-radius:12px;background:#FFF8EC;border:1px solid #F5DDB0;font-size:15px;color:#5C4510;}
+    .eq{margin:18px 0;padding:14px 18px;border-radius:12px;background:#fff;border:1px solid var(--line);text-align:center;font-size:17px;overflow-x:auto;}
+    .tbl-wrap{overflow-x:auto;margin:18px 0;}
+    .tbl{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:15px;}
+    .tbl th,.tbl td{padding:11px 16px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;}
+    .tbl th{font-family:'Outfit',sans-serif;background:#F5F0FF;}
+    pre.code{white-space:pre-wrap;}
+    /* Let the lesson column shrink to the screen so wide tables scroll inside .tbl-wrap. */
+    main.content{min-width:0;}
+    /* Source descriptions are long on this page: let them wrap on narrow screens. */
+    .content .reading small{white-space:normal;text-align:right;}
+    agenticed-inf-prefix-tree{display:block;margin:24px 0;}
+    .content p code,.content li code,.tbl code{overflow-wrap:anywhere;}
+    .term{min-width:0;overflow-wrap:anywhere;}
+    .content .reading a>*{min-width:0;}
+    .content sub,.content sup{font-size:.72em;line-height:0;}
+    /* Inline code anywhere in the dark notebook card (paragraphs, list items, spans). The id outranks
+       the light .content li code and .content p code rules in lesson.css. */
+    #notebook .nb code{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#E9E3FF;}
+  </style>
+  <link rel="stylesheet" href="chatbot/widget/chatbot.css" />
+  <meta name="agenticed-chat-api" content="https://agenticed-api-944092189238.us-central1.run.app" />
+</head>
+<body>
+<nav class="nav" aria-label="Main">
+  <div class="nav__inner">
+    <a href="index.html" class="nav__logo"><img class="brand-mark" src="images/agenticed-mark.png" alt="" aria-hidden="true"/>Agentic<em>Ed</em></a>
+    <button class="nav__toggle" aria-label="Open menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <ul class="nav__links">
+      <li><a href="learn.html" aria-current="page">Courses</a></li>
+      <li><a href="studio/" class="nav__studio">AI Studio</a></li>
+      <li><a href="certifications/index.html">Certifications</a></li>
+      <li><a href="sessions.html">Live Sessions</a></li>
+      <li><a href="blog/index.html">Blog</a></li>
+      <li><a href="international-advisory-board/index.html">International Advisory Committee</a></li>
+      <li><a href="research.html">Research</a></li>
+      <li><a href="dashboard.html">Dashboard</a></li>
+      <li><a href="llm-course.html" class="nav__cta">Course outline</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="lhero">
+  <div class="wash wash--fade" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="crumbs"><a href="index.html">Home</a><span>/</span><a href="learn.html">Learning Paths</a><span>/</span><a href="llm-course.html">LLM Inference Course</a><span>/</span><span>Lesson 9</span></div>
+    <span class="eye">Module 9 of 11 · LLM Inference Course</span>
+    <h1>Inference Engines: <span class="grad-text">vLLM and SGLang</span></h1>
+    <p class="lead">An inference engine combines batching, caching and scheduling in one server. This lesson examines two open-source engines and shows how a shared prefix can reduce prefill work.</p>
+    <div class="chips">
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>About 21 min</span>
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M5 20v-5M12 20V10M19 20V4"/></svg>Calculated by hand</span>
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Interactive prefix-tree puzzle</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap lesson">
+  <aside class="toc"><div class="toc__lbl">On this page</div><nav id="toc-links"></nav></aside>
+  <main class="content">
+
+    <section id="objectives" data-toc="Learning objectives">
+      <div class="objectives">
+        <h3>Learning objectives</h3>
+        <p style="margin:0 0 12px;">After this lesson, you will be able to:</p>
+        <ul>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Name the main components of an inference engine and describe what each one does.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Compare vLLM and SGLang by their design and by the workloads that suit them.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Explain prefix caching with block hashes and with a prefix tree.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Calculate how the order of requests changes the number of computed tokens.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Distinguish tensor parallelism from pipeline parallelism.</span></li>
+        </ul>
+      </div>
+      <p style="margin-top:18px;">The previous modules described separate methods: prefill and decode, sampling, quantization, block-based KV caches and continuous batching. An <strong>inference engine</strong> is the software that combines them. It loads a model, accepts requests, schedules them on the GPU and returns the generated tokens.</p>
+      <p>This lesson examines the parts of an engine and two widely used open-source examples, <strong>vLLM</strong> and <strong>SGLang</strong>. It then studies one method in detail: reusing the KV cache of a shared prefix between requests. The <a href="#notebook">companion notebook</a> reproduces this method with GPT-2 and counts the tokens that no longer need to be computed.</p>
+    </section>
+
+    <section id="model" data-toc="The model used">
+      <h2>The model used in this lesson</h2>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Property</th><th>Value</th></tr></thead>
+          <tbody>
+            <tr><td>Model in the notebook</td><td><code>openai-community/gpt2</code></td></tr>
+            <tr><td>KV cache per token in FP32</td><td>73,728 bytes</td></tr>
+            <tr><td>Requests in the worked example</td><td>6, with 112 tokens each</td></tr>
+            <tr><td>Cache capacity in the worked example</td><td>144 tokens</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="components" data-toc="What an engine does">
+      <p class="sec-n">Concept 1</p>
+      <h2>What an inference engine does</h2>
+      <p>A simple program can load a model and generate text, as the companion notebooks have shown. A server has further requirements. It must handle many users at once, use the GPU fully, stay within the memory limit and continue to work when a request fails.</p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Component</th><th>Responsibility</th><th>Module</th></tr></thead>
+          <tbody>
+            <tr><td>API server</td><td>Receives requests and streams tokens back to the client</td><td>2</td></tr>
+            <tr><td>Tokenizer</td><td>Converts text to token IDs and back</td><td>1</td></tr>
+            <tr><td>Scheduler</td><td>Selects the requests for the next pass and handles preemption</td><td>8</td></tr>
+            <tr><td>KV cache manager</td><td>Assigns, shares and releases cache blocks</td><td>7</td></tr>
+            <tr><td>Model executor</td><td>Runs the forward pass on one or more GPUs</td><td>3</td></tr>
+            <tr><td>Sampler</td><td>Chooses the next token from the logits</td><td>4</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The scheduler and the KV cache manager work closely together. A request can join the batch only if the cache manager can provide the blocks that it needs.</p>
+    </section>
+
+    <section id="vllm" data-toc="vLLM">
+      <p class="sec-n">Concept 2</p>
+      <h2>vLLM</h2>
+      <p><strong>vLLM</strong> began as a research project at the University of California, Berkeley, and introduced PagedAttention. It provides continuous batching, chunked prefill, quantized models, prefix caching and execution on several GPUs. It supports a wide range of models and hardware, which makes it a common first choice for general serving.</p>
+      <p>The following command starts a server:</p>
+      <pre class="code">vllm serve openai-community/gpt2 --max-model-len 1024</pre>
+    </section>
+
+    <section id="sglang" data-toc="SGLang">
+      <p class="sec-n">Concept 3</p>
+      <h2>SGLang</h2>
+      <p><strong>SGLang</strong> was designed for programs that call a model several times, such as agents, multi-step reasoning and structured extraction. These programs often send requests with the same beginning. Its runtime introduced <strong>RadixAttention</strong>, which organizes the KV cache as a prefix tree and reuses it automatically.</p>
+      <p>SGLang also accelerates <strong>structured output</strong>, such as text that must be valid JSON. It converts the required format into a finite-state machine, which lists the tokens allowed at each position. When only one continuation is possible, the engine can add several tokens without a separate pass for each.</p>
+      <pre class="code">sglang serve --model-path openai-community/gpt2</pre>
+    </section>
+
+    <section id="interface" data-toc="A common interface">
+      <p class="sec-n">Concept 4</p>
+      <h2>A common interface</h2>
+      <p>Both engines provide an HTTP interface that is compatible with the OpenAI API. A client sends the same request to either engine, so an application can change engines without changing its code.</p>
+      <pre class="code">curl http://localhost:8000/v1/completions \
+  -H "Content-Type: application/json" \
+  -d '{"model": "openai-community/gpt2", "prompt": "The capital of France is", "max_tokens": 5}'</pre>
+      <p>The address in the example is the default of vLLM. The compatible interface covers the common parameters, such as <code>temperature</code>, <code>top_p</code> and <code>max_tokens</code>. Parameters that exist in only one engine are extensions and reduce portability.</p>
+    </section>
+
+    <section id="prefix-caching" data-toc="Prefix caching">
+      <p class="sec-n">Concept 5</p>
+      <h2>Prefix caching</h2>
+      <p>Many requests share their first tokens. A service may add the same system prompt to every request, and several users may ask questions about the same document. For identical token sequences, the Keys and Values are also identical, because each position depends only on the tokens before it.</p>
+      <p><strong>Prefix caching</strong> keeps the KV cache of completed requests and reuses the matching part. The engine then computes prefill only for the remaining tokens, which shortens the time to first token. The two engines organize the cache differently.</p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th></th><th>vLLM: block hashes</th><th>SGLang: prefix tree</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Structure</strong></td><td>A table that maps the hash of a block to its location</td><td>A radix tree whose paths represent token sequences</td></tr>
+            <tr><td><strong>Key of an entry</strong></td><td>The tokens of the block and the hash of all blocks before it</td><td>The path from the root of the tree</td></tr>
+            <tr><td><strong>Unit of reuse</strong></td><td>Complete blocks</td><td>Matching token sequences on a path</td></tr>
+            <tr><td><strong>Removal</strong></td><td>Least recently used blocks that no request is using</td><td>Least recently used leaves of the tree</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>A <strong>radix tree</strong> stores sequences so that a common beginning appears only once. When the cache is full, both designs apply the <strong>least recently used (LRU)</strong> rule: the entry that has been unused for the longest time is removed first.</p>
+      <p>Only the beginning of a prompt can be reused. If the first token differs, every following Key and Value also differs. Prompts should therefore begin with the content that stays the same and end with the content that changes.</p>
+    </section>
+
+    <section id="multi-gpu" data-toc="Using several GPUs">
+      <p class="sec-n">Concept 6</p>
+      <h2>Using several GPUs</h2>
+      <p>A model whose weights exceed the memory of one GPU must be divided. There are two basic methods, and large deployments combine them.</p>
+      <ul>
+        <li><strong>Tensor parallelism</strong> divides the matrices inside each layer. All GPUs work on the same layer at the same time and exchange partial results in every layer, so they need a fast connection.</li>
+        <li><strong>Pipeline parallelism</strong> divides the model by layers. The first GPU processes the first group of layers and sends the activations to the next. Less data is exchanged, but one request does not become faster, because its layers still run one after another.</li>
+      </ul>
+      <p>Llama 3.1 70B shows why this matters. Its weights occupy 141.1 GB in FP16, so a single GPU with 80 GB cannot hold them.</p>
+      <p>With tensor parallelism on two such GPUs, each holds 70.6 GB of weights. After the 10% margin from Module 5, the pair has only 4.3 GB left for the KV cache, or about 13,000 tokens for all users together. Four GPUs leave about 150 GB, or 457,000 tokens.</p>
+    </section>
+
+    <section id="choosing" data-toc="Choosing an engine">
+      <p class="sec-n">Concept 7</p>
+      <h2>Choosing an engine</h2>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Situation</th><th>Suitable starting point</th></tr></thead>
+          <tbody>
+            <tr><td>General chat or completion service with many model types</td><td>vLLM</td></tr>
+            <tr><td>Agents, many calls per task, long shared prefixes</td><td>SGLang, or vLLM with prefix caching</td></tr>
+            <tr><td>Strict output formats</td><td>Either; compare both on the actual format</td></tr>
+            <tr><td>A single user on a laptop</td><td>A local runtime such as llama.cpp</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Both projects develop quickly and adopt each other's ideas, so published comparisons become outdated. The reliable method is to test both engines with the intended model, hardware and requests. Module 10 describes how to run such a test.</p>
+    </section>
+
+    <section id="worked" data-toc="Worked example">
+      <p class="sec-n">Worked example</p>
+      <h2>The order of six requests</h2>
+      <p>The puzzle below sends six requests to an engine with a prefix tree. The learner chooses the order, and the tree shows which parts are reused, computed or removed.</p>
+      <agenticed-inf-prefix-tree></agenticed-inf-prefix-tree>
+      <p>Every request consists of a system prompt with 32 tokens, one of two documents with 64 tokens, and a question with 16 tokens. Three requests concern document A and three concern document B. The numbers of tokens are illustrative.</p>
+
+      <div class="step">
+        <h3><span>Step 1</span>Calculate the work without prefix caching</h3>
+        <p>Each request has 32 + 64 + 16 = 112 tokens, and the engine computes 6 × 112 = <strong>672 tokens</strong> during prefill.</p>
+      </div>
+
+      <div class="step">
+        <h3><span>Step 2</span>Group the requests by document</h3>
+        <p>The cache holds 144 tokens. The order is A1, A2, A3, B1, B2, B3.</p>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead><tr><th>Request</th><th>Reused</th><th>Computed</th><th>Reason</th></tr></thead>
+            <tbody>
+              <tr><td>A1</td><td>0</td><td>112</td><td>The cache is empty</td></tr>
+              <tr><td>A2</td><td>96</td><td>16</td><td>System prompt and document A are cached</td></tr>
+              <tr><td>A3</td><td>96</td><td>16</td><td>The same prefix</td></tr>
+              <tr><td>B1</td><td>32</td><td>80</td><td>Only the system prompt matches</td></tr>
+              <tr><td>B2</td><td>96</td><td>16</td><td>System prompt and document B are cached</td></tr>
+              <tr><td>B3</td><td>96</td><td>16</td><td>The same prefix</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>The engine computes <strong>256 tokens</strong> and reuses 416. The <strong>cache hit rate</strong>, the share of prompt tokens found in the cache, is 416 / 672 = 61.9%.</p>
+      </div>
+
+      <div class="step">
+        <h3><span>Step 3</span>Alternate the documents</h3>
+        <p>The order is now A1, B1, A2, B2, A3, B3. The cache cannot hold both documents together with the current question: 32 + 64 + 64 = 160 tokens already exceed 144. Each request therefore removes the document that the next one needs. The first request computes 112 tokens, and each of the other five computes 80.</p>
+        <p>The total is 112 + 5 × 80 = <strong>512 tokens</strong>, with a hit rate of 160 / 672 = 23.8%. The requests and the cache are the same as in step 2, but the engine does twice as much prefill work.</p>
+      </div>
+    </section>
+
+    <section id="capacity" data-toc="Changing one input">
+      <p class="sec-n">Comparison</p>
+      <h2>Changing one input: the cache capacity</h2>
+      <p>The next table keeps the alternating order and changes only the capacity.</p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Capacity</th><th>Computed tokens</th><th>Hit rate</th></tr></thead>
+          <tbody>
+            <tr><td>144 tokens</td><td>512</td><td>23.8%</td></tr>
+            <tr><td>256 tokens</td><td>256</td><td>61.9%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>With 256 tokens, the complete tree fits: 32 + 2 × 64 + 6 × 16 = 256. Nothing is removed, and the order no longer matters. When memory is limited, a scheduler can obtain part of this benefit by choosing the order itself. SGLang does this by preferring waiting requests with the longest cached prefix, which is called <strong>cache-aware scheduling</strong>.</p>
+    </section>
+
+    <section id="notebook" data-toc="Companion notebook">
+      <p class="sec-n">Lab · For developers</p>
+      <h2>Reproduce the worked example in Python</h2>
+      <div class="nb">
+        <div class="nb__main">
+          <span class="nb__tag">Jupyter notebook · 35–45 min</span>
+          <h3>Prefix reuse and a prefix tree</h3>
+          <p>Reuse the KV cache of a shared prefix with <code>openai-community/gpt2</code>, then simulate a prefix tree with limited capacity and compare two request orders.</p>
+          <ol><li><span>The same logits with a reused prefix</span></li><li><span>Tokens computed with and without reuse</span></li><li><span>An LRU prefix tree in plain Python</span></li><li><span>Grouped and alternating request orders</span></li></ol>
+        </div>
+        <div class="nb__side">
+          <a class="btn btn--light" href="https://colab.research.google.com/github/AgenticEdOrg/AgenticEd/blob/main/labs/llm_inference_09_engines_prefix_caching.ipynb" target="_blank" rel="noopener">Open in Colab <span class="arrow">→</span></a>
+          <a class="btn btn--outline-light" href="https://github.com/AgenticEdOrg/AgenticEd/blob/main/labs/llm_inference_09_engines_prefix_caching.ipynb" target="_blank" rel="noopener">View on GitHub</a>
+          <p class="nb__fine">Python on CPU, in Colab or locally. No API key needed; the first run downloads about 550 MB of model weights.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="deployment" data-toc="Consequences">
+      <h2>Consequences for deployment</h2>
+      <ul>
+        <li><strong>Place stable content first.</strong> A date or a user name at the start of a system prompt prevents reuse of everything after it.</li>
+        <li><strong>Measure the hit rate.</strong> Engines report it as a metric. A low value shows that prompts differ early or that the cache is too small.</li>
+        <li><strong>Separate customers where necessary.</strong> Reuse can reveal through shorter response times that a prefix was used before. vLLM provides a cache salt, a value that isolates the cache of each customer.</li>
+        <li><strong>Fix the version.</strong> Default settings change between releases, so record the version of the engine together with its configuration.</li>
+      </ul>
+      <p>An engine offers many settings, and each one affects latency, throughput or memory. Module 10 explains how to measure these effects and how to decide what to change.</p>
+    </section>
+
+    <section id="recap" data-toc="Recap">
+      <h2>Recap</h2>
+      <div class="key"><div class="key__lbl">Remember</div>
+        <ul style="margin:0;">
+          <li>An <strong>inference engine</strong> combines an API server, a scheduler, a KV cache manager, a model executor and a sampler.</li>
+          <li><strong>vLLM</strong> introduced PagedAttention and suits general serving. <strong>SGLang</strong> introduced RadixAttention and suits programs with many related calls.</li>
+          <li><strong>Prefix caching</strong> reuses Keys and Values for identical beginnings. In the worked example, it reduces prefill from 672 to 256 tokens.</li>
+          <li>With limited capacity, the order of requests matters: alternating documents doubles the work to 512 tokens.</li>
+          <li><strong>Tensor parallelism</strong> divides each layer across GPUs, and <strong>pipeline parallelism</strong> assigns different layers to different GPUs.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="terms" data-toc="Key terms">
+      <h2>Key terms</h2>
+      <div class="terms">
+        <div class="term"><b>Inference engine</b><span>Software that loads a model and serves many requests efficiently.</span></div>
+        <div class="term"><b>vLLM</b><span>An open-source inference engine that introduced PagedAttention.</span></div>
+        <div class="term"><b>SGLang</b><span>An open-source inference engine that introduced RadixAttention.</span></div>
+        <div class="term"><b>Prefix caching</b><span>Reusing the KV cache of tokens that several prompts share at the beginning.</span></div>
+        <div class="term"><b>RadixAttention</b><span>A method that stores the KV cache of many requests in a radix tree.</span></div>
+        <div class="term"><b>Radix tree</b><span>A tree that stores sequences so that shared beginnings appear only once.</span></div>
+        <div class="term"><b>Least recently used (LRU)</b><span>A removal rule that discards the entry unused for the longest time.</span></div>
+        <div class="term"><b>Cache hit rate</b><span>The share of prompt tokens found in the cache.</span></div>
+        <div class="term"><b>Cache-aware scheduling</b><span>Choosing the order of requests to increase reuse of the cache.</span></div>
+        <div class="term"><b>Structured output</b><span>Generated text that must follow a defined format, such as JSON.</span></div>
+        <div class="term"><b>Tensor parallelism</b><span>Dividing the matrices inside each layer across several GPUs.</span></div>
+        <div class="term"><b>Pipeline parallelism</b><span>Assigning different layers of a model to different GPUs.</span></div>
+      </div>
+    </section>
+
+    <section id="sources" data-toc="Sources">
+      <h2>Sources</h2>
+      <ul class="reading">
+        <li><a href="https://arxiv.org/abs/2309.06180" target="_blank" rel="noopener"><span>Efficient Memory Management for Large Language Model Serving with PagedAttention</span> <small>Kwon et al., 2023 · the design of vLLM</small></a></li>
+        <li><a href="https://arxiv.org/abs/2312.07104" target="_blank" rel="noopener"><span>SGLang: Efficient Execution of Structured Language Model Programs</span> <small>Zheng et al., 2023 · RadixAttention, cache-aware scheduling and structured output</small></a></li>
+        <li><a href="https://docs.vllm.ai/en/latest/design/prefix_caching.html" target="_blank" rel="noopener"><span>Automatic prefix caching</span> <small>vLLM documentation · block hashes, full blocks and cache salts</small></a></li>
+        <li><a href="https://docs.vllm.ai/en/latest/serving/parallelism_scaling.html" target="_blank" rel="noopener"><span>Parallelism and scaling</span> <small>vLLM documentation · tensor and pipeline parallelism</small></a></li>
+        <li><a href="https://docs.vllm.ai/en/latest/serving/openai_compatible_server.html" target="_blank" rel="noopener"><span>OpenAI-compatible server</span> <small>vLLM documentation · the interface and its extensions</small></a></li>
+        <li><a href="https://docs.sglang.io/" target="_blank" rel="noopener"><span>SGLang documentation</span> <small>features and server commands</small></a></li>
+      </ul>
+      <div class="next-week" style="margin-top:28px;">
+        <div><small>Up next · Module 10</small><h3>Benchmarking and Optimizing Inference</h3><p>How can the speed of an inference engine be measured and improved?</p></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;"><a class="btn btn--light" href="llm-lesson-10.html">Start Lesson 10 <span class="arrow">→</span></a><a class="btn btn--outline-light" href="llm-course.html">Course outline</a></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer class="footer"><div class="wrap">
+    <div class="footer__grid">
+      <div><a class="footer__logo" href="index.html">Agentic<em>Ed</em></a><p class="footer__about">Free, practical AI-agent education for students, educators, and everyone else.</p></div>
+      <div><h4>Learn</h4><ul><li><a href="learn.html">Learning Paths</a></li><li><a href="week1.html">Start Week 1</a></li><li><a href="certifications/index.html">Certifications</a></li><li><a href="glossary.html">Glossary</a></li></ul></div>
+      <div><h4>Community</h4><ul><li><a href="sessions.html">Live Sessions</a></li><li><a href="blog/index.html">Blog</a></li><li><a href="international-advisory-board/index.html">Advisory Board</a></li><li><a href="feedback.html">Feedback</a></li></ul></div>
+      <div><h4>About</h4><ul><li><a href="approach.html">Our Approach</a></li><li><a href="faq.html">FAQ</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="mailto:hello@agenticed.org">Contact</a></li></ul></div>
+    </div>
+    <div class="footer__copy"><span>© 2026 AgenticEd · CC BY 4.0</span><span><a href="glossary.html">Glossary</a> · <a href="portfolio.html">Portfolio</a> · <a href="mailto:hello@agenticed.org">Contact</a></span></div></div></footer>
+
+<script src="animations/LLM%20Inference/Lecture%209/inf-prefix-tree.js?v=20261225" defer></script>
+<script src="site.js?v=20261025"></script>
+<script src="lesson.js?v=20261110"></script>
+<script src="chatbot/widget/chatbot.js" defer></script>
+</body>
+</html>

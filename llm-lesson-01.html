@@ -27,8 +27,9 @@
     /* Source descriptions are long on this page: let them wrap on narrow screens. */
     .content .reading small{white-space:normal;text-align:right;}
     agenticed-inf-prompt-processing{display:block;margin:24px 0;}
-    /* Inline code inside the dark notebook card: the default light code background is unreadable there. */
-    .content .nb p code{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#E9E3FF;}
+    /* Inline code anywhere in the dark notebook card (paragraphs, list items, spans). The id outranks
+       the light .content li code and .content p code rules in lesson.css. */
+    #notebook .nb code{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#E9E3FF;}
   </style>
   <link rel="stylesheet" href="chatbot/widget/chatbot.css" />
   <meta name="agenticed-chat-api" content="https://agenticed-api-944092189238.us-central1.run.app" />
