@@ -29,8 +29,9 @@
     agenticed-inf-prefill-decode{display:block;margin:24px 0;}
     .content p code,.content li code,.tbl code{overflow-wrap:anywhere;}
     .term{min-width:0;overflow-wrap:anywhere;}
-    /* Inline code inside the dark notebook card: the default light code background is unreadable there. */
-    .content .nb p code{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#E9E3FF;}
+    /* Inline code anywhere in the dark notebook card (paragraphs, list items, spans). The id outranks
+       the light .content li code and .content p code rules in lesson.css. */
+    #notebook .nb code{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#E9E3FF;}
   </style>
   <link rel="stylesheet" href="chatbot/widget/chatbot.css" />
   <meta name="agenticed-chat-api" content="https://agenticed-api-944092189238.us-central1.run.app" />
@@ -312,8 +313,8 @@
         <li><a href="https://arxiv.org/abs/2401.09670" target="_blank" rel="noopener">DistServe: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving <small>Zhong et al., 2024 · separate prefill and decode</small></a></li>
       </ul>
       <div class="next-week" style="margin-top:28px;">
-        <div><small>Up next · Module 4 (coming soon)</small><h3>Autoregressive Decoding and Sampling</h3><p>How do decoding strategies choose each token?</p></div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;"><a class="btn btn--light" href="llm-course.html">Course outline <span class="arrow">→</span></a><a class="btn btn--outline-light" href="llm-lesson-02.html">Review Lesson 2</a></div>
+        <div><small>Up next · Module 4</small><h3>Autoregressive Decoding and Sampling</h3><p>How do decoding strategies choose each token?</p></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;"><a class="btn btn--light" href="llm-lesson-04.html">Start Lesson 4 <span class="arrow">→</span></a><a class="btn btn--outline-light" href="llm-course.html">Course outline</a></div>
       </div>
     </section>
   </main>

@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Lesson 10: Benchmarking and Optimizing Inference · AgenticEd</title>
+  <meta name="description" content="LLM Inference Course, Lesson 10: latency and throughput metrics, percentiles, load tests, the roofline model and speculative decoding, with limits calculated from published values."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="site.css?v=20261204"/>
+  <link rel="stylesheet" href="lesson.css?v=20261025"/>
+  <link rel="icon" type="image/png" href="images/favicon.png"/>
+  <script src="metrics-config.js"></script><script src="analytics.js"></script>
+  <style>
+    .step{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin:14px 0;}
+    .step h3{margin-top:0;}
+    .step h3 span{color:var(--violet);margin-right:6px;}
+    .note{margin:18px 0;padding:14px 18px;border-radius:12px;background:#FFF8EC;border:1px solid #F5DDB0;font-size:15px;color:#5C4510;}
+    .eq{margin:18px 0;padding:14px 18px;border-radius:12px;background:#fff;border:1px solid var(--line);text-align:center;font-size:17px;overflow-x:auto;}
+    .tbl-wrap{overflow-x:auto;margin:18px 0;}
+    .tbl{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:15px;}
+    .tbl th,.tbl td{padding:11px 16px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;}
+    .tbl th{font-family:'Outfit',sans-serif;background:#F5F0FF;}
+    pre.code{white-space:pre-wrap;}
+    /* Let the lesson column shrink to the screen so wide tables scroll inside .tbl-wrap. */
+    main.content{min-width:0;}
+    /* Source descriptions are long on this page: let them wrap on narrow screens. */
+    .content .reading small{white-space:normal;text-align:right;}
+    agenticed-inf-roofline{display:block;margin:24px 0;}
+    .content p code,.content li code,.tbl code{overflow-wrap:anywhere;}
+    .term{min-width:0;overflow-wrap:anywhere;}
+    .content .reading a>*{min-width:0;}
+    .content sub,.content sup{font-size:.72em;line-height:0;}
+    /* Inline code anywhere in the dark notebook card (paragraphs, list items, spans). The id outranks
+       the light .content li code and .content p code rules in lesson.css. */
+    #notebook .nb code{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#E9E3FF;}
+  </style>
+  <link rel="stylesheet" href="chatbot/widget/chatbot.css" />
+  <meta name="agenticed-chat-api" content="https://agenticed-api-944092189238.us-central1.run.app" />
+</head>
+<body>
+<nav class="nav" aria-label="Main">
+  <div class="nav__inner">
+    <a href="index.html" class="nav__logo"><img class="brand-mark" src="images/agenticed-mark.png" alt="" aria-hidden="true"/>Agentic<em>Ed</em></a>
+    <button class="nav__toggle" aria-label="Open menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <ul class="nav__links">
+      <li><a href="learn.html" aria-current="page">Courses</a></li>
+      <li><a href="studio/" class="nav__studio">AI Studio</a></li>
+      <li><a href="certifications/index.html">Certifications</a></li>
+      <li><a href="sessions.html">Live Sessions</a></li>
+      <li><a href="blog/index.html">Blog</a></li>
+      <li><a href="international-advisory-board/index.html">International Advisory Committee</a></li>
+      <li><a href="research.html">Research</a></li>
+      <li><a href="dashboard.html">Dashboard</a></li>
+      <li><a href="llm-course.html" class="nav__cta">Course outline</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="lhero">
+  <div class="wash wash--fade" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="crumbs"><a href="index.html">Home</a><span>/</span><a href="learn.html">Learning Paths</a><span>/</span><a href="llm-course.html">LLM Inference Course</a><span>/</span><span>Lesson 10</span></div>
+    <span class="eye">Module 10 of 11 · LLM Inference Course</span>
+    <h1>Benchmarking and <span class="grad-text">Optimizing Inference</span></h1>
+    <p class="lead">An optimization helps only when it addresses the actual limit. This lesson explains how to measure an inference server and how to determine whether memory or computation limits it.</p>
+    <div class="chips">
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>About 23 min</span>
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M5 20v-5M12 20V10M19 20V4"/></svg>Theoretical limits shown</span>
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Interactive roofline canvas</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap lesson">
+  <aside class="toc"><div class="toc__lbl">On this page</div><nav id="toc-links"></nav></aside>
+  <main class="content">
+
+    <section id="objectives" data-toc="Learning objectives">
+      <div class="objectives">
+        <h3>Learning objectives</h3>
+        <p style="margin:0 0 12px;">After this lesson, you will be able to:</p>
+        <ul>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Define the main latency and throughput metrics and choose suitable ones for an application.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Design a benchmark with warm-up, repeated runs and realistic load.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Interpret percentiles and explain why the average can be misleading.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Calculate the arithmetic intensity of a workload and locate it on a roofline.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Select an optimization that addresses the measured limit, including speculative decoding.</span></li>
+        </ul>
+      </div>
+      <p style="margin-top:18px;">An inference engine offers many settings, and each one can improve one property while making another worse. A decision therefore requires measurements that can be repeated and compared. It also requires an explanation of the result, because an optimization helps only when it addresses the actual limit.</p>
+      <p>This lesson covers both parts. The first half describes how to measure latency and throughput correctly. The second half uses the <strong>roofline model</strong> to determine whether memory or computation limits a workload, and connects each limit to the optimizations from earlier modules. The <a href="#notebook">companion notebook</a> measures GPT-2 on the notebook's own CPU.</p>
+    </section>
+
+    <section id="model" data-toc="The model used">
+      <h2>The model used in this lesson</h2>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Property</th><th>Value</th></tr></thead>
+          <tbody>
+            <tr><td>Model for the calculations</td><td><code>meta-llama/Llama-3.1-8B</code></td></tr>
+            <tr><td>Parameters</td><td>8,030,261,248</td></tr>
+            <tr><td>KV cache per token in FP16</td><td>131,072 bytes</td></tr>
+            <tr><td>GPU for the calculations</td><td>NVIDIA A100 with 80 GB (SXM)</td></tr>
+            <tr><td>Published peak computation in FP16</td><td>312 × 10<sup>12</sup> operations per second</td></tr>
+            <tr><td>Published peak memory bandwidth</td><td>2,039 GB per second</td></tr>
+            <tr><td>Model in the notebook</td><td><code>openai-community/gpt2</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The GPU values are the peak values published by the manufacturer. All times calculated from them are <strong>theoretical lower limits, not measurements</strong>. A real system is slower.</p>
+    </section>
+
+    <section id="metrics" data-toc="What to measure">
+      <p class="sec-n">Concept 1</p>
+      <h2>What to measure</h2>
+      <p>Module 3 introduced two latency metrics. <strong>Time to first token (TTFT)</strong> covers the queue and prefill, and <strong>inter-token latency (ITL)</strong> describes the pace of decoding. Two further metrics complete the description:</p>
+      <ul>
+        <li><strong>End-to-end latency</strong> is the time from the request to the last token. It is approximately TTFT + (output tokens − 1) × ITL.</li>
+        <li><strong>Throughput</strong> is the total number of tokens, or requests, that the server completes per second.</li>
+      </ul>
+      <p>Throughput alone can hide poor service. A server can process many tokens while individual users wait too long. <strong>Goodput</strong> counts only the requests that meet their latency targets, so it describes useful capacity.</p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Application</th><th>Most relevant metric</th></tr></thead>
+          <tbody>
+            <tr><td>Interactive chat</td><td>TTFT and ITL</td></tr>
+            <tr><td>Code completion</td><td>End-to-end latency for short outputs</td></tr>
+            <tr><td>Overnight document processing</td><td>Throughput and cost</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="method" data-toc="How to measure">
+      <p class="sec-n">Concept 2</p>
+      <h2>How to measure</h2>
+      <ul>
+        <li><strong>Exclude the warm-up.</strong> The first requests include one-time work such as memory allocation and compilation. They are run and discarded.</li>
+        <li><strong>Use realistic lengths.</strong> Prompt and output lengths determine the balance of prefill and decode. They should follow the distribution of the real application.</li>
+        <li><strong>Repeat the test.</strong> A single run cannot show the variation between runs.</li>
+        <li><strong>Record the configuration.</strong> Model, precision, engine version, hardware and load must be reported with the result.</li>
+        <li><strong>Increase the load step by step.</strong> A server that is fast for one user may be slow for fifty.</li>
+      </ul>
+      <p>The load can be generated in two ways. A <strong>closed-loop</strong> test keeps a fixed number of users, and each one sends the next request after receiving an answer. An <strong>open-loop</strong> test sends requests at a fixed rate, regardless of how quickly the server answers. The open-loop method shows how queues grow when the server is overloaded, which a closed-loop test can hide.</p>
+    </section>
+
+    <section id="percentiles" data-toc="Percentiles">
+      <p class="sec-n">Concept 3</p>
+      <h2>Percentiles instead of averages</h2>
+      <p>Latency measurements usually contain a few very slow requests. A <strong>percentile</strong> describes the distribution better than an average: the 90th percentile, written <strong>p90</strong>, is the value that 90% of the measurements do not exceed. The median is the <strong>p50</strong>.</p>
+      <p>Consider ten illustrative TTFT values in milliseconds: 182, 190, 195, 198, 201, 204, 210, 223, 260 and 740. The average is 260.3 ms, although nine of the ten requests were as fast or faster. The p50 is 201 ms, the p90 is 260 ms and the p99 is 740 ms. The average describes neither the typical request nor the slowest one.</p>
+      <p>Service targets are therefore usually defined for the p95 or p99. A reliable p99 needs many measurements, because only one request in a hundred lies above it.</p>
+    </section>
+
+    <section id="load" data-toc="Load and concurrency">
+      <p class="sec-n">Concept 4</p>
+      <h2>Load, latency and concurrency</h2>
+      <p>Three quantities of a stable system are connected by <strong>Little's law</strong>:</p>
+      <div class="eq">average number of active requests = arrival rate × average time in the system</div>
+      <p>A server that receives 5 requests per second, each of which takes 4 seconds, has on average 20 active requests. With 8,192 cached tokens per request, Llama 3.1 8B then needs 20 × 1.07 = 21.5 GB of KV cache. The law connects the load with the memory calculation from Module 5.</p>
+    </section>
+
+    <section id="roofline" data-toc="The roofline model">
+      <p class="sec-n">Concept 5</p>
+      <h2>The roofline model</h2>
+      <p>Every pass performs two kinds of work: moving bytes from GPU memory and calculating with them. The slower of the two determines the time. The <strong>arithmetic intensity</strong> describes the balance between them:</p>
+      <div class="eq">arithmetic intensity <em>I</em> = floating-point operations / bytes read from memory</div>
+      <p>The highest rate that a processor can reach is the smaller of two limits:</p>
+      <div class="eq">attainable rate = min(peak computation, <em>I</em> × memory bandwidth)</div>
+      <p>Drawn as a graph, these limits form a sloped line that ends in a horizontal line, like the outline of a roof. The two lines meet at the <strong>ridge point</strong>, which is peak computation / memory bandwidth. For the A100 it is 312 × 10<sup>12</sup> / 2,039 × 10<sup>9</sup> = <strong>153 operations per byte</strong>.</p>
+      <ul>
+        <li>To the left of the ridge point, a workload is <strong>memory-bound</strong>. Faster arithmetic does not help, because the processor waits for data.</li>
+        <li>To the right, it is <strong>compute-bound</strong>. Faster memory does not help, because the data already arrives quickly enough.</li>
+      </ul>
+    </section>
+
+    <section id="position" data-toc="Where inference lies">
+      <p class="sec-n">Concept 6</p>
+      <h2>Where LLM inference lies</h2>
+      <p>The calculation uses two approximations. Each parameter needs about two operations per token, one multiplication and one addition. Each pass reads all weights once and the KV cache of every active sequence once.</p>
+      <p>For one decode pass with batch size <em>B</em>, the intensity is therefore 2 × parameters × <em>B</em> / (weight bytes + <em>B</em> × KV cache bytes). A batch reads the weights only once, so the intensity rises with the batch size. During prefill, one pass processes the entire prompt, and the intensity is high even for a single request.</p>
+      <p>This explains the difference between the two phases that Module 3 introduced. <strong>Decoding with a small batch is memory-bound, and prefill of a long prompt is compute-bound.</strong></p>
+    </section>
+
+    <section id="optimizations" data-toc="Limits and optimizations">
+      <p class="sec-n">Concept 7</p>
+      <h2>From the limit to the optimization</h2>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Limit</th><th>Optimizations that address it</th><th>Module</th></tr></thead>
+          <tbody>
+            <tr><td>Memory bandwidth during decoding</td><td>Larger batches; fewer bytes per weight</td><td>8, 6</td></tr>
+            <tr><td>Computation during prefill</td><td>Prefix caching; shorter prompts</td><td>9</td></tr>
+            <tr><td>Memory capacity</td><td>Quantization; block-based KV cache; more GPUs</td><td>6, 7, 9</td></tr>
+            <tr><td>Waiting in the queue</td><td>More replicas; limits on admission</td><td>11</td></tr>
+            <tr><td>One token per decode pass</td><td>Speculative decoding</td><td>This module</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><strong>Speculative decoding</strong> addresses the last row. A small <strong>draft model</strong> proposes several tokens, and the large <strong>target model</strong> checks all of them in one pass. Accepted tokens are kept, and the first rejected one is replaced by a token from the target model. The method of acceptance preserves the output distribution of the target model.</p>
+      <p>The benefit depends on the <strong>acceptance rate</strong> <em>α</em>, the probability that a proposed token is accepted. With <em>k</em> proposed tokens and a constant rate, the expected number of tokens per target pass is:</p>
+      <div class="eq">expected tokens = (1 − <em>α</em><sup><em>k</em>+1</sup>) / (1 − <em>α</em>)</div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Acceptance rate <em>α</em>, with <em>k</em> = 4</th><th>0.5</th><th>0.7</th><th>0.8</th><th>0.9</th></tr></thead>
+          <tbody>
+            <tr><td>Expected tokens per target pass</td><td>1.94</td><td>2.77</td><td>3.36</td><td>4.10</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The speed-up is smaller than these values, because the draft model also needs time. Speculative decoding helps most when the GPU is memory-bound, that is, with small batches. With large batches, the additional checking competes with other requests for computation.</p>
+    </section>
+
+    <section id="worked" data-toc="Worked example">
+      <p class="sec-n">Worked example</p>
+      <h2>Llama 3.1 8B on a roofline</h2>
+      <p>The canvas below places a workload on the roofline. The position is calculated from the formulas of sections 5 and 6 and moves when the batch size, precision or phase changes.</p>
+      <agenticed-inf-roofline></agenticed-inf-roofline>
+
+      <div class="step">
+        <h3><span>Step 1</span>Calculate one decode pass</h3>
+        <p>The batch size is 1, the precision is FP16 and the sequence has 1,024 cached tokens. The pass performs 2 × 8.03 × 10<sup>9</sup> = 16.06 × 10<sup>9</sup> operations. It reads 16.06 GB of weights and 0.13 GB of KV cache, together 16.19 GB.</p>
+      </div>
+
+      <div class="step">
+        <h3><span>Step 2</span>Find the intensity and the limit</h3>
+        <p>The intensity is 16.06 / 16.19 = <strong>0.99 operations per byte</strong>. This is far below the ridge point of 153, so the pass is memory-bound.</p>
+      </div>
+
+      <div class="step">
+        <h3><span>Step 3</span>Calculate the best possible time</h3>
+        <p>Reading 16.19 GB at 2,039 GB per second takes at least <strong>7.94 ms</strong>. A single user can therefore receive at most 1 / 0.00794 = <strong>126 tokens per second</strong>. The calculations alone would need only 0.05 ms, so the arithmetic units are idle for more than 99% of the time.</p>
+      </div>
+
+      <div class="step">
+        <h3><span>Step 4</span>Increase the batch size</h3>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead><tr><th>Batch size</th><th>Operations per byte</th><th>Lower limit per pass</th><th>Upper limit for all users</th><th>Limit</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>0.99</td><td>7.94 ms</td><td>126 tokens/s</td><td>Memory</td></tr>
+              <tr><td>8</td><td>7.50</td><td>8.40 ms</td><td>952 tokens/s</td><td>Memory</td></tr>
+              <tr><td>64</td><td>41.70</td><td>12.09 ms</td><td>5,294 tokens/s</td><td>Memory</td></tr>
+              <tr><td>256</td><td>81.54</td><td>24.73 ms</td><td>10,353 tokens/s</td><td>Memory</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>A batch of 8 increases the throughput limit almost eightfold and the time per pass by only 6%. For larger batches, the KV cache dominates the bytes read, and the gain becomes smaller. With this context length, the intensity approaches 119.7 and never reaches the ridge point.</p>
+      </div>
+    </section>
+
+    <section id="prompt" data-toc="Changing one input">
+      <p class="sec-n">Comparison</p>
+      <h2>Changing one input: the prompt length in prefill</h2>
+      <p>The next calculation keeps the model, precision and GPU, and examines prefill for a single request. One pass processes all prompt tokens and reads the weights once.</p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Prompt tokens</th><th>Operations per byte</th><th>Lower limit</th><th>Limit</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>1.0</td><td>7.88 ms</td><td>Memory</td></tr>
+            <tr><td>64</td><td>64</td><td>7.88 ms</td><td>Memory</td></tr>
+            <tr><td>1,024</td><td>1,024</td><td>52.71 ms</td><td>Computation</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Up to 153 tokens, the lower limit stays the same, because reading the weights takes longer than the calculation. Beyond that point it increases in proportion to the prompt length. The same model on the same GPU therefore changes from memory-bound to compute-bound.</p>
+    </section>
+
+    <section id="notebook" data-toc="Companion notebook">
+      <p class="sec-n">Lab · For developers</p>
+      <h2>Reproduce the worked example in Python</h2>
+      <div class="nb">
+        <div class="nb__main">
+          <span class="nb__tag">Jupyter notebook · 35–45 min</span>
+          <h3>Measured latency and calculated limits</h3>
+          <p>Measure <code>openai-community/gpt2</code> on the notebook’s own CPU, calculate percentiles, then reproduce the roofline calculation for Llama 3.1 8B.</p>
+          <ol><li><span>Warm-up and repeated timing with <code>time.perf_counter()</code></span></li><li><span>p50, p90 and the average</span></li><li><span>Tokens per second for several batch sizes</span></li><li><span>Arithmetic intensity and the limiting resource</span></li></ol>
+        </div>
+        <div class="nb__side">
+          <a class="btn btn--light" href="https://colab.research.google.com/github/AgenticEdOrg/AgenticEd/blob/main/labs/llm_inference_10_benchmarking.ipynb" target="_blank" rel="noopener">Open in Colab <span class="arrow">→</span></a>
+          <a class="btn btn--outline-light" href="https://github.com/AgenticEdOrg/AgenticEd/blob/main/labs/llm_inference_10_benchmarking.ipynb" target="_blank" rel="noopener">View on GitHub</a>
+          <p class="nb__fine">Python on CPU, in Colab or locally. No API key needed; the first run downloads about 550 MB of model weights.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="deployment" data-toc="Consequences">
+      <h2>Consequences for deployment</h2>
+      <ul>
+        <li><strong>Find the limit first.</strong> An optimization for the wrong limit adds complexity without a benefit.</li>
+        <li><strong>Compare measurements with the theoretical limit.</strong> A large difference indicates overhead in software, scheduling or data transfer.</li>
+        <li><strong>Change one setting at a time.</strong> Several simultaneous changes make the result impossible to explain.</li>
+        <li><strong>Test quality again after each optimization.</strong> Quantization changes the output, and errors in configuration can change it as well.</li>
+      </ul>
+      <p>A benchmark describes one server under controlled conditions. Module 11 places that server in a production system with changing demand and possible failures.</p>
+    </section>
+
+    <section id="recap" data-toc="Recap">
+      <h2>Recap</h2>
+      <div class="key"><div class="key__lbl">Remember</div>
+        <ul style="margin:0;">
+          <li><strong>TTFT</strong>, <strong>ITL</strong>, end-to-end latency and <strong>throughput</strong> describe different properties. <strong>Goodput</strong> counts only requests that meet their targets.</li>
+          <li>A valid benchmark excludes warm-up, repeats the test, uses realistic lengths and reports <strong>percentiles</strong>.</li>
+          <li>The <strong>roofline model</strong> compares <strong>arithmetic intensity</strong> with the ridge point of the GPU, which is 153 operations per byte for the A100.</li>
+          <li>Decoding with a small batch is <strong>memory-bound</strong>: at most 126 tokens per second for Llama 3.1 8B in FP16. Long prefill is <strong>compute-bound</strong>.</li>
+          <li><strong>Speculative decoding</strong> produces several tokens per target pass when the draft model is often correct.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="terms" data-toc="Key terms">
+      <h2>Key terms</h2>
+      <div class="terms">
+        <div class="term"><b>End-to-end latency</b><span>The time from the arrival of a request to its last token.</span></div>
+        <div class="term"><b>Goodput</b><span>The rate of completed requests that meet their latency targets.</span></div>
+        <div class="term"><b>Closed-loop test</b><span>A load test with a fixed number of users who wait for each answer.</span></div>
+        <div class="term"><b>Open-loop test</b><span>A load test that sends requests at a fixed rate.</span></div>
+        <div class="term"><b>Percentile (p50, p90, p99)</b><span>The value that the given share of measurements does not exceed.</span></div>
+        <div class="term"><b>Little's law</b><span>Active requests equal arrival rate multiplied by average time in the system.</span></div>
+        <div class="term"><b>Memory bandwidth</b><span>The number of bytes that the processor can read from memory per second.</span></div>
+        <div class="term"><b>Roofline model</b><span>A model that limits performance by computation or by memory bandwidth.</span></div>
+        <div class="term"><b>Arithmetic intensity</b><span>The number of operations per byte read from memory.</span></div>
+        <div class="term"><b>Ridge point</b><span>The intensity at which the memory limit and the computation limit are equal.</span></div>
+        <div class="term"><b>Memory-bound</b><span>Limited by the speed at which data arrives from memory.</span></div>
+        <div class="term"><b>Compute-bound</b><span>Limited by the speed of the calculations.</span></div>
+        <div class="term"><b>Speculative decoding</b><span>Checking several tokens from a draft model in one pass of the target model.</span></div>
+        <div class="term"><b>Acceptance rate</b><span>The probability that the target model accepts a proposed token.</span></div>
+      </div>
+    </section>
+
+    <section id="sources" data-toc="Sources">
+      <h2>Sources</h2>
+      <ul class="reading">
+        <li><a href="https://www2.eecs.berkeley.edu/Pubs/TechRpts/2008/EECS-2008-134.html" target="_blank" rel="noopener"><span>Roofline: An Insightful Visual Performance Model for Floating-Point Programs and Multicore Architectures</span> <small>Williams et al., 2008 · the roofline model</small></a></li>
+        <li><a href="https://arxiv.org/abs/2402.16363" target="_blank" rel="noopener"><span>LLM Inference Unveiled: Survey and Roofline Model Insights</span> <small>Yuan et al., 2024 · the roofline model applied to prefill and decode</small></a></li>
+        <li><a href="https://www.nvidia.com/en-us/data-center/a100/" target="_blank" rel="noopener"><span>NVIDIA A100 Tensor Core GPU</span> <small>NVIDIA · published peak computation and memory bandwidth</small></a></li>
+        <li><a href="https://arxiv.org/abs/2211.17192" target="_blank" rel="noopener"><span>Fast Inference from Transformers via Speculative Decoding</span> <small>Leviathan et al., 2022 · the method and the formula for expected tokens</small></a></li>
+        <li><a href="https://docs.nvidia.com/nim/benchmarking/llm/latest/metrics.html" target="_blank" rel="noopener"><span>LLM inference benchmarking metrics</span> <small>NVIDIA NIM documentation · definitions of TTFT, ITL and throughput</small></a></li>
+        <li><a href="https://huggingface.co/meta-llama/Llama-3.1-8B" target="_blank" rel="noopener"><span>meta-llama/Llama-3.1-8B model card</span> <small>Hugging Face · the model used in the calculations</small></a></li>
+      </ul>
+      <div class="next-week" style="margin-top:28px;">
+        <div><small>Up next · Module 11</small><h3>Model Serving and Deployment</h3><p>How does an inference server operate reliably in production?</p></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;"><a class="btn btn--light" href="llm-lesson-11.html">Start Lesson 11 <span class="arrow">→</span></a><a class="btn btn--outline-light" href="llm-course.html">Course outline</a></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer class="footer"><div class="wrap">
+    <div class="footer__grid">
+      <div><a class="footer__logo" href="index.html">Agentic<em>Ed</em></a><p class="footer__about">Free, practical AI-agent education for students, educators, and everyone else.</p></div>
+      <div><h4>Learn</h4><ul><li><a href="learn.html">Learning Paths</a></li><li><a href="week1.html">Start Week 1</a></li><li><a href="certifications/index.html">Certifications</a></li><li><a href="glossary.html">Glossary</a></li></ul></div>
+      <div><h4>Community</h4><ul><li><a href="sessions.html">Live Sessions</a></li><li><a href="blog/index.html">Blog</a></li><li><a href="international-advisory-board/index.html">Advisory Board</a></li><li><a href="feedback.html">Feedback</a></li></ul></div>
+      <div><h4>About</h4><ul><li><a href="approach.html">Our Approach</a></li><li><a href="faq.html">FAQ</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="mailto:hello@agenticed.org">Contact</a></li></ul></div>
+    </div>
+    <div class="footer__copy"><span>© 2026 AgenticEd · CC BY 4.0</span><span><a href="glossary.html">Glossary</a> · <a href="portfolio.html">Portfolio</a> · <a href="mailto:hello@agenticed.org">Contact</a></span></div></div></footer>
+
+<script src="animations/LLM%20Inference/Lecture%2010/inf-roofline.js?v=20261225" defer></script>
+<script src="site.js?v=20261025"></script>
+<script src="lesson.js?v=20261110"></script>
+<script src="chatbot/widget/chatbot.js" defer></script>
+</body>
+</html>

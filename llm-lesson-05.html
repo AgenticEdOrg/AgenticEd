@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Lesson 5: GPU Memory Requirements · AgenticEd</title>
+  <meta name="description" content="LLM Inference Course, Lesson 5: how to calculate the GPU memory of weights and the KV cache, checked with GPT-2 and applied to an 8-billion-parameter model on a 24 GB GPU."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="site.css?v=20261204"/>
+  <link rel="stylesheet" href="lesson.css?v=20261025"/>
+  <link rel="icon" type="image/png" href="images/favicon.png"/>
+  <script src="metrics-config.js"></script><script src="analytics.js"></script>
+  <style>
+    .step{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin:14px 0;}
+    .step h3{margin-top:0;}
+    .step h3 span{color:var(--violet);margin-right:6px;}
+    .note{margin:18px 0;padding:14px 18px;border-radius:12px;background:#FFF8EC;border:1px solid #F5DDB0;font-size:15px;color:#5C4510;}
+    .eq{margin:18px 0;padding:14px 18px;border-radius:12px;background:#fff;border:1px solid var(--line);text-align:center;font-size:17px;overflow-x:auto;}
+    .tbl-wrap{overflow-x:auto;margin:18px 0;}
+    .tbl{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:15px;}
+    .tbl th,.tbl td{padding:11px 16px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;}
+    .tbl th{font-family:'Outfit',sans-serif;background:#F5F0FF;}
+    pre.code{white-space:pre-wrap;}
+    /* Let the lesson column shrink to the screen so wide tables scroll inside .tbl-wrap. */
+    main.content{min-width:0;}
+    /* Source descriptions are long on this page: let them wrap on narrow screens. */
+    .content .reading small{white-space:normal;text-align:right;}
+    agenticed-inf-vram-tower{display:block;margin:24px 0;}
+    .content p code,.content li code,.tbl code{overflow-wrap:anywhere;}
+    .term{min-width:0;overflow-wrap:anywhere;}
+    .content .reading a>*{min-width:0;}
+    .content sub,.content sup{font-size:.72em;line-height:0;}
+    /* Inline code anywhere in the dark notebook card (paragraphs, list items, spans). The id outranks
+       the light .content li code and .content p code rules in lesson.css. */
+    #notebook .nb code{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#E9E3FF;}
+  </style>
+  <link rel="stylesheet" href="chatbot/widget/chatbot.css" />
+  <meta name="agenticed-chat-api" content="https://agenticed-api-944092189238.us-central1.run.app" />
+</head>
+<body>
+<nav class="nav" aria-label="Main">
+  <div class="nav__inner">
+    <a href="index.html" class="nav__logo"><img class="brand-mark" src="images/agenticed-mark.png" alt="" aria-hidden="true"/>Agentic<em>Ed</em></a>
+    <button class="nav__toggle" aria-label="Open menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <ul class="nav__links">
+      <li><a href="learn.html" aria-current="page">Courses</a></li>
+      <li><a href="studio/" class="nav__studio">AI Studio</a></li>
+      <li><a href="certifications/index.html">Certifications</a></li>
+      <li><a href="sessions.html">Live Sessions</a></li>
+      <li><a href="blog/index.html">Blog</a></li>
+      <li><a href="international-advisory-board/index.html">International Advisory Committee</a></li>
+      <li><a href="research.html">Research</a></li>
+      <li><a href="dashboard.html">Dashboard</a></li>
+      <li><a href="llm-course.html" class="nav__cta">Course outline</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="lhero">
+  <div class="wash wash--fade" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="crumbs"><a href="index.html">Home</a><span>/</span><a href="learn.html">Learning Paths</a><span>/</span><a href="llm-course.html">LLM Inference Course</a><span>/</span><span>Lesson 5</span></div>
+    <span class="eye">Module 5 of 11 · LLM Inference Course</span>
+    <h1>GPU Memory <span class="grad-text">Requirements</span></h1>
+    <p class="lead">Weights, the KV cache and a working margin must fit in GPU memory together. This lesson derives the formulas, checks them with GPT-2 and applies them to a larger model.</p>
+    <div class="chips">
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>About 18 min</span>
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M5 20v-5M12 20V10M19 20V4"/></svg>Exact byte formulas</span>
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Interactive memory tower</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap lesson">
+  <aside class="toc"><div class="toc__lbl">On this page</div><nav id="toc-links"></nav></aside>
+  <main class="content">
+
+    <section id="objectives" data-toc="Learning objectives">
+      <div class="objectives">
+        <h3>Learning objectives</h3>
+        <p style="margin:0 0 12px;">After this lesson, you will be able to:</p>
+        <ul>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Name the three groups of data that occupy GPU memory during inference.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Calculate the size of a model's weights from its parameter count and precision.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Calculate the size of a KV cache from the model configuration, batch size and context length.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Estimate the largest batch size that fits on a given GPU.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Predict which component dominates memory for short and for long contexts.</span></li>
+        </ul>
+      </div>
+      <p style="margin-top:18px;">A model that does not fit in the memory of a GPU cannot run on it, regardless of how fast that GPU is. Memory is therefore the first quantity to calculate when planning a deployment. The calculation needs only multiplication and a few published properties of the model.</p>
+      <p>This lesson derives the memory formulas for weights and for the KV cache. It applies them first to GPT-2, where every value can be checked on a laptop, and then to a model with 8 billion parameters. The <a href="#notebook">companion notebook</a> compares the formulas with the size of the actual tensors.</p>
+    </section>
+
+    <section id="models" data-toc="The models used">
+      <h2>The models used in this lesson</h2>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Property</th><th>GPT-2</th><th>Llama 3.1 8B</th></tr></thead>
+          <tbody>
+            <tr><td>Identifier</td><td><code>openai-community/gpt2</code></td><td><code>meta-llama/Llama-3.1-8B</code></td></tr>
+            <tr><td>Parameters</td><td>124,439,808</td><td>8,030,261,248</td></tr>
+            <tr><td>Layers</td><td>12</td><td>32</td></tr>
+            <tr><td>Key and Value heads per layer</td><td>12</td><td>8</td></tr>
+            <tr><td>Values per head (<code>head_dim</code>)</td><td>64</td><td>128</td></tr>
+            <tr><td>Maximum context length</td><td>1,024 tokens</td><td>131,072 tokens</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The GPT-2 values were verified in earlier lessons. The Llama 3.1 8B values come from its published configuration, and this lesson uses them only for arithmetic. Throughout the lesson, 1 MB is 10<sup>6</sup> bytes and 1 GB is 10<sup>9</sup> bytes.</p>
+    </section>
+
+    <section id="components" data-toc="What occupies GPU memory">
+      <p class="sec-n">Concept 1</p>
+      <h2>What occupies GPU memory</h2>
+      <p>Lesson 2 showed that inference omits gradients and optimizer state. Three groups of data remain:</p>
+      <ul>
+        <li><strong>Weights</strong> are loaded once, when the server starts. Their size does not depend on the requests.</li>
+        <li><strong>The KV cache</strong> stores Keys and Values for every position of every active sequence. It grows with the number of requests and with their length.</li>
+        <li><strong>Activations and overhead</strong> include the temporary outputs of each layer, the memory reserved by the GPU software, and space lost to allocation. Their size depends on the inference engine.</li>
+      </ul>
+      <p>The first two can be calculated exactly. The third is usually estimated as a margin. An error in either of the first two estimates has serious consequences, because a program that requests more memory than is available stops with an <strong>out-of-memory (OOM) error</strong>.</p>
+    </section>
+
+    <section id="weights" data-toc="Memory of the weights">
+      <p class="sec-n">Concept 2</p>
+      <h2>The memory of the weights</h2>
+      <p>The size of the weights is the product of two numbers:</p>
+      <div class="eq">weight memory = number of parameters × bytes per parameter</div>
+      <p>The bytes per parameter depend on the <strong>precision</strong>, which is the number format used to store each value. <strong>FP32</strong> uses 32 bits, or 4 bytes. <strong>FP16</strong> uses 2 bytes, <strong>INT8</strong> uses 1 byte and <strong>INT4</strong> uses half a byte. Module 6 explains how a model is converted to the smaller formats and what it loses.</p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Model</th><th>FP32</th><th>FP16</th><th>INT8</th><th>INT4</th></tr></thead>
+          <tbody>
+            <tr><td>GPT-2</td><td>497.8 MB</td><td>248.9 MB</td><td>124.4 MB</td><td>62.2 MB</td></tr>
+            <tr><td>Llama 3.1 8B</td><td>32.12 GB</td><td>16.06 GB</td><td>8.03 GB</td><td>4.02 GB</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>These are lower limits. Quantized formats also store small amounts of additional data, such as scale factors. FP16 is a common choice for serving, which gives a useful rule: a model needs about 2 GB for every billion parameters.</p>
+    </section>
+
+    <section id="kv-cache" data-toc="Memory of the KV cache">
+      <p class="sec-n">Concept 3</p>
+      <h2>The memory of the KV cache</h2>
+      <p>Lesson 3 showed that each layer stores one Key tensor and one Value tensor of shape <code>(batch, num_heads, seq_len, head_dim)</code>. Multiplying these dimensions gives the number of stored values:</p>
+      <div class="eq">KV cache memory = 2 × layers × KV heads × head_dim × seq_len × batch × bytes per value</div>
+      <p>The factor of 2 accounts for the Key and the Value. The first four factors are fixed by the model, so it is convenient to combine them with the bytes per value into a single number, the <strong>KV cache per token</strong>.</p>
+      <p>For GPT-2 in FP32, this is 2 × 12 × 12 × 64 × 4 = <strong>73,728 bytes</strong>. For Llama 3.1 8B in FP16, it is 2 × 32 × 8 × 128 × 2 = <strong>131,072 bytes</strong>. Every token of every active request occupies this amount until the request ends.</p>
+      <p>The formula refers to KV heads rather than attention heads because the two numbers can differ. Llama 3.1 8B has 32 Query heads but only 8 Key and Value heads, and each KV head is shared by four Query heads. This design is called <strong>grouped-query attention</strong>, and it reduces the KV cache of this model to a quarter of its original size.</p>
+    </section>
+
+    <section id="overhead" data-toc="Activations and overhead">
+      <p class="sec-n">Concept 4</p>
+      <h2>Activations and overhead</h2>
+      <p>Activations are small during decoding, because each pass processes one position per sequence. During prefill they are larger. The logits are a clear example: scoring all seven positions of the example prompt with GPT-2 produces 7 × 50,257 values, or 1.4 MB in FP32. For a prompt of 8,192 tokens and a vocabulary of 128,256, the same tensor would occupy 4.2 GB.</p>
+      <p>Inference engines avoid this by computing logits only for the last position. This is possible because only the last position is needed to choose the next token. The remaining overhead includes the GPU driver's own memory, compiled programs and buffers for matrix operations.</p>
+      <p>The size of this group varies between engines, so this lesson uses a margin of 10% of the weights and KV cache. The margin is an illustrative planning value, not a measurement. A real deployment should measure the memory in use under load.</p>
+    </section>
+
+    <section id="fitting" data-toc="Fitting a model on a GPU">
+      <p class="sec-n">Concept 5</p>
+      <h2>Fitting a model on a GPU</h2>
+      <p>A configuration fits when the three groups together stay within the capacity of the GPU:</p>
+      <div class="eq">1.1 × (weights + KV cache) ≤ GPU memory</div>
+      <p>The weights are fixed, so the KV cache is what limits the number of requests. Rearranging the formula gives the largest batch size:</p>
+      <div class="eq">batch ≤ (GPU memory / 1.1 − weights) / (KV cache per token × context length)</div>
+      <p>This expression explains a common surprise. A model can load successfully, answer one short request, and then fail when several users send long prompts. Loading tests only the weights. The KV cache appears later, as the requests arrive.</p>
+    </section>
+
+    <section id="worked" data-toc="Worked example">
+      <p class="sec-n">Worked example</p>
+      <h2>From GPT-2 to an 8-billion-parameter model</h2>
+      <p>The tower below stacks the three groups inside the memory limit of a GPU. The weights and KV cache use the exact formulas from sections 2 and 3. The top slab is the illustrative margin of 10%.</p>
+      <agenticed-inf-vram-tower></agenticed-inf-vram-tower>
+
+      <div class="step">
+        <h3><span>Step 1</span>Calculate the weights of GPT-2</h3>
+        <p>GPT-2 has 124,439,808 parameters. In FP32 the weights occupy 124,439,808 × 4 = 497,759,232 bytes, or <strong>497.8 MB</strong>.</p>
+      </div>
+
+      <div class="step">
+        <h3><span>Step 2</span>Calculate its KV cache</h3>
+        <p>Each token adds 73,728 bytes. After prefill, the seven tokens of the example prompt occupy 7 × 73,728 = 516,096 bytes, or <strong>0.52 MB</strong>. At the maximum context length of 1,024 tokens, one sequence occupies 75,497,472 bytes, or <strong>75.5 MB</strong>. This is about 15% of the size of the weights.</p>
+      </div>
+
+      <div class="step">
+        <h3><span>Step 3</span>Repeat the calculation for Llama 3.1 8B</h3>
+        <p>In FP16, the weights occupy 8,030,261,248 × 2 = 16,060,522,496 bytes, or <strong>16.06 GB</strong>. A sequence of 8,192 tokens adds 8,192 × 131,072 bytes = <strong>1.07 GB</strong> of KV cache.</p>
+      </div>
+
+      <div class="step">
+        <h3><span>Step 4</span>Find the largest batch on a 24 GB GPU</h3>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead><tr><th>Batch size</th><th>Weights</th><th>KV cache at 8,192 tokens</th><th>With 10% margin</th><th>Fits in 24 GB</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>16.06 GB</td><td>1.07 GB</td><td>18.85 GB</td><td>Yes</td></tr>
+              <tr><td>4</td><td>16.06 GB</td><td>4.29 GB</td><td>22.39 GB</td><td>Yes</td></tr>
+              <tr><td>5</td><td>16.06 GB</td><td>5.37 GB</td><td>23.57 GB</td><td>Yes</td></tr>
+              <tr><td>6</td><td>16.06 GB</td><td>6.44 GB</td><td>24.75 GB</td><td>No</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>The GPU can hold the KV cache of five such sequences. A sixth causes an out-of-memory error, although the weights have not changed.</p>
+      </div>
+    </section>
+
+    <section id="context" data-toc="Changing one input">
+      <p class="sec-n">Comparison</p>
+      <h2>Changing one input: the context length</h2>
+      <p>The next calculation keeps Llama 3.1 8B in FP16 with a batch size of 1 and changes only the context length.</p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Context length</th><th>KV cache</th><th>Compared with the weights</th></tr></thead>
+          <tbody>
+            <tr><td>1,024 tokens</td><td>0.13 GB</td><td>0.8%</td></tr>
+            <tr><td>8,192 tokens</td><td>1.07 GB</td><td>6.7%</td></tr>
+            <tr><td>32,768 tokens</td><td>4.29 GB</td><td>26.7%</td></tr>
+            <tr><td>131,072 tokens</td><td>17.18 GB</td><td>107.0%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>At the maximum context length, the KV cache of a single sequence is larger than the model. For short contexts the weights dominate, and a smaller precision is the most effective way to save memory. For long contexts or large batches the KV cache dominates, and reducing the weights helps much less.</p>
+      <p>Doubling the batch size has the same effect on the KV cache as doubling the context length, because both appear as factors in the same product. Ten requests of 1,000 tokens need as much cache as one request of 10,000 tokens.</p>
+    </section>
+
+    <section id="notebook" data-toc="Companion notebook">
+      <p class="sec-n">Lab · For developers</p>
+      <h2>Reproduce the worked example in Python</h2>
+      <div class="nb">
+        <div class="nb__main">
+          <span class="nb__tag">Jupyter notebook · 25–35 min</span>
+          <h3>Memory formulas checked against GPT-2</h3>
+          <p>Calculate the memory of <code>openai-community/gpt2</code> from its configuration, then compare the result with the size of the weight and KV cache tensors that PyTorch allocates.</p>
+          <ol><li><span>Weight memory by precision</span></li><li><span>KV cache bytes per token from <code>model.config</code></span></li><li><span>Cache growth with batch size and <code>seq_len</code></span></li><li><span>The largest batch that fits on a GPU</span></li></ol>
+        </div>
+        <div class="nb__side">
+          <a class="btn btn--light" href="https://colab.research.google.com/github/AgenticEdOrg/AgenticEd/blob/main/labs/llm_inference_05_gpu_memory.ipynb" target="_blank" rel="noopener">Open in Colab <span class="arrow">→</span></a>
+          <a class="btn btn--outline-light" href="https://github.com/AgenticEdOrg/AgenticEd/blob/main/labs/llm_inference_05_gpu_memory.ipynb" target="_blank" rel="noopener">View on GitHub</a>
+          <p class="nb__fine">Python on CPU, in Colab or locally. No API key needed; the first run downloads about 550 MB of model weights.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="deployment" data-toc="Consequences">
+      <h2>Consequences for deployment</h2>
+      <ul>
+        <li><strong>Choose the GPU from the full calculation.</strong> The parameter count alone gives the memory needed to load the model, not to serve users.</li>
+        <li><strong>Limit the context length.</strong> Most servers accept a maximum number of tokens per request. This limit protects the memory budget.</li>
+        <li><strong>Reserve a margin.</strong> A configuration that fits with only a few megabytes to spare will fail when the pattern of requests changes.</li>
+        <li><strong>Compare capacities carefully.</strong> Manufacturers and tools differ in whether 1 GB means 10<sup>9</sup> or 2<sup>30</sup> bytes, a difference of about 7%.</li>
+      </ul>
+      <p>The precision of the weights is the largest single factor in these calculations. Module 6 explains how quantization reduces it.</p>
+    </section>
+
+    <section id="recap" data-toc="Recap">
+      <h2>Recap</h2>
+      <div class="key"><div class="key__lbl">Remember</div>
+        <ul style="margin:0;">
+          <li>GPU memory holds <strong>weights</strong>, the <strong>KV cache</strong>, and activations with other overhead.</li>
+          <li>Weight memory is the number of parameters multiplied by the bytes per parameter. GPT-2 occupies 497.8 MB in <strong>FP32</strong>, and Llama 3.1 8B occupies 16.06 GB in <strong>FP16</strong>.</li>
+          <li>KV cache memory is 2 × layers × KV heads × <code>head_dim</code> × <code>seq_len</code> × batch × bytes per value. It is 73,728 bytes per token for GPT-2 in FP32.</li>
+          <li>After the weights are loaded, the KV cache determines how many requests fit. On a 24 GB GPU, five sequences of 8,192 tokens fit with Llama 3.1 8B.</li>
+          <li>Batch size and context length have the same effect on the KV cache.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="terms" data-toc="Key terms">
+      <h2>Key terms</h2>
+      <div class="terms">
+        <div class="term"><b>GPU memory (VRAM)</b><span>The memory attached to a GPU, which must hold all data used in the computation.</span></div>
+        <div class="term"><b>Precision</b><span>The number format used to store each value, and therefore the bytes per value.</span></div>
+        <div class="term"><b>FP32</b><span>A 32-bit floating-point format; 4 bytes per value.</span></div>
+        <div class="term"><b>FP16</b><span>A 16-bit floating-point format; 2 bytes per value.</span></div>
+        <div class="term"><b>INT8</b><span>An 8-bit integer format; 1 byte per value.</span></div>
+        <div class="term"><b>INT4</b><span>A 4-bit integer format; half a byte per value.</span></div>
+        <div class="term"><b>KV cache per token</b><span>The bytes that one token of one sequence adds to the KV cache.</span></div>
+        <div class="term"><b>Context length</b><span>The number of tokens in a sequence, including the prompt and the generated tokens.</span></div>
+        <div class="term"><b>Batch size</b><span>The number of sequences processed together.</span></div>
+        <div class="term"><b>Grouped-query attention</b><span>A design in which several Query heads share one Key and Value head, which reduces the KV cache.</span></div>
+        <div class="term"><b>Out-of-memory (OOM) error</b><span>The failure that occurs when a program requests more memory than is available.</span></div>
+      </div>
+    </section>
+
+    <section id="sources" data-toc="Sources">
+      <h2>Sources</h2>
+      <ul class="reading">
+        <li><a href="https://huggingface.co/openai-community/gpt2" target="_blank" rel="noopener"><span>openai-community/gpt2 model card</span> <small>Hugging Face · the model used for the verified values</small></a></li>
+        <li><a href="https://huggingface.co/meta-llama/Llama-3.1-8B" target="_blank" rel="noopener"><span>meta-llama/Llama-3.1-8B model card</span> <small>Hugging Face · context length and grouped-query attention</small></a></li>
+        <li><a href="https://arxiv.org/abs/2407.21783" target="_blank" rel="noopener"><span>The Llama 3 Herd of Models</span> <small>Grattafiori et al., 2024 · layers, dimensions, heads and vocabulary size</small></a></li>
+        <li><a href="https://arxiv.org/abs/2305.13245" target="_blank" rel="noopener"><span>GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints</span> <small>Ainslie et al., 2023 · grouped-query attention</small></a></li>
+        <li><a href="https://huggingface.co/docs/transformers/llm_tutorial_optimization" target="_blank" rel="noopener"><span>Optimizing LLMs for speed and memory</span> <small>Hugging Face Transformers documentation · memory of weights and KV cache in practice</small></a></li>
+      </ul>
+      <div class="next-week" style="margin-top:28px;">
+        <div><small>Up next · Module 6</small><h3>Quantization</h3><p>How can a model be stored with fewer bits per parameter?</p></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;"><a class="btn btn--light" href="llm-lesson-06.html">Start Lesson 6 <span class="arrow">→</span></a><a class="btn btn--outline-light" href="llm-course.html">Course outline</a></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer class="footer"><div class="wrap">
+    <div class="footer__grid">
+      <div><a class="footer__logo" href="index.html">Agentic<em>Ed</em></a><p class="footer__about">Free, practical AI-agent education for students, educators, and everyone else.</p></div>
+      <div><h4>Learn</h4><ul><li><a href="learn.html">Learning Paths</a></li><li><a href="week1.html">Start Week 1</a></li><li><a href="certifications/index.html">Certifications</a></li><li><a href="glossary.html">Glossary</a></li></ul></div>
+      <div><h4>Community</h4><ul><li><a href="sessions.html">Live Sessions</a></li><li><a href="blog/index.html">Blog</a></li><li><a href="international-advisory-board/index.html">Advisory Board</a></li><li><a href="feedback.html">Feedback</a></li></ul></div>
+      <div><h4>About</h4><ul><li><a href="approach.html">Our Approach</a></li><li><a href="faq.html">FAQ</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="mailto:hello@agenticed.org">Contact</a></li></ul></div>
+    </div>
+    <div class="footer__copy"><span>© 2026 AgenticEd · CC BY 4.0</span><span><a href="glossary.html">Glossary</a> · <a href="portfolio.html">Portfolio</a> · <a href="mailto:hello@agenticed.org">Contact</a></span></div></div></footer>
+
+<script src="animations/LLM%20Inference/Lecture%205/inf-vram-tower.js?v=20261225" defer></script>
+<script src="site.js?v=20261025"></script>
+<script src="lesson.js?v=20261110"></script>
+<script src="chatbot/widget/chatbot.js" defer></script>
+</body>
+</html>

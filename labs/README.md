@@ -19,8 +19,16 @@ Hands-on notebooks for developers who want to **build, evaluate, and govern LLM 
 | 1 | [Introduction to LLM inference](llm_inference_01_introduction.ipynb) | Tokenization into token IDs, a prefill forward pass, softmax over logits, a hand-written greedy decoding loop with stopping criteria, temperature sampling | transformers, PyTorch |
 | 2 | [Training and inference](llm_inference_02_training_vs_inference.ipynb) | Parameter counts, a loss and backward pass that allocates gradients, an inference pass that allocates none, `model.eval()` and `torch.no_grad()` tested separately, parameters frozen with `requires_grad=False` | transformers, PyTorch |
 | 3 | [The prefill and decode phases](llm_inference_03_prefill_vs_decode.ipynb) | Prefill latency (TTFT), KV cache shape in any transformers version, decoding timed with and without the cache (TPOT), the effect of prompt length | transformers, PyTorch |
+| 4 | [Autoregressive decoding and sampling](llm_inference_04_decoding_and_sampling.ipynb) | Greedy decoding, temperature, top-k, top-p and repetition penalty applied to the GPT-2 logits, repeated draws with a fixed seed | transformers, PyTorch |
+| 5 | [GPU memory requirements](llm_inference_05_gpu_memory.ipynb) | Weight and KV cache formulas checked against the actual tensors, cache growth with context length, the largest batch that fits on a GPU | transformers, PyTorch |
+| 6 | [Quantization](llm_inference_06_quantization.ipynb) | Scale factor, zero-point and rounding error, the effect of an outlier, simulated INT8 and INT4 applied to GPT-2 and compared by loss | transformers, PyTorch |
+| 7 | [KV caching and PagedAttention](llm_inference_07_kv_cache_paged_attention.ipynb) | External fragmentation, a block allocator with block tables, the real KV cache stored in scattered blocks with unchanged predictions | transformers, PyTorch |
+| 8 | [Static and continuous batching](llm_inference_08_batching.ipynb) | Left padding and the attention mask, simulated static and continuous schedules, utilization and completion times | transformers, PyTorch |
+| 9 | [Inference engines: vLLM and SGLang](llm_inference_09_engines_prefix_caching.ipynb) | Reuse of a shared prefix with unchanged predictions, a prefix tree with least-recently-used removal, the effect of request order | transformers, PyTorch |
+| 10 | [Benchmarking and optimizing inference](llm_inference_10_benchmarking.ipynb) | Percentiles, decode latency with warm-up, throughput by batch size, a roofline calculation, speculative decoding formula and simulation | transformers, PyTorch |
+| 11 | [Model serving and deployment](llm_inference_11_serving.ipynb) | Token streaming, capacity and cost planning, a simulated queue at rising utilization, admission control during a burst | transformers, PyTorch |
 
-Each notebook has an **Open in Colab** badge, exercises with automatic checks, a hidden solution, a governance note, and further reading. The exercises in LLM Inference Lessons 2 and 3 intentionally omit the hidden solution; the check cell confirms a correct answer.
+Each notebook has an **Open in Colab** badge, exercises with automatic checks, a hidden solution, a governance note, and further reading. The exercises in LLM Inference Lessons 2 to 11 intentionally omit the hidden solution; the check cell confirms a correct answer.
 
 ## Setup
 

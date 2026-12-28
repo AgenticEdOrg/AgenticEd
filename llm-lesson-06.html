@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Lesson 6: Quantization · AgenticEd</title>
+  <meta name="description" content="LLM Inference Course, Lesson 6: number formats, scale factors, zero-points, rounding error, outliers and granularity, with INT8 and INT4 calculated by hand and applied to GPT-2."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="site.css?v=20261204"/>
+  <link rel="stylesheet" href="lesson.css?v=20261025"/>
+  <link rel="icon" type="image/png" href="images/favicon.png"/>
+  <script src="metrics-config.js"></script><script src="analytics.js"></script>
+  <style>
+    .step{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin:14px 0;}
+    .step h3{margin-top:0;}
+    .step h3 span{color:var(--violet);margin-right:6px;}
+    .note{margin:18px 0;padding:14px 18px;border-radius:12px;background:#FFF8EC;border:1px solid #F5DDB0;font-size:15px;color:#5C4510;}
+    .eq{margin:18px 0;padding:14px 18px;border-radius:12px;background:#fff;border:1px solid var(--line);text-align:center;font-size:17px;overflow-x:auto;}
+    .tbl-wrap{overflow-x:auto;margin:18px 0;}
+    .tbl{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:15px;}
+    .tbl th,.tbl td{padding:11px 16px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;}
+    .tbl th{font-family:'Outfit',sans-serif;background:#F5F0FF;}
+    pre.code{white-space:pre-wrap;}
+    /* Let the lesson column shrink to the screen so wide tables scroll inside .tbl-wrap. */
+    main.content{min-width:0;}
+    /* Source descriptions are long on this page: let them wrap on narrow screens. */
+    .content .reading small{white-space:normal;text-align:right;}
+    agenticed-inf-precision-microscope{display:block;margin:24px 0;}
+    .content p code,.content li code,.tbl code{overflow-wrap:anywhere;}
+    .term{min-width:0;overflow-wrap:anywhere;}
+    .content .reading a>*{min-width:0;}
+    .content sub,.content sup{font-size:.72em;line-height:0;}
+    /* Inline code anywhere in the dark notebook card (paragraphs, list items, spans). The id outranks
+       the light .content li code and .content p code rules in lesson.css. */
+    #notebook .nb code{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#E9E3FF;}
+  </style>
+  <link rel="stylesheet" href="chatbot/widget/chatbot.css" />
+  <meta name="agenticed-chat-api" content="https://agenticed-api-944092189238.us-central1.run.app" />
+</head>
+<body>
+<nav class="nav" aria-label="Main">
+  <div class="nav__inner">
+    <a href="index.html" class="nav__logo"><img class="brand-mark" src="images/agenticed-mark.png" alt="" aria-hidden="true"/>Agentic<em>Ed</em></a>
+    <button class="nav__toggle" aria-label="Open menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <ul class="nav__links">
+      <li><a href="learn.html" aria-current="page">Courses</a></li>
+      <li><a href="studio/" class="nav__studio">AI Studio</a></li>
+      <li><a href="certifications/index.html">Certifications</a></li>
+      <li><a href="sessions.html">Live Sessions</a></li>
+      <li><a href="blog/index.html">Blog</a></li>
+      <li><a href="international-advisory-board/index.html">International Advisory Committee</a></li>
+      <li><a href="research.html">Research</a></li>
+      <li><a href="dashboard.html">Dashboard</a></li>
+      <li><a href="llm-course.html" class="nav__cta">Course outline</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="lhero">
+  <div class="wash wash--fade" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="crumbs"><a href="index.html">Home</a><span>/</span><a href="learn.html">Learning Paths</a><span>/</span><a href="llm-course.html">LLM Inference Course</a><span>/</span><span>Lesson 6</span></div>
+    <span class="eye">Module 6 of 11 · LLM Inference Course</span>
+    <h1><span class="grad-text">Quantization</span></h1>
+    <p class="lead">Storing each weight with fewer bits saves memory and introduces rounding error. This lesson calculates both by hand and shows how to choose a precision for a deployment.</p>
+    <div class="chips">
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>About 20 min</span>
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M5 20v-5M12 20V10M19 20V4"/></svg>Calculated by hand</span>
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Interactive precision microscope</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap lesson">
+  <aside class="toc"><div class="toc__lbl">On this page</div><nav id="toc-links"></nav></aside>
+  <main class="content">
+
+    <section id="objectives" data-toc="Learning objectives">
+      <div class="objectives">
+        <h3>Learning objectives</h3>
+        <p style="margin:0 0 12px;">After this lesson, you will be able to:</p>
+        <ul>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Compare the number formats FP32, FP16, BF16, INT8 and INT4.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Quantize a weight with a scale factor and a zero-point, and calculate the rounding error.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Explain why one unusually large weight reduces the precision of all the others.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Distinguish quantization per tensor, per channel and per group.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Choose a precision for a deployment by weighing memory, latency and quality.</span></li>
+        </ul>
+      </div>
+      <p style="margin-top:18px;">Module 5 showed that weight memory is the number of parameters multiplied by the bytes per parameter. The parameter count is fixed once a model has been chosen, but the number of bytes is not. Quantization stores each weight with fewer bits, so the same model needs less memory and less data has to be read for every token.</p>
+      <p>The saving has a price. A format with fewer bits can represent fewer distinct values, so each weight is replaced by a nearby one. This lesson calculates the resulting error by hand, and the <a href="#notebook">companion notebook</a> measures its effect on the predictions of GPT-2.</p>
+    </section>
+
+    <section id="model" data-toc="The model used">
+      <h2>The model used in this lesson</h2>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Property</th><th>Value</th></tr></thead>
+          <tbody>
+            <tr><td>Model</td><td><code>openai-community/gpt2</code></td></tr>
+            <tr><td>Parameters</td><td>124,439,808</td></tr>
+            <tr><td>Weights in FP32</td><td>497.8 MB</td></tr>
+            <tr><td>Weights in INT8</td><td>124.4 MB, plus scale factors</td></tr>
+            <tr><td>Weights in INT4</td><td>62.2 MB, plus scale factors</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="formats" data-toc="How weights are stored">
+      <p class="sec-n">Concept 1</p>
+      <h2>How computers store a weight</h2>
+      <p>A <strong>floating-point</strong> format divides its bits into three parts: a sign, an <strong>exponent</strong> that sets the magnitude, and a <strong>mantissa</strong> that sets the digits. Floating-point numbers are therefore dense near zero and sparse for large values. An integer format has no exponent, and its values are evenly spaced.</p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Format</th><th>Bits</th><th>Structure</th><th>Distinct values</th></tr></thead>
+          <tbody>
+            <tr><td>FP32</td><td>32</td><td>1 sign, 8 exponent, 23 mantissa</td><td>About 4.3 billion</td></tr>
+            <tr><td>FP16</td><td>16</td><td>1 sign, 5 exponent, 10 mantissa</td><td>65,536 patterns</td></tr>
+            <tr><td>BF16</td><td>16</td><td>1 sign, 8 exponent, 7 mantissa</td><td>65,536 patterns</td></tr>
+            <tr><td>INT8</td><td>8</td><td>Integer</td><td>256</td></tr>
+            <tr><td>INT4</td><td>4</td><td>Integer</td><td>16</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Models are commonly trained and published in FP32 or <strong>BF16</strong>, a 16-bit format with the same range as FP32 and fewer digits. Converting to FP16 or BF16 is usually called half precision. Converting to an integer format is called <strong>quantization</strong>, because it maps a continuous range to a small set of levels.</p>
+    </section>
+
+    <section id="scale" data-toc="Scale factor and zero-point">
+      <p class="sec-n">Concept 2</p>
+      <h2>The scale factor and the zero-point</h2>
+      <p>An integer from −127 to 127 cannot represent a weight of 0.30 directly. Quantization therefore stores a second number, the <strong>scale factor</strong> <em>s</em>, which is the distance between two neighbouring levels. The weight is divided by the scale factor and rounded to the nearest integer:</p>
+      <div class="eq"><em>q</em> = round(<em>x</em> / <em>s</em>) + <em>z</em></div>
+      <p>The integer <em>z</em> is the <strong>zero-point</strong>, the level that represents the value 0. To use the weight, the inference engine reverses the calculation, which is called <strong>dequantization</strong>:</p>
+      <div class="eq"><em>x̂</em> = <em>s</em> × (<em>q</em> − <em>z</em>)</div>
+      <p>The result <em>x̂</em> is close to the original weight but rarely equal to it. The difference |<em>x̂</em> − <em>x</em>| is the <strong>rounding error</strong>. Because each weight moves to the nearest level, the error is at most half the distance between two levels, <em>s</em> / 2.</p>
+    </section>
+
+    <section id="schemes" data-toc="Symmetric and asymmetric">
+      <p class="sec-n">Concept 3</p>
+      <h2>Symmetric and asymmetric quantization</h2>
+      <p>The two common schemes differ in how they choose the range of levels.</p>
+      <ul>
+        <li><strong>Symmetric quantization</strong> centres the levels on zero, so <em>z</em> = 0. The scale factor is the largest absolute weight divided by the largest level: <em>s</em> = max|<em>x</em>| / 127 for INT8 and max|<em>x</em>| / 7 for INT4.</li>
+        <li><strong>Asymmetric quantization</strong> fits the levels to the range from the smallest to the largest weight. The scale factor is <em>s</em> = (max − min) / 255 for INT8 and (max − min) / 15 for INT4, and the zero-point is no longer zero.</li>
+      </ul>
+      <p>Asymmetric quantization uses all levels when the values are not centred on zero. Symmetric quantization is simpler to compute, because the zero-point disappears from every calculation. The weights of a language model are usually centred close to zero, so symmetric quantization is common for weights.</p>
+    </section>
+
+    <section id="granularity" data-toc="Outliers and granularity">
+      <p class="sec-n">Concept 4</p>
+      <h2>Outliers and granularity</h2>
+      <p>The scale factor depends on the largest weight in the group. A single large value, called an <strong>outlier</strong>, stretches the range and moves all levels further apart. Every other weight in the group then has a larger rounding error, although its own value has not changed.</p>
+      <p>The remedy is to use more than one scale factor. The <strong>granularity</strong> of a scheme states how many weights share one:</p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Granularity</th><th>Weights that share a scale factor</th><th>Effect</th></tr></thead>
+          <tbody>
+            <tr><td>Per tensor</td><td>The complete weight matrix</td><td>Smallest overhead, most affected by outliers</td></tr>
+            <tr><td>Per channel</td><td>One row or column of the matrix</td><td>An outlier affects only its own channel</td></tr>
+            <tr><td>Per group</td><td>A block of, for example, 32 or 128 weights</td><td>Highest accuracy, more scale factors to store</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The extra scale factors have a cost. Suppose that INT4 weights are stored in groups of 32, each with one FP16 scale factor. Each group needs 16 bytes for the weights and 2 bytes for the scale factor, which is 4.5 bits per weight. For GPT-2 this gives 70.0 MB instead of 62.2 MB.</p>
+    </section>
+
+    <section id="methods" data-toc="Quantization methods">
+      <p class="sec-n">Concept 5</p>
+      <h2>Quantization methods</h2>
+      <p>All methods use the arithmetic described above. They differ in how they reduce the effect of rounding on the output of the model.</p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Method</th><th>Approach</th></tr></thead>
+          <tbody>
+            <tr><td>Rounding to the nearest level</td><td>Quantizes each weight independently; needs no data</td></tr>
+            <tr><td>LLM.int8()</td><td>Stores most values in INT8 and handles outliers separately in FP16</td></tr>
+            <tr><td>GPTQ</td><td>Quantizes one layer at a time and adjusts the remaining weights to compensate for each error</td></tr>
+            <tr><td>AWQ</td><td>Uses sample text to find the weights that matter most and rescales them before quantization</td></tr>
+            <tr><td>Quantization-aware training</td><td>Simulates rounding during training, so the model learns to tolerate it</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The first four are forms of <strong>post-training quantization</strong>, which converts a finished model without training it again. GPTQ and AWQ need a small amount of sample text, called <strong>calibration data</strong>. Quantization-aware training usually gives the best quality at low precision, but it requires a training run.</p>
+    </section>
+
+    <section id="effects" data-toc="Memory, latency, quality">
+      <p class="sec-n">Concept 6</p>
+      <h2>Effects on memory, latency and quality</h2>
+      <p><strong>Memory</strong> is the predictable effect. INT8 halves the size of FP16 weights, and INT4 halves it again. The KV cache is not affected, because it is stored separately and usually remains in FP16.</p>
+      <p><strong>Latency</strong> often improves during decoding. Each decode pass reads all the weights from memory, so fewer bytes can mean less waiting. The improvement is not guaranteed. The hardware must support the format efficiently, and dequantization adds work.</p>
+      <p><strong>Quality</strong> must be measured. A common general measure is <strong>perplexity</strong>, the exponential of the cross-entropy loss from Module 2. A lower value means that the model predicts the text better. Perplexity can hide a loss in a specific skill, such as arithmetic, so a deployment should also be tested on its own task.</p>
+    </section>
+
+    <section id="worked" data-toc="Worked example">
+      <p class="sec-n">Worked example</p>
+      <h2>Four weights in INT8 and INT4</h2>
+      <p>The following steps quantize four illustrative weights: 0.30, −0.72, 0.05 and 0.91. The microscope below shows the same calculation for a grid of twelve weights. Dragging the selected weight changes its own level, and it also changes the scale factor of the whole grid when it becomes the largest value.</p>
+      <agenticed-inf-precision-microscope></agenticed-inf-precision-microscope>
+
+      <div class="step">
+        <h3><span>Step 1</span>Find the scale factors</h3>
+        <p>The largest absolute value is 0.91. With symmetric quantization:</p>
+        <ul>
+          <li>INT8: <em>s</em> = 0.91 / 127 = 0.007165</li>
+          <li>INT4: <em>s</em> = 0.91 / 7 = 0.13</li>
+        </ul>
+        <p>The levels of INT4 are about 18 times further apart than those of INT8.</p>
+      </div>
+
+      <div class="step">
+        <h3><span>Step 2</span>Quantize to INT8</h3>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead><tr><th>Weight <em>x</em></th><th>Level <em>q</em></th><th>Restored value <em>x̂</em></th><th>Rounding error</th></tr></thead>
+            <tbody>
+              <tr><td>0.30</td><td>42</td><td>0.300945</td><td>0.000945</td></tr>
+              <tr><td>−0.72</td><td>−100</td><td>−0.716535</td><td>0.003465</td></tr>
+              <tr><td>0.05</td><td>7</td><td>0.050157</td><td>0.000157</td></tr>
+              <tr><td>0.91</td><td>127</td><td>0.910000</td><td>0.000000</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Every error is below the limit of <em>s</em> / 2 = 0.003583.</p>
+      </div>
+
+      <div class="step">
+        <h3><span>Step 3</span>Quantize to INT4</h3>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead><tr><th>Weight <em>x</em></th><th>Level <em>q</em></th><th>Restored value <em>x̂</em></th><th>Rounding error</th></tr></thead>
+            <tbody>
+              <tr><td>0.30</td><td>2</td><td>0.260000</td><td>0.040000</td></tr>
+              <tr><td>−0.72</td><td>−6</td><td>−0.780000</td><td>0.060000</td></tr>
+              <tr><td>0.05</td><td>0</td><td>0.000000</td><td>0.050000</td></tr>
+              <tr><td>0.91</td><td>7</td><td>0.910000</td><td>0.000000</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>The limit is now <em>s</em> / 2 = 0.065. The weight 0.05 is rounded to zero, so its contribution disappears completely. For comparison, FP16 stores 0.30 as 0.300049, an error of only 0.000049.</p>
+      </div>
+
+      <div class="step">
+        <h3><span>Step 4</span>Try asymmetric INT4</h3>
+        <p>The range from −0.72 to 0.91 is divided into 15 steps of <em>s</em> = 1.63 / 15 = 0.108667, and the zero-point is <em>z</em> = 7. The weight 0.30 is stored as level 10 and restored as 0.326, an error of 0.026. The levels are closer together than in the symmetric scheme, because none of them is spent on values below −0.72.</p>
+      </div>
+    </section>
+
+    <section id="outlier" data-toc="Changing one input">
+      <p class="sec-n">Comparison</p>
+      <h2>Changing one input: adding an outlier</h2>
+      <p>Suppose that a fifth weight of 3.64 joins the group, and symmetric INT4 is used again. The scale factor becomes 3.64 / 7 = 0.52, four times its previous value.</p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Weight</th><th>Without the outlier</th><th>With the outlier</th></tr></thead>
+          <tbody>
+            <tr><td>0.30</td><td>0.26</td><td>0.52</td></tr>
+            <tr><td>−0.72</td><td>−0.78</td><td>−0.52</td></tr>
+            <tr><td>0.05</td><td>0.00</td><td>0.00</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The three weights have not changed, but two of them are now restored much less accurately. If the outlier had its own scale factor, the others would keep their earlier precision. This is the reason for per-channel and per-group quantization.</p>
+    </section>
+
+    <section id="notebook" data-toc="Companion notebook">
+      <p class="sec-n">Lab · For developers</p>
+      <h2>Reproduce the worked example in Python</h2>
+      <div class="nb">
+        <div class="nb__main">
+          <span class="nb__tag">Jupyter notebook · 35–45 min</span>
+          <h3>Quantizing the weights of GPT-2</h3>
+          <p>Quantize four weights by hand, then apply the same arithmetic to the layers of <code>openai-community/gpt2</code> and measure how the loss changes.</p>
+          <ol><li><span>Scale factor, <code>round()</code> and rounding error</span></li><li><span>Asymmetric quantization with a zero-point</span></li><li><span>INT8 and INT4 applied to every block of GPT-2</span></li><li><span>Per-tensor and per-channel scale factors</span></li></ol>
+        </div>
+        <div class="nb__side">
+          <a class="btn btn--light" href="https://colab.research.google.com/github/AgenticEdOrg/AgenticEd/blob/main/labs/llm_inference_06_quantization.ipynb" target="_blank" rel="noopener">Open in Colab <span class="arrow">→</span></a>
+          <a class="btn btn--outline-light" href="https://github.com/AgenticEdOrg/AgenticEd/blob/main/labs/llm_inference_06_quantization.ipynb" target="_blank" rel="noopener">View on GitHub</a>
+          <p class="nb__fine">Python on CPU, in Colab or locally. No API key needed; the first run downloads about 550 MB of model weights.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="deployment" data-toc="Consequences">
+      <h2>Consequences for deployment</h2>
+      <ul>
+        <li><strong>Start from the constraint.</strong> If the model fits in FP16 and meets its latency target, quantization is optional.</li>
+        <li><strong>Prefer the highest precision that fits.</strong> INT8 usually changes the output less than INT4. INT4 is justified when the memory saving is needed.</li>
+        <li><strong>Measure on the real task.</strong> Compare the quantized model with the original on the same test set before release.</li>
+        <li><strong>Count the complete budget.</strong> Smaller weights leave room for a larger KV cache, which allows more or longer requests.</li>
+      </ul>
+      <p>Quantization reduces the memory of the weights. The KV cache remains, and it grows with every request. Module 7 explains how inference engines store it without waste.</p>
+    </section>
+
+    <section id="recap" data-toc="Recap">
+      <h2>Recap</h2>
+      <div class="key"><div class="key__lbl">Remember</div>
+        <ul style="margin:0;">
+          <li><strong>Quantization</strong> maps weights to a small set of evenly spaced levels. It stores an integer for each weight and a <strong>scale factor</strong> for each group.</li>
+          <li>The <strong>rounding error</strong> is at most half the distance between two levels. In the worked example, INT4 errors reach 0.06, and INT8 errors stay below 0.004.</li>
+          <li>An <strong>outlier</strong> increases the scale factor and the error of every weight that shares it. Finer <strong>granularity</strong> limits this effect.</li>
+          <li>INT4 weights with one FP16 scale factor per 32 weights need 4.5 bits per weight, not 4.</li>
+          <li>Memory savings can be calculated. Latency and quality must be measured.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="terms" data-toc="Key terms">
+      <h2>Key terms</h2>
+      <div class="terms">
+        <div class="term"><b>Quantization</b><span>Storing values with fewer bits by mapping them to a small set of levels.</span></div>
+        <div class="term"><b>BF16</b><span>A 16-bit floating-point format with the range of FP32 and fewer digits.</span></div>
+        <div class="term"><b>Mantissa</b><span>The part of a floating-point number that holds its digits.</span></div>
+        <div class="term"><b>Scale factor</b><span>The distance between two neighbouring quantization levels.</span></div>
+        <div class="term"><b>Zero-point</b><span>The integer level that represents the value 0.</span></div>
+        <div class="term"><b>Dequantization</b><span>Converting a stored level back to an approximate value.</span></div>
+        <div class="term"><b>Rounding error</b><span>The absolute difference between the original and the restored value.</span></div>
+        <div class="term"><b>Symmetric quantization</b><span>A scheme whose levels are centred on zero, so the zero-point is 0.</span></div>
+        <div class="term"><b>Asymmetric quantization</b><span>A scheme whose levels cover the range from the smallest to the largest value.</span></div>
+        <div class="term"><b>Outlier</b><span>A value much larger than the others in its group.</span></div>
+        <div class="term"><b>Granularity</b><span>The number of weights that share one scale factor.</span></div>
+        <div class="term"><b>Post-training quantization</b><span>Quantization of a finished model without further training.</span></div>
+        <div class="term"><b>Calibration data</b><span>Sample text used to choose quantization settings.</span></div>
+        <div class="term"><b>Perplexity</b><span>The exponential of the cross-entropy loss; lower means better prediction.</span></div>
+      </div>
+    </section>
+
+    <section id="sources" data-toc="Sources">
+      <h2>Sources</h2>
+      <ul class="reading">
+        <li><a href="https://arxiv.org/abs/1712.05877" target="_blank" rel="noopener"><span>Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference</span> <small>Jacob et al., 2017 · the scale factor, the zero-point and quantization-aware training</small></a></li>
+        <li><a href="https://arxiv.org/abs/2103.13630" target="_blank" rel="noopener"><span>A Survey of Quantization Methods for Efficient Neural Network Inference</span> <small>Gholami et al., 2021 · symmetric and asymmetric schemes, and granularity</small></a></li>
+        <li><a href="https://arxiv.org/abs/2208.07339" target="_blank" rel="noopener"><span>LLM.int8(): 8-bit Matrix Multiplication for Transformers at Scale</span> <small>Dettmers et al., 2022 · outliers in language models</small></a></li>
+        <li><a href="https://arxiv.org/abs/2210.17323" target="_blank" rel="noopener"><span>GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers</span> <small>Frantar et al., 2022 · layer-by-layer quantization with error compensation</small></a></li>
+        <li><a href="https://arxiv.org/abs/2306.00978" target="_blank" rel="noopener"><span>AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration</span> <small>Lin et al., 2023 · protecting the most important weights</small></a></li>
+        <li><a href="https://huggingface.co/docs/optimum/concept_guides/quantization" target="_blank" rel="noopener"><span>Quantization</span> <small>Hugging Face Optimum documentation · a practical introduction to the arithmetic</small></a></li>
+      </ul>
+      <div class="next-week" style="margin-top:28px;">
+        <div><small>Up next · Module 7</small><h3>KV Caching and PagedAttention</h3><p>How does a model avoid recomputing earlier tokens?</p></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;"><a class="btn btn--light" href="llm-lesson-07.html">Start Lesson 7 <span class="arrow">→</span></a><a class="btn btn--outline-light" href="llm-course.html">Course outline</a></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer class="footer"><div class="wrap">
+    <div class="footer__grid">
+      <div><a class="footer__logo" href="index.html">Agentic<em>Ed</em></a><p class="footer__about">Free, practical AI-agent education for students, educators, and everyone else.</p></div>
+      <div><h4>Learn</h4><ul><li><a href="learn.html">Learning Paths</a></li><li><a href="week1.html">Start Week 1</a></li><li><a href="certifications/index.html">Certifications</a></li><li><a href="glossary.html">Glossary</a></li></ul></div>
+      <div><h4>Community</h4><ul><li><a href="sessions.html">Live Sessions</a></li><li><a href="blog/index.html">Blog</a></li><li><a href="international-advisory-board/index.html">Advisory Board</a></li><li><a href="feedback.html">Feedback</a></li></ul></div>
+      <div><h4>About</h4><ul><li><a href="approach.html">Our Approach</a></li><li><a href="faq.html">FAQ</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="mailto:hello@agenticed.org">Contact</a></li></ul></div>
+    </div>
+    <div class="footer__copy"><span>© 2026 AgenticEd · CC BY 4.0</span><span><a href="glossary.html">Glossary</a> · <a href="portfolio.html">Portfolio</a> · <a href="mailto:hello@agenticed.org">Contact</a></span></div></div></footer>
+
+<script src="animations/LLM%20Inference/Lecture%206/inf-precision-microscope.js?v=20261225" defer></script>
+<script src="site.js?v=20261025"></script>
+<script src="lesson.js?v=20261110"></script>
+<script src="chatbot/widget/chatbot.js" defer></script>
+</body>
+</html>
