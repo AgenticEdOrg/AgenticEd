@@ -57,7 +57,7 @@
     <p class="lead">What really happens between pressing send and seeing the answer, and how teams make it faster, cheaper and able to serve many people at once.</p>
     <div class="chips">
       <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>11 modules</span>
-      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Modules 1–3 available now</span>
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>All 11 modules available</span>
       <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Interactive animation</span>
     </div>
   </div>
@@ -96,45 +96,45 @@
         </div>
         <div class="mod__act"><a class="btn btn--primary" href="llm-lesson-03.html">Start <span class="arrow">→</span></a></div>
       </li>
-      <li class="mod mod--soon" id="module-4">
+      <li class="mod" id="module-4">
         <div class="mod__n"><small>Module</small>04</div>
-        <div><h3>Autoregressive Decoding and Sampling</h3><p class="mod__body">How does one-token-at-a-time writing really work?</p></div>
-        <div class="mod__act"><span class="mod__soon">Coming soon</span></div>
+        <div><h3>Autoregressive Decoding and Sampling</h3><p class="mod__tag">Draw the next token from a real distribution.</p><p class="mod__body">How greedy decoding differs from sampling, how temperature, top-k and top-p reshape the probabilities, and which settings suit factual or creative tasks.</p></div>
+        <div class="mod__act"><a class="btn btn--primary" href="llm-lesson-04.html">Start <span class="arrow">→</span></a></div>
       </li>
-      <li class="mod mod--soon" id="module-5">
+      <li class="mod" id="module-5">
         <div class="mod__n"><small>Module</small>05</div>
-        <div><h3>GPU Memory Requirements</h3><p class="mod__body">How much computer memory does a model need?</p></div>
-        <div class="mod__act"><span class="mod__soon">Coming soon</span></div>
+        <div><h3>GPU Memory Requirements</h3><p class="mod__tag">Stack weights and KV cache in a 3D tower.</p><p class="mod__body">How to calculate the memory of weights and the KV cache, why batch size and context length have the same effect, and which configurations fit on a GPU.</p></div>
+        <div class="mod__act"><a class="btn btn--primary" href="llm-lesson-05.html">Start <span class="arrow">→</span></a></div>
       </li>
-      <li class="mod mod--soon" id="module-6">
+      <li class="mod" id="module-6">
         <div class="mod__n"><small>Module</small>06</div>
-        <div><h3>Quantization</h3><p class="mod__body">Can we shrink a model without ruining it?</p></div>
-        <div class="mod__act"><span class="mod__soon">Coming soon</span></div>
+        <div><h3>Quantization</h3><p class="mod__tag">Watch weights snap to fewer levels.</p><p class="mod__body">How a scale factor and a zero-point turn weights into small integers, how much rounding error results, and how to choose a precision for a deployment.</p></div>
+        <div class="mod__act"><a class="btn btn--primary" href="llm-lesson-06.html">Start <span class="arrow">→</span></a></div>
       </li>
-      <li class="mod mod--soon" id="module-7">
+      <li class="mod" id="module-7">
         <div class="mod__n"><small>Module</small>07</div>
-        <div><h3>KV Caching and PagedAttention</h3><p class="mod__body">How does a model avoid redoing work for every new token?</p></div>
-        <div class="mod__act"><span class="mod__soon">Coming soon</span></div>
+        <div><h3>KV Caching and PagedAttention</h3><p class="mod__tag">Pack requests into two memory pools.</p><p class="mod__body">How continuous reservations waste memory, how a block table lets the KV cache use scattered blocks, and what happens when the blocks run out.</p></div>
+        <div class="mod__act"><a class="btn btn--primary" href="llm-lesson-07.html">Start <span class="arrow">→</span></a></div>
       </li>
-      <li class="mod mod--soon" id="module-8">
+      <li class="mod" id="module-8">
         <div class="mod__n"><small>Module</small>08</div>
-        <div><h3>Static and Continuous Batching</h3><p class="mod__body">How do we answer many users at once?</p></div>
-        <div class="mod__act"><span class="mod__soon">Coming soon</span></div>
+        <div><h3>Static and Continuous Batching</h3><p class="mod__tag">Run two schedulers on the same requests.</p><p class="mod__body">How batching raises throughput, why static batches leave slots idle, and how continuous batching refills a slot after any decode pass.</p></div>
+        <div class="mod__act"><a class="btn btn--primary" href="llm-lesson-08.html">Start <span class="arrow">→</span></a></div>
       </li>
-      <li class="mod mod--soon" id="module-9">
+      <li class="mod" id="module-9">
         <div class="mod__n"><small>Module</small>09</div>
-        <div><h3>Inference Engines: vLLM and SGLang</h3><p class="mod__body">Which tools do teams use to run models?</p></div>
-        <div class="mod__act"><span class="mod__soon">Coming soon</span></div>
+        <div><h3>Inference Engines: vLLM and SGLang</h3><p class="mod__tag">Order requests to reuse a shared prefix.</p><p class="mod__body">How an inference engine combines batching, caching and scheduling, how vLLM and SGLang differ, and how prefix caching reduces prefill work.</p></div>
+        <div class="mod__act"><a class="btn btn--primary" href="llm-lesson-09.html">Start <span class="arrow">→</span></a></div>
       </li>
-      <li class="mod mod--soon" id="module-10">
+      <li class="mod" id="module-10">
         <div class="mod__n"><small>Module</small>10</div>
-        <div><h3>Benchmarking and Optimizing Inference</h3><p class="mod__body">How do we measure and improve speed?</p></div>
-        <div class="mod__act"><span class="mod__soon">Coming soon</span></div>
+        <div><h3>Benchmarking and Optimizing Inference</h3><p class="mod__tag">Move a workload along a roofline.</p><p class="mod__body">How to measure latency and throughput correctly, how to tell whether memory or computation is the limit, and which optimization addresses each one.</p></div>
+        <div class="mod__act"><a class="btn btn--primary" href="llm-lesson-10.html">Start <span class="arrow">→</span></a></div>
       </li>
-      <li class="mod mod--soon" id="module-11">
+      <li class="mod" id="module-11">
         <div class="mod__n"><small>Module</small>11</div>
-        <div><h3>Model Serving and Deployment</h3><p class="mod__body">How do we put a model online for real users?</p></div>
-        <div class="mod__act"><span class="mod__soon">Coming soon</span></div>
+        <div><h3>Model Serving and Deployment</h3><p class="mod__tag">Keep a service fast during bursts and failures.</p><p class="mod__body">How to define service levels, plan replicas and cost, route requests, react to changing demand, and operate a model securely.</p></div>
+        <div class="mod__act"><a class="btn btn--primary" href="llm-lesson-11.html">Start <span class="arrow">→</span></a></div>
       </li>
     </ol>
   </main>

@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Lesson 7: KV Caching and PagedAttention · AgenticEd</title>
+  <meta name="description" content="LLM Inference Course, Lesson 7: memory fragmentation, fixed-size blocks, block tables, sharing and preemption, with the KV cache of GPT-2 calculated by hand."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="site.css?v=20261204"/>
+  <link rel="stylesheet" href="lesson.css?v=20261025"/>
+  <link rel="icon" type="image/png" href="images/favicon.png"/>
+  <script src="metrics-config.js"></script><script src="analytics.js"></script>
+  <style>
+    .step{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin:14px 0;}
+    .step h3{margin-top:0;}
+    .step h3 span{color:var(--violet);margin-right:6px;}
+    .note{margin:18px 0;padding:14px 18px;border-radius:12px;background:#FFF8EC;border:1px solid #F5DDB0;font-size:15px;color:#5C4510;}
+    .eq{margin:18px 0;padding:14px 18px;border-radius:12px;background:#fff;border:1px solid var(--line);text-align:center;font-size:17px;overflow-x:auto;}
+    .tbl-wrap{overflow-x:auto;margin:18px 0;}
+    .tbl{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:15px;}
+    .tbl th,.tbl td{padding:11px 16px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;}
+    .tbl th{font-family:'Outfit',sans-serif;background:#F5F0FF;}
+    pre.code{white-space:pre-wrap;}
+    /* Let the lesson column shrink to the screen so wide tables scroll inside .tbl-wrap. */
+    main.content{min-width:0;}
+    /* Source descriptions are long on this page: let them wrap on narrow screens. */
+    .content .reading small{white-space:normal;text-align:right;}
+    agenticed-inf-block-table{display:block;margin:24px 0;}
+    .content p code,.content li code,.tbl code{overflow-wrap:anywhere;}
+    .term{min-width:0;overflow-wrap:anywhere;}
+    .content .reading a>*{min-width:0;}
+    .content sub,.content sup{font-size:.72em;line-height:0;}
+    /* Inline code anywhere in the dark notebook card (paragraphs, list items, spans). The id outranks
+       the light .content li code and .content p code rules in lesson.css. */
+    #notebook .nb code{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#E9E3FF;}
+  </style>
+  <link rel="stylesheet" href="chatbot/widget/chatbot.css" />
+  <meta name="agenticed-chat-api" content="https://agenticed-api-944092189238.us-central1.run.app" />
+</head>
+<body>
+<nav class="nav" aria-label="Main">
+  <div class="nav__inner">
+    <a href="index.html" class="nav__logo"><img class="brand-mark" src="images/agenticed-mark.png" alt="" aria-hidden="true"/>Agentic<em>Ed</em></a>
+    <button class="nav__toggle" aria-label="Open menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <ul class="nav__links">
+      <li><a href="learn.html" aria-current="page">Courses</a></li>
+      <li><a href="studio/" class="nav__studio">AI Studio</a></li>
+      <li><a href="certifications/index.html">Certifications</a></li>
+      <li><a href="sessions.html">Live Sessions</a></li>
+      <li><a href="blog/index.html">Blog</a></li>
+      <li><a href="international-advisory-board/index.html">International Advisory Committee</a></li>
+      <li><a href="research.html">Research</a></li>
+      <li><a href="dashboard.html">Dashboard</a></li>
+      <li><a href="llm-course.html" class="nav__cta">Course outline</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="lhero">
+  <div class="wash wash--fade" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="crumbs"><a href="index.html">Home</a><span>/</span><a href="learn.html">Learning Paths</a><span>/</span><a href="llm-course.html">LLM Inference Course</a><span>/</span><span>Lesson 7</span></div>
+    <span class="eye">Module 7 of 11 · LLM Inference Course</span>
+    <h1>KV Caching and <span class="grad-text">PagedAttention</span></h1>
+    <p class="lead">A server must place the KV cache of every request in limited GPU memory. This lesson measures the waste of continuous reservations and explains how fixed-size blocks remove most of it.</p>
+    <div class="chips">
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>About 20 min</span>
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M5 20v-5M12 20V10M19 20V4"/></svg>Exact GPT-2 cache sizes</span>
+      <span class="chip-m"><svg class="ico" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Interactive packing lab</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap lesson">
+  <aside class="toc"><div class="toc__lbl">On this page</div><nav id="toc-links"></nav></aside>
+  <main class="content">
+
+    <section id="objectives" data-toc="Learning objectives">
+      <div class="objectives">
+        <h3>Learning objectives</h3>
+        <p style="margin:0 0 12px;">After this lesson, you will be able to:</p>
+        <ul>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Describe how the KV cache of a request grows and when it is released.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Distinguish internal fragmentation from external fragmentation.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Explain how a block table maps logical blocks to physical blocks.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Calculate the number of blocks and the unused positions for a given sequence.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Describe block sharing, copy-on-write and preemption.</span></li>
+        </ul>
+      </div>
+      <p style="margin-top:18px;">Lesson 3 showed that a KV cache removes most of the repeated work during decoding. Lesson 5 showed that the same cache can become the largest consumer of GPU memory. A server therefore has to decide where the cache of each request is placed, how much space it receives and when that space is released.</p>
+      <p>Early serving systems reserved one continuous region per request, sized for the longest possible output. Most of that memory was never used. This lesson measures the waste and explains <strong>PagedAttention</strong>, the method that largely removes it. The <a href="#notebook">companion notebook</a> implements a small block allocator and checks it with the real KV cache of GPT-2.</p>
+    </section>
+
+    <section id="model" data-toc="The model used">
+      <h2>The model used in this lesson</h2>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Property</th><th>Value</th></tr></thead>
+          <tbody>
+            <tr><td>Model</td><td><code>openai-community/gpt2</code></td></tr>
+            <tr><td>KV cache per token in FP32</td><td>73,728 bytes</td></tr>
+            <tr><td>Maximum context length</td><td>1,024 tokens</td></tr>
+            <tr><td>Prompt</td><td><em>Write a birthday wish for my friend</em> (7 tokens)</td></tr>
+            <tr><td>Generated tokens in the worked example</td><td>15</td></tr>
+            <tr><td>Block size</td><td>16 tokens</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="life" data-toc="Life of a KV cache">
+      <p class="sec-n">Concept 1</p>
+      <h2>The life of a KV cache</h2>
+      <p>The cache of a request passes through three stages. Prefill writes one Key and one Value per layer for every prompt token. Each decode pass then adds one position. When the request ends, its cache is no longer needed and the memory can be reused.</p>
+      <p>The final length is not known in advance, because the model decides when to produce the end-of-sequence token. An engine that manages memory must therefore plan for a quantity that it cannot predict. This uncertainty is the source of the problem described next.</p>
+    </section>
+
+    <section id="contiguous" data-toc="Contiguous allocation">
+      <p class="sec-n">Concept 2</p>
+      <h2>Contiguous allocation and its waste</h2>
+      <p><strong>Contiguous allocation</strong> stores the cache of each request in one unbroken region of memory. Because a tensor cannot grow into space that another request occupies, the region must be reserved for the longest possible sequence when the request arrives. This wastes memory in two ways.</p>
+      <p><strong>Internal fragmentation</strong> is unused space inside a reservation. A request that reserves 1,024 positions and uses 21 leaves 1,003 positions empty. No other request can use them.</p>
+      <p><strong>External fragmentation</strong> is unused space between reservations. When requests of different sizes end, they leave gaps. The total free space may be sufficient for a new request, yet the request must wait if no single gap is large enough.</p>
+      <p>The authors of PagedAttention measured this waste in earlier serving systems. In their experiments, only 20.4% to 38.2% of the KV cache memory held actual token states.</p>
+    </section>
+
+    <section id="blocks" data-toc="Blocks and block table">
+      <p class="sec-n">Concept 3</p>
+      <h2>Blocks and the block table</h2>
+      <p>PagedAttention applies an idea from operating systems. An operating system divides memory into pages of a fixed size, so a program can use pages that are scattered across physical memory. PagedAttention divides the KV cache into <strong>blocks</strong>, each of which holds the Keys and Values of a fixed number of tokens.</p>
+      <p>Each request has a <strong>block table</strong>. The table maps <strong>logical blocks</strong>, numbered in the order of the tokens, to <strong>physical blocks</strong>, which are positions in GPU memory. Consecutive logical blocks do not need to be neighbours in memory.</p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Logical block</th><th>Token positions</th><th>Physical block</th></tr></thead>
+          <tbody>
+            <tr><td>0</td><td>0–15</td><td>7</td></tr>
+            <tr><td>1</td><td>16–31</td><td>2</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The attention calculation reads the table to find the Keys and Values it needs. The result is mathematically the same as with one continuous tensor, because only the storage location changes.</p>
+    </section>
+
+    <section id="on-demand" data-toc="Allocation on demand">
+      <p class="sec-n">Concept 4</p>
+      <h2>Allocation on demand</h2>
+      <p>Fixed blocks change both types of waste. External fragmentation disappears, because every free block fits every request. Internal fragmentation remains only in the last block of each sequence, so it is always smaller than one block.</p>
+      <p>The engine keeps a list of free blocks and assigns a new one only when the current block is full. The number of blocks for a sequence is:</p>
+      <div class="eq">blocks = ⌈ cached tokens / block size ⌉</div>
+      <p>The symbols ⌈ ⌉ mean rounding up to the next whole number. A request no longer reserves space for tokens that it may never generate, so more requests fit in the same memory.</p>
+    </section>
+
+    <section id="sharing" data-toc="Sharing blocks">
+      <p class="sec-n">Concept 5</p>
+      <h2>Sharing blocks</h2>
+      <p>The block table makes another saving possible. Two requests with the same beginning, such as the same system prompt, have identical Keys and Values for those tokens. Both tables can point to the same physical blocks, and the engine keeps a <strong>reference count</strong> that records how many sequences use each block.</p>
+      <p>A shared block must not be changed by one of its users. When a sequence needs to write into a block with a reference count above one, the engine first copies the block and updates the table of that sequence. This method is called <strong>copy-on-write</strong>. Module 9 uses the same idea to reuse the KV cache between separate requests.</p>
+    </section>
+
+    <section id="preemption" data-toc="When blocks run out">
+      <p class="sec-n">Concept 6</p>
+      <h2>When the blocks run out</h2>
+      <p>Allocation on demand has a consequence. The engine accepts requests without knowing their final length, so the free blocks can run out while several requests are still generating. The engine must then pause at least one request and release its blocks, which is called <strong>preemption</strong>.</p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Recovery method</th><th>Description</th><th>Cost</th></tr></thead>
+          <tbody>
+            <tr><td>Swapping</td><td>Copies the blocks to CPU memory and restores them later</td><td>Data transfer between GPU and CPU</td></tr>
+            <tr><td>Recomputation</td><td>Discards the blocks and runs prefill again over the prompt and the tokens generated so far</td><td>Additional computation</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Preemption keeps the server running, but the affected user sees a pause. Frequent preemption is a sign that the server accepts more requests than its memory supports.</p>
+    </section>
+
+    <section id="worked" data-toc="Worked example">
+      <p class="sec-n">Worked example</p>
+      <h2>21 cached tokens in 16-token blocks</h2>
+      <p>The lab below runs both allocation methods on the same arrivals. Memory is a pool of 24 blocks, and each request occupies a fixed number of blocks. Finishing two requests leaves gaps, and the next large request then shows the difference between the methods.</p>
+      <agenticed-inf-block-table></agenticed-inf-block-table>
+
+      <div class="step">
+        <h3><span>Step 1</span>Count the cached tokens</h3>
+        <p>The prompt has 7 tokens, and 15 tokens are generated. The final generated token is not passed through the model again, so its Keys and Values are never calculated. The cache therefore holds 7 + 14 = <strong>21 positions</strong>, or 21 × 73,728 = 1,548,288 bytes.</p>
+      </div>
+
+      <div class="step">
+        <h3><span>Step 2</span>Calculate the blocks</h3>
+        <p>One block holds 16 × 73,728 = 1,179,648 bytes. The sequence needs ⌈21 / 16⌉ = <strong>2 blocks</strong>, which hold 32 positions. Eleven positions in the second block are unused.</p>
+      </div>
+
+      <div class="step">
+        <h3><span>Step 3</span>Compare with a full reservation</h3>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead><tr><th>Method</th><th>Positions reserved</th><th>Positions used</th><th>Memory reserved</th><th>Share used</th></tr></thead>
+            <tbody>
+              <tr><td>Contiguous, maximum length</td><td>1,024</td><td>21</td><td>75.50 MB</td><td>2.1%</td></tr>
+              <tr><td>Blocks of 16 tokens</td><td>32</td><td>21</td><td>2.36 MB</td><td>65.6%</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="step">
+        <h3><span>Step 4</span>Count the requests that fit in 1 GB</h3>
+        <p>A budget of 1 GB holds ⌊10<sup>9</sup> / 75,497,472⌋ = <strong>13</strong> full reservations. The same budget holds 847 blocks, which is enough for ⌊847 / 2⌋ = <strong>423</strong> requests of this length. The symbols ⌊ ⌋ mean rounding down. The gain is this large because the example request is short compared with the maximum context length.</p>
+      </div>
+    </section>
+
+    <section id="block-size" data-toc="Changing one input">
+      <p class="sec-n">Comparison</p>
+      <h2>Changing one input: the block size</h2>
+      <p>The next table keeps the 21 cached tokens and changes only the block size.</p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Block size</th><th>Blocks</th><th>Positions reserved</th><th>Unused</th><th>Share used</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>21</td><td>21</td><td>0</td><td>100.0%</td></tr>
+            <tr><td>8</td><td>3</td><td>24</td><td>3</td><td>87.5%</td></tr>
+            <tr><td>16</td><td>2</td><td>32</td><td>11</td><td>65.6%</td></tr>
+            <tr><td>64</td><td>1</td><td>64</td><td>43</td><td>32.8%</td></tr>
+            <tr><td>256</td><td>1</td><td>256</td><td>235</td><td>8.2%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Smaller blocks waste less memory, but they produce longer block tables and more separate memory reads. Larger blocks are simpler to process and waste more space at the end of each sequence. The effect of the last block becomes small for long sequences: a request with 2,000 cached tokens and 16-token blocks uses 125 blocks and wastes nothing.</p>
+    </section>
+
+    <section id="notebook" data-toc="Companion notebook">
+      <p class="sec-n">Lab · For developers</p>
+      <h2>Reproduce the worked example in Python</h2>
+      <div class="nb">
+        <div class="nb__main">
+          <span class="nb__tag">Jupyter notebook · 35–45 min</span>
+          <h3>A block allocator for a real KV cache</h3>
+          <p>Build a small block allocator, store the KV cache of <code>openai-community/gpt2</code> in scattered blocks, and confirm that the predictions do not change.</p>
+          <ol><li><span>Cache growth measured during generation</span></li><li><span>Contiguous allocation and external fragmentation</span></li><li><span>A block table with logical and physical blocks</span></li><li><span>The same logits after paging</span></li></ol>
+        </div>
+        <div class="nb__side">
+          <a class="btn btn--light" href="https://colab.research.google.com/github/AgenticEdOrg/AgenticEd/blob/main/labs/llm_inference_07_kv_cache_paged_attention.ipynb" target="_blank" rel="noopener">Open in Colab <span class="arrow">→</span></a>
+          <a class="btn btn--outline-light" href="https://github.com/AgenticEdOrg/AgenticEd/blob/main/labs/llm_inference_07_kv_cache_paged_attention.ipynb" target="_blank" rel="noopener">View on GitHub</a>
+          <p class="nb__fine">Python on CPU, in Colab or locally. No API key needed; the first run downloads about 550 MB of model weights.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="deployment" data-toc="Consequences">
+      <h2>Consequences for deployment</h2>
+      <ul>
+        <li><strong>Set the size of the KV cache pool.</strong> Engines such as vLLM reserve a fixed share of GPU memory when they start and divide it into blocks. The reserved share is not the same as the share in use.</li>
+        <li><strong>Watch the block usage and the preemption count.</strong> Both show whether the server has reached its memory limit.</li>
+        <li><strong>Limit the output length.</strong> A maximum number of generated tokens protects the pool from requests that never end.</li>
+        <li><strong>Expect no change in the output.</strong> Paging changes where the cache is stored. It does not reduce the precision or approximate the attention calculation.</li>
+      </ul>
+      <p>Efficient memory management lets more requests stay in memory together. Module 8 explains how an engine processes these requests as a batch.</p>
+    </section>
+
+    <section id="recap" data-toc="Recap">
+      <h2>Recap</h2>
+      <div class="key"><div class="key__lbl">Remember</div>
+        <ul style="margin:0;">
+          <li>The KV cache of a request grows by one position per decode pass, and its final length is not known in advance.</li>
+          <li><strong>Contiguous allocation</strong> wastes memory through <strong>internal</strong> and <strong>external fragmentation</strong>.</li>
+          <li><strong>PagedAttention</strong> stores the cache in fixed-size blocks and uses a <strong>block table</strong> to find them. Only the last block of a sequence can contain unused positions.</li>
+          <li>In the worked example, 21 cached tokens use 2 blocks. A 1 GB budget holds 423 such requests instead of 13.</li>
+          <li>Shared blocks are protected by <strong>copy-on-write</strong>, and <strong>preemption</strong> frees blocks when the pool is full.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="terms" data-toc="Key terms">
+      <h2>Key terms</h2>
+      <div class="terms">
+        <div class="term"><b>Contiguous allocation</b><span>Storing the cache of a request in one unbroken region of memory.</span></div>
+        <div class="term"><b>Internal fragmentation</b><span>Reserved memory inside an allocation that is never used.</span></div>
+        <div class="term"><b>External fragmentation</b><span>Free memory in separate gaps that are too small for a new allocation.</span></div>
+        <div class="term"><b>PagedAttention</b><span>A method that stores the KV cache in fixed-size blocks that need not be adjacent.</span></div>
+        <div class="term"><b>Block</b><span>A unit of KV cache memory that holds a fixed number of token positions.</span></div>
+        <div class="term"><b>Block table</b><span>The record that maps the logical blocks of a sequence to physical blocks.</span></div>
+        <div class="term"><b>Logical block</b><span>A block numbered by its place in the sequence.</span></div>
+        <div class="term"><b>Physical block</b><span>A block numbered by its location in GPU memory.</span></div>
+        <div class="term"><b>Reference count</b><span>The number of sequences that use a physical block.</span></div>
+        <div class="term"><b>Copy-on-write</b><span>Copying a shared block only when one of its users needs to change it.</span></div>
+        <div class="term"><b>Preemption</b><span>Pausing an active request and releasing its blocks.</span></div>
+      </div>
+    </section>
+
+    <section id="sources" data-toc="Sources">
+      <h2>Sources</h2>
+      <ul class="reading">
+        <li><a href="https://arxiv.org/abs/2309.06180" target="_blank" rel="noopener"><span>Efficient Memory Management for Large Language Model Serving with PagedAttention</span> <small>Kwon et al., 2023 · fragmentation measurements, block tables, sharing and preemption</small></a></li>
+        <li><a href="https://docs.vllm.ai/en/latest/configuration/optimization.html" target="_blank" rel="noopener"><span>Optimization and tuning</span> <small>vLLM documentation · preemption and the size of the KV cache pool in practice</small></a></li>
+        <li><a href="https://docs.vllm.ai/en/latest/design/prefix_caching.html" target="_blank" rel="noopener"><span>Automatic prefix caching</span> <small>vLLM documentation · how blocks are identified and shared</small></a></li>
+        <li><a href="https://huggingface.co/openai-community/gpt2" target="_blank" rel="noopener"><span>openai-community/gpt2 model card</span> <small>Hugging Face · the model used for the calculated values</small></a></li>
+      </ul>
+      <div class="next-week" style="margin-top:28px;">
+        <div><small>Up next · Module 8</small><h3>Static and Continuous Batching</h3><p>How does a server process many requests together?</p></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;"><a class="btn btn--light" href="llm-lesson-08.html">Start Lesson 8 <span class="arrow">→</span></a><a class="btn btn--outline-light" href="llm-course.html">Course outline</a></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer class="footer"><div class="wrap">
+    <div class="footer__grid">
+      <div><a class="footer__logo" href="index.html">Agentic<em>Ed</em></a><p class="footer__about">Free, practical AI-agent education for students, educators, and everyone else.</p></div>
+      <div><h4>Learn</h4><ul><li><a href="learn.html">Learning Paths</a></li><li><a href="week1.html">Start Week 1</a></li><li><a href="certifications/index.html">Certifications</a></li><li><a href="glossary.html">Glossary</a></li></ul></div>
+      <div><h4>Community</h4><ul><li><a href="sessions.html">Live Sessions</a></li><li><a href="blog/index.html">Blog</a></li><li><a href="international-advisory-board/index.html">Advisory Board</a></li><li><a href="feedback.html">Feedback</a></li></ul></div>
+      <div><h4>About</h4><ul><li><a href="approach.html">Our Approach</a></li><li><a href="faq.html">FAQ</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="mailto:hello@agenticed.org">Contact</a></li></ul></div>
+    </div>
+    <div class="footer__copy"><span>© 2026 AgenticEd · CC BY 4.0</span><span><a href="glossary.html">Glossary</a> · <a href="portfolio.html">Portfolio</a> · <a href="mailto:hello@agenticed.org">Contact</a></span></div></div></footer>
+
+<script src="animations/LLM%20Inference/Lecture%207/inf-block-table.js?v=20261225" defer></script>
+<script src="site.js?v=20261025"></script>
+<script src="lesson.js?v=20261110"></script>
+<script src="chatbot/widget/chatbot.js" defer></script>
+</body>
+</html>
