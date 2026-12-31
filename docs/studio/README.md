@@ -1,33 +1,5 @@
 # AgenticEd AI Studio development plans
 
-## ResearchLab local paper writer
-
-Open /studio/researchlab/ and enter one problem statement. Start research
-uses the shared [skill workflow](../../.agents/skills/research-paper-writer/references/workflow.json).
-The browser model frames the question, reviews evidence, designs a study,
-plans validation, drafts the paper and reviews it. A downloadable model
-requires a separate click. Unsupported browsers get a research brief.
-Search results and completed stages stay in the current tab. After interruption,
-choose Resume writing to reuse them. Download before refreshing or changing
-the question. Each writing stage has its own three-minute timeout.
-The live panel shows elapsed time and progress through six stages. With
-promptStreaming, incoming prose appears as an unverified preview. Only
-complete stages passing structural checks enter the downloadable draft.
-Models with only prompt update the draft after each stage.
-
-External search is off by default. To enable the local preview to contact
-Crossref, set STUDIO_CROSSREF=1 before starting preview:studio. Only the
-ResearchLab page gains this permission. Checking the search box sends the
-displayed query on submission. Up to three abstract excerpts can inform
-the draft. Records and AI interpretations require human verification.
-With two usable abstracts, ResearchLab automatically checks title-to-abstract
-matching by Jaccard similarity. This diagnostic does not evaluate the study
-hypothesis. Optional local CSV analysis takes id,baseline,candidate,unit
-with unique IDs and independent pairs. Imported results enter the Word draft
-only and need provenance review. Download before leaving. Complete model
-drafts support editable two-column Word export targeting six pages. Actual
-pagination and conference requirements need review. No submission automation.
-
 Status: proposed for maintainer review, 2026-12-02. Documentation only; this does
 not authorize product implementation, infrastructure spending or deployment.
 

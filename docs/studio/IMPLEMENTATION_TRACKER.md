@@ -1,5 +1,15 @@
 # AI Studio implementation tracker
 
+## Website research writer removed (2026-12-31)
+
+The following ResearchLab entries are historical. Removed the website writer,
+its bundled skill, UI, registry entry, preview exception, export dependency,
+dedicated tests and generated assets. Restored the three-lab Studio build.
+AgenticResearch remains separate. Typecheck, build, 122 unit tests and all
+four published-preview checks passed. Desktop and mobile browser checks
+confirmed the three cards, Paper2Lab navigation and 404 on the removed route.
+No public deployment was performed.
+
 ## ResearchLab conference drafting and analysis
 
 Added conference.ts and experiment.ts, updated ResearchLab.tsx, paper.ts,
